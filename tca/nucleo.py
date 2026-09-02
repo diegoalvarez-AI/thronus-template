@@ -43,6 +43,19 @@ TIPOS_DE_FONTE = ("CAPABILITY", "REQUIREMENT", "POLICY", "PROFILE")
 TIPOS_DE_CONSTRAINT = ("EXPLICIT_NON_REQUIREMENT", "PROHIBITED_BINDING",
                        "OUT_OF_SCOPE")
 
+#: Artefatos que `project init` cria. Nenhum deles declara tecnologia.
+P_PROJETO_META = "tca.project.json"
+P_ARCH_IN = "docs/ThronusSpec/01_Planejamento/architecture_input.json"
+P_EVIDENCIA_CFG = "docs/ThronusSpec/02_Setup/evidence_config.json"
+P_GATE_STATE = "docs/ThronusSpec/02_Setup/gate_state.json"
+P_SETUP_STATE = "docs/ThronusSpec/02_Setup/setup_state.json"
+P_INDEX = "docs/ThronusSpec/03_Desenvolvimento/payload_index.json"
+
+#: `payload_index.json` entra porque é o marcador de raiz que os demais comandos
+#: procuram: sem ele o projeto recém-criado não é reconhecido como projeto TCA.
+ARTEFATOS_DE_BOOTSTRAP = (P_PROJETO_META, P_ARCH_IN, P_EVIDENCIA_CFG,
+                          P_GATE_STATE, P_SETUP_STATE, P_INDEX)
+
 #: Acima disto, teste não começa sozinho (política de teste longo).
 LIMITE_DE_EXECUCAO_AUTOMATICA_S = 300
 
@@ -317,6 +330,34 @@ def _assinatura(binding: dict) -> str:
     return hashlib.sha256(canonico.encode("utf-8")).hexdigest()[:16]
 
 
+def _resolver_executor(executores, capability: str,
+                       implementacao: str | None) -> str | None:
+    """Aceita registro de manifesto ou mapa simples de callables.
+
+    O mapa existe para teste e para quem injeta executor em memória; o registro
+    é o caminho normal, descoberto por varredura.
+    """
+    if not executores:
+        return None
+    entrada = executores.get(capability)
+    if entrada is not None and not isinstance(entrada, dict):
+        return capability          # mapa capability → callable
+    from importlib.machinery import SourceFileLoader
+    from importlib.util import module_from_spec, spec_from_loader
+    spec = spec_from_loader("tca_executores",
+                            SourceFileLoader("tca_executores",
+                                             str(PKG_DIR / "executores.py")))
+    reg = module_from_spec(spec)
+    spec.loader.exec_module(reg)
+    for tipo in ("ArtifactStoreAdapter", "SetupExecutor"):
+        achado = reg.resolver(executores, tipo=tipo, habilidade="can_apply",
+                              capability=capability,
+                              binding_type=implementacao)
+        if achado:
+            return achado["executor_id"]
+    return None
+
+
 def planejar_setup(obrigacoes: list[dict], entrada: dict, estado_atual: dict,
                    executores: dict) -> dict:
     """Estado atual + estado desejado → plano. Nada é aplicado aqui."""
@@ -326,18 +367,25 @@ def planejar_setup(obrigacoes: list[dict], entrada: dict, estado_atual: dict,
         capability = binding["capability"]
         assinatura = _assinatura(binding)
         atual = estado_atual.get(capability)
+        executor = _resolver_executor(executores, capability,
+                                      binding.get("implementacao"))
         if atual == assinatura:
             acao, satisfeito = "NO_CHANGE", True
-        elif capability not in executores:
+        elif executor is None:
+            # Sem quem saiba fazer, a TCA não inventa comando. Pede a pessoa —
+            # e pedir não é ter feito.
             acao, satisfeito = "MANUAL_ACTION_REQUIRED", False
         elif atual is None:
             acao, satisfeito = "CREATE", False
         else:
             acao, satisfeito = "UPDATE", False
-        itens.append({"id": f"binding:{capability}", "capability": capability,
-                      "acao": acao, "satisfeito": satisfeito,
-                      "assinatura": assinatura,
-                      "source_ref": binding.get("source_ref", "")})
+        item = {"id": f"binding:{capability}", "capability": capability,
+                "acao": acao, "satisfeito": satisfeito,
+                "assinatura": assinatura,
+                "source_ref": binding.get("source_ref", "")}
+        if executor is not None:
+            item["executor"] = executor
+        itens.append(item)
 
     for o in obrigacoes:
         if o["bindings_ausentes"]:
@@ -358,7 +406,9 @@ def aplicar_setup(plano: dict, executores: dict) -> dict:
     for item in plano["itens"]:
         if item["acao"] not in ("CREATE", "UPDATE"):
             continue
-        executor = executores[item["capability"]]
+        executor = executores.get(item["capability"])
+        if not callable(executor):
+            continue      # registro de manifesto não executa nada por si
         resultado = executor(item)
         if resultado and resultado.get("ok"):
             estado[item["capability"]] = item["assinatura"]
@@ -464,3 +514,155 @@ def validar_probe(probe: dict) -> dict:
             "success_predicate compara só o status: declare o que a resposta "
             "deve conter, não apenas que houve resposta")
     return probe
+
+
+# ── Bootstrap de projeto ─────────────────────────────────────────────────────
+def _artefato_inicial(relativo: str, projeto: str, perfil: str) -> dict:
+    """Conteúdo mínimo. Nenhum deles escolhe tecnologia."""
+    if relativo == P_PROJETO_META:
+        return {"schema": "tca/project-metadata/1", "projeto": projeto,
+                "perfil": perfil, "comandos": {}, "verificacoes": {}}
+    if relativo == P_ARCH_IN:
+        return {
+            "schema": "tca/architecture-input/1",
+            "projeto": projeto,
+            "perfil": perfil,
+            "status": "AGUARDANDO_ARQUITETURA",
+            "_como_preencher": (
+                "capabilities e bindings vêm dos ADRs deste projeto; "
+                "requisitos vêm do PRD/RNF. Enquanto estiverem vazios, nenhuma "
+                "obrigação de stack é derivada e o gate ARCHITECTURE_READY "
+                "permanece aguardando."),
+            "capabilities": [], "bindings": [], "constraints": [],
+            "requisitos": [],
+        }
+    if relativo == P_EVIDENCIA_CFG:
+        return {
+            "schema": "tca/evidence-config/1",
+            "artifact_store": None,
+            "_artifact_store": (
+                "capability `artifact_storage` com binding declarado pelo "
+                "projeto. Sem adapter compatível a entrega é manual — e manual "
+                "não satisfaz o gate. Versionamento nunca é destino de fallback."),
+            "aviso_bytes": 10485760,
+            "bloqueio_bytes": 52428800,
+            "excecoes": [],
+        }
+    if relativo == P_GATE_STATE:
+        return {"schema": "tca/gate-state/1",
+                "gates": {g: "AGUARDANDO" for g in GATES}}
+    if relativo == P_SETUP_STATE:
+        return {"schema": "tca/setup-state/1", "versao_de_arquitetura": None,
+                "bindings": {}}
+    if relativo == P_INDEX:
+        return {
+            "metodologia": "Thronus Context Architecture (TCA) v2",
+            "projeto": projeto,
+            "arquitetura_e_padroes": {
+                "_nota": ("Preenchido a partir do architecture_input do projeto. "
+                          "A TCA não escolhe stack: estes campos só existem "
+                          "depois que os ADRs existirem."),
+            },
+            "estado_da_trilha": {
+                "modulo": projeto, "perfil": perfil,
+                "fase_atual": "DISCOVERY",
+                "proximo_gate": "ARCHITECTURE_READY",
+                "micro_spec_ativa": None,
+                "ultima_micro_spec_concluida": None,
+            },
+            "payloads_arquivados": [],
+        }
+    raise ArquiteturaInconsistente(f"artefato de bootstrap desconhecido: {relativo}")
+
+
+def plano_de_bootstrap(raiz, *, projeto: str, perfil: str) -> dict:
+    """Estrutura mínima de projeto novo. Nada além dela.
+
+    Sem arquitetura declarada não há capability, não há binding e não há
+    ambiente a provisionar. O gate fica aguardando — inventar stack aqui seria
+    escolher pelo cliente.
+    """
+    raiz = Path(raiz)
+    perfil_cfg = perfil_ou_erro(perfil)
+    itens = []
+    for relativo in ARTEFATOS_DE_BOOTSTRAP:
+        alvo = raiz / relativo
+        acao = "NO_CHANGE" if alvo.exists() else "CREATE"
+        itens.append({"id": relativo, "acao": acao,
+                      "conteudo": None if acao == "NO_CHANGE"
+                      else _artefato_inicial(relativo, projeto, perfil)})
+    return {"raiz": str(raiz), "projeto": projeto, "perfil": perfil,
+            "gates_exigidos": perfil_cfg["gates_exigidos"],
+            "itens": itens}
+
+
+def perfil_ou_erro(nome: str) -> dict:
+    cfg = perfil(nome)
+    if "gates_exigidos" not in cfg:
+        raise ArquiteturaInconsistente(
+            f"perfil {nome} não declara rigor: rode a migração do template")
+    return cfg
+
+
+def aplicar_bootstrap(plano: dict) -> dict:
+    """Cria só o que falta. Artefato existente não é tocado."""
+    raiz = Path(plano["raiz"])
+    criados = []
+    for item in plano["itens"]:
+        if item["acao"] != "CREATE":
+            continue
+        alvo = raiz / item["id"]
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(
+            json.dumps(item["conteudo"], ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+        criados.append(item["id"])
+    return {"criados": criados,
+            "inalterados": [i["id"] for i in plano["itens"]
+                            if i["acao"] == "NO_CHANGE"]}
+
+
+def status_de_bootstrap(raiz) -> dict:
+    raiz = Path(raiz)
+    presentes = [r for r in ARTEFATOS_DE_BOOTSTRAP if (raiz / r).exists()]
+    entrada = {}
+    caminho = raiz / P_ARCH_IN
+    if caminho.exists():
+        entrada = json.loads(caminho.read_text(encoding="utf-8"))
+    declarada = bool(entrada.get("capabilities") or entrada.get("requisitos"))
+    return {
+        "completo": len(presentes) == len(ARTEFATOS_DE_BOOTSTRAP),
+        "presentes": presentes,
+        "faltando": [r for r in ARTEFATOS_DE_BOOTSTRAP if r not in presentes],
+        "arquitetura_declarada": declarada,
+        "proximo_passo": ("declarar capabilities, bindings e requisitos em "
+                          f"{P_ARCH_IN}" if not declarada
+                          else "tca arch --write"),
+    }
+
+
+def avaliar_gate_com_setup(obrigacoes: list[dict], plano: dict, *, gate: str,
+                           controles: dict, evidencias: dict) -> dict:
+    """Gate que também olha o plano de setup.
+
+    Capability com ação manual pendente não está satisfeita: pedir para alguém
+    fazer não é ter feito, e o gate que exige aquele binding continua bloqueado.
+    """
+    avaliacao = avaliar_gate(obrigacoes, gate=gate, controles=controles,
+                             evidencias=evidencias)
+    pendentes = {i["capability"] for i in plano["itens"]
+                 if i.get("capability") and not i.get("satisfeito")
+                 and i["acao"] in ("MANUAL_ACTION_REQUIRED", "BLOCKED")}
+    if not pendentes:
+        return avaliacao
+
+    exigidas = {o["id"]: o for o in _obrigacoes_do_gate(obrigacoes, gate)}
+    for item in avaliacao["itens"]:
+        o = exigidas.get(item["id"])
+        if o and pendentes & set(o["capabilities"]):
+            item["estado"] = "BLOCKED"
+            item["motivo"] = "ação manual pendente"
+    if any(i["estado"] == "BLOCKED" for i in avaliacao["itens"]):
+        avaliacao["estado"] = "BLOCKED"
+    avaliacao["capabilities_pendentes"] = sorted(pendentes)
+    return avaliacao

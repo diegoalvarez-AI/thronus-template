@@ -238,3 +238,25 @@ cada gate avalia apenas o lifecycle dele e os anteriores.
 é `MANUAL_ACTION_REQUIRED` e continua bloqueando o gate que exigir o binding.
 
 Ver `ADR-TCA-001`. Comandos: `tca arch`, `tca setup`, `tca produto --gate`.
+
+### 12.1 Bootstrap e executores
+
+`tca project init` cria a estrutura mínima e **para**: metadados, entrada
+arquitetural vazia, configuração de evidência, estado de gate, estado de setup e
+o índice de payload. Enquanto a arquitetura não for declarada não há capability,
+não há binding e todos os gates ficam `AGUARDANDO`. Reexecutar não toca em
+artefato existente.
+
+A TCA não implementa tecnologia. Executor se declara em manifesto
+`*.executor.json` — `executor_id`, tipo, capabilities e bindings atendidos, e o
+que consegue fazer — e é descoberto por varredura do pacote e do projeto. O
+núcleo carrega manifesto, nunca módulo de tecnologia.
+
+Resolução é determinística: quem nomeia a capability vence quem usa curinga, e
+empate resolve pelo identificador. Depender da ordem de varredura faria a mesma
+arquitetura planejar coisas diferentes em máquinas diferentes.
+
+Sem executor compatível o item é `MANUAL_ACTION_REQUIRED` — que **não** é
+capability satisfeita e continua bloqueando o gate que exigir aquele binding.
+Isso vale igualmente para `artifact_storage`: sem adapter, a entrega é manual e
+o versionamento nunca é destino de fallback.

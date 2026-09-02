@@ -84,6 +84,60 @@
     "veredito": "REPROVOU"
   },
   {
+    "mutacao": "M15",
+    "descricao": "init duplica metadata em vez de preservar",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M16",
+    "descricao": "init passa a inferir stack",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M17",
+    "descricao": "registro hardcoda tecnologia",
+    "arquivo": "tca/executores.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M18",
+    "descricao": "resolve executor incompatível",
+    "arquivo": "tca/executores.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M19",
+    "descricao": "ausência de executor vira sucesso",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M20",
+    "descricao": "ação manual passa a satisfazer o gate",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M21",
+    "descricao": "artifact store nasce apontando para o versionamento",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M22",
+    "descricao": "resolução de executor deixa de ser determinística",
+    "arquivo": "tca/executores.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M23",
+    "descricao": "manifesto incompleto é aceito",
+    "arquivo": "tca/executores.py",
+    "veredito": "REPROVOU"
+  },
+  {
     "mutacao": "—",
     "descricao": "suíte restaurada",
     "veredito": "VERDE"

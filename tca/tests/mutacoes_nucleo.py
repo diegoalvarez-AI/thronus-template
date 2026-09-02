@@ -17,7 +17,9 @@ RAIZ = pathlib.Path(__file__).resolve().parents[2]
 NUCLEO = "tca/nucleo.py"
 CATALOGO = "tca/capabilities.json"
 PERFIL = "profiles/enterprise.json"
+EXECUTORES = "tca/executores.py"
 SUITE = "tca/tests/test_nucleo.py"
+SUITE_BOOT = "tca/tests/test_bootstrap.py"
 
 MUTACOES = [
     ("M1", "template passa a nomear tecnologia concreta no catálogo",
@@ -75,12 +77,53 @@ MUTACOES = [
     ("M14", "ausência de executor vira capability satisfeita",
      NUCLEO, '            acao, satisfeito = "MANUAL_ACTION_REQUIRED", False',
      '            acao, satisfeito = "MANUAL_ACTION_REQUIRED", True'),
+
+    ("M15", "init duplica metadata em vez de preservar",
+     NUCLEO, '        acao = "NO_CHANGE" if alvo.exists() else "CREATE"',
+     '        acao = "CREATE"'),
+
+    ("M16", "init passa a inferir stack",
+     NUCLEO, '            "capabilities": [], "bindings": [], "constraints": [],',
+     '            "capabilities": [{"capability": "relational_database", "source_ref": "presumido"}], "bindings": [], "constraints": [],'),
+
+    ("M17", "registro hardcoda tecnologia",
+     EXECUTORES, 'TIPOS = ("SetupExecutor", "VerificationExecutor", "EvidenceCollector",\n         "ArtifactStoreAdapter")',
+     'TIPOS = ("SetupExecutor", "VerificationExecutor", "EvidenceCollector",\n         "ArtifactStoreAdapter", "PostgresExecutor")'),
+
+    ("M18", "resolve executor incompatível",
+     EXECUTORES, '        if capability is not None and not _atende(\n                manifesto["supported_capabilities"], capability):\n            continue',
+     '        if False:\n            continue'),
+
+    ("M19", "ausência de executor vira sucesso",
+     NUCLEO, '            acao, satisfeito = "MANUAL_ACTION_REQUIRED", False\n        elif atual is None:',
+     '            acao, satisfeito = "NO_CHANGE", True\n        elif atual is None:'),
+
+    ("M20", "ação manual passa a satisfazer o gate",
+     NUCLEO, '    pendentes = {i["capability"] for i in plano["itens"]\n                 if i.get("capability") and not i.get("satisfeito")',
+     '    pendentes = {i["capability"] for i in plano["itens"]\n                 if False and i.get("capability") and not i.get("satisfeito")'),
+
+    ("M21", "artifact store nasce apontando para o versionamento",
+     NUCLEO, '            "artifact_store": None,',
+     '            "artifact_store": {"tipo": "git", "raiz": "."},'),
+
+    ("M22", "resolução de executor deixa de ser determinística",
+     EXECUTORES, '    return sorted(achados,\n                  key=lambda m: (tuple(-x for x in _especificidade(m)),\n                                 m["executor_id"]))[0]',
+     '    return achados[0]'),
+
+    ("M23", "manifesto incompleto é aceito",
+     EXECUTORES, '        if campo not in manifesto:\n            raise ManifestoInvalido(f"{origem.name}: falta {campo}")',
+     '        if False:\n            raise ManifestoInvalido(f"{origem.name}: falta {campo}")'),
 ]
 
 
 def rodar() -> int:
-    return subprocess.run([sys.executable, SUITE], cwd=RAIZ,
-                          capture_output=True, text=True).returncode
+    """As duas suítes: mutação no núcleo pode aparecer só no bootstrap."""
+    for suite in (SUITE, SUITE_BOOT):
+        codigo = subprocess.run([sys.executable, suite], cwd=RAIZ,
+                                capture_output=True, text=True).returncode
+        if codigo != 0:
+            return codigo
+    return 0
 
 
 def main() -> int:

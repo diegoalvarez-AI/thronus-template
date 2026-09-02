@@ -19,6 +19,7 @@ Comandos:
   tca trace [--impacto A]        índice requisito ↔ teste ↔ commit
   tca sev [ID | --listar]        registro canônico de severidade
   tca gate [--classe C] [--assinar N]   estado do portão sob não compensação
+  tca project init|status        bootstrap idempotente de projeto
   tca arch [--write|--delta]     lê a arquitetura e deriva as obrigações
   tca setup [--plan|--apply]     plano convergente a partir da arquitetura
   tca produto [--verificar]      obrigações derivadas e o estado de cada uma
@@ -117,6 +118,8 @@ VARREDURA_EXCLUI = (".git", "node_modules", "__pycache__", ".next", "dist",
 # Onde houver {arquivos}, a TCA substitui pela lista de caminhos alterados.
 P_PROJETO_CFG = "tca.project.json"
 P_ARCH_IN = "docs/ThronusSpec/01_Planejamento/architecture_input.json"
+P_EXECUTORES = "tca/executores"          # manifestos que acompanham o pacote
+P_EXECUTORES_PROJ = "executores"         # manifestos do projeto
 P_ARCH_SNAP = "docs/ThronusSpec/01_Planejamento/architecture_snapshot.json"
 P_ENV_PAYLOAD = "docs/ThronusSpec/02_Setup/environment_payload.json"
 P_SETUP_STATE = "docs/ThronusSpec/02_Setup/setup_state.json"
@@ -160,6 +163,7 @@ CANON_GLOBS = (
     "tca/politicas.json",
     "tca/lifecycle.json",
     "tca/nucleo.py",
+    "tca/executores.py",
 )
 
 # Registro canônico de severidade. A severidade de uma violação é consulta, não
@@ -1948,6 +1952,19 @@ def cmd_produto(args) -> int:
 
 
 # ── Derivação orientada a arquitetura ────────────────────────────────────────
+def _registro_de_executores(raiz: Path) -> dict:
+    """Descobre quem sabe fazer. O núcleo não conhece nenhum deles."""
+    import importlib.machinery
+    import importlib.util
+    spec = importlib.util.spec_from_loader(
+        "tca_executores",
+        importlib.machinery.SourceFileLoader("tca_executores",
+                                             str(PKG_DIR / "executores.py")))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo.descobrir([PKG_DIR / "executores", raiz / P_EXECUTORES_PROJ])
+
+
 def _entrada_arquitetural(raiz: Path) -> dict:
     caminho = raiz / P_ARCH_IN
     if not caminho.exists():
@@ -1966,6 +1983,45 @@ def _derivar(raiz: Path):
                                       politicas=n.politicas(),
                                       perfil_cfg=perfil_cfg)
     return n, entrada, perfil_cfg, obrigacoes
+
+
+def cmd_project(args) -> int:
+    """Bootstrap de projeto. Cria a estrutura mínima e para na arquitetura."""
+    n = _nucleo()
+    raiz = Path.cwd() if args.raiz is None else Path(args.raiz)
+
+    if args.acao == "status":
+        st = n.status_de_bootstrap(raiz)
+        for r in st["presentes"]:
+            print(f"       ✓ {r}")
+        for r in st["faltando"]:
+            print(f"       — {r}")
+        print(f"       arquitetura declarada: {st['arquitetura_declarada']}")
+        print(f"       próximo passo: {st['proximo_passo']}")
+        estado = "OK" if st["completo"] else "INCOMPLETO"
+        print(f"{estado:<6} bootstrap — {len(st['presentes'])}/"
+              f"{len(n.ARTEFATOS_DE_BOOTSTRAP)} artefatos")
+        return 0 if st["completo"] else 1
+
+    if not args.projeto or not args.perfil:
+        raise TcaError("init exige --projeto e --perfil")
+    plano = n.plano_de_bootstrap(raiz, projeto=args.projeto, perfil=args.perfil)
+    for item in plano["itens"]:
+        print(f"       {item['acao']:10} {item['id']}")
+    if args.dry_run:
+        print(f"{'OK':<6} bootstrap — simulação, nada escrito")
+        return 0
+
+    resultado = n.aplicar_bootstrap(plano)
+    st = n.status_de_bootstrap(raiz)
+    registrar_execucao(raiz, "project", "ok",
+                       {"acao": "init", "criados": len(resultado["criados"]),
+                        "inalterados": len(resultado["inalterados"]),
+                        "arquitetura_declarada": st["arquitetura_declarada"]})
+    print(f"       próximo passo: {st['proximo_passo']}")
+    print(f"{'OK':<6} bootstrap — {len(resultado['criados'])} criado(s) · "
+          f"{len(resultado['inalterados'])} inalterado(s)")
+    return 0
 
 
 def cmd_arch(args) -> int:
@@ -2035,8 +2091,10 @@ def cmd_setup(args) -> int:
     estado = ler_json(caminho_estado).get("bindings", {}) \
         if caminho_estado.exists() else {}
 
-    executores = {}  # nenhum executor embarcado: a TCA não conhece tecnologia
+    executores = _registro_de_executores(raiz)
     plano = n.planejar_setup(obrigacoes, entrada, estado, executores)
+    if not executores:
+        print("       nenhum executor registrado — tudo exige ação humana")
 
     contagem: dict[str, int] = {}
     for item in plano["itens"]:
@@ -2504,6 +2562,15 @@ def _parser() -> argparse.ArgumentParser:
     gt.add_argument("--pendencia", action="append",
                     help="SEV-NNN=Responsável — nomeia o dono de uma pendência residual")
     gt.set_defaults(fn=cmd_gate)
+
+    pj = sub.add_parser("project", help="bootstrap idempotente de projeto")
+    pj.add_argument("acao", choices=("init", "status"))
+    pj.add_argument("--projeto", help="nome do projeto")
+    pj.add_argument("--perfil", help=" · ".join(
+        ("nano", "micro", "agentes", "standard", "enterprise")))
+    pj.add_argument("--raiz", help="diretório do projeto; padrão é o atual")
+    pj.add_argument("--dry-run", action="store_true", help="mostra sem escrever")
+    pj.set_defaults(fn=cmd_project)
 
     ar = sub.add_parser("arch", help="lê a arquitetura e deriva as obrigações")
     ar.add_argument("--write", action="store_true",
