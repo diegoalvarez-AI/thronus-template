@@ -294,6 +294,14 @@
       "severidade": "bloqueante",
       "origem": "ARQUITETURA §10 — MS-000 Fundação antes da primeira funcionalidade",
       "detectado_por": "tca verify"
+    },
+    {
+      "id": "SEV-037",
+      "violacao": "Evidência bruta volumosa versionada no repositório",
+      "criterio": "processo",
+      "severidade": "bloqueante",
+      "origem": "ARQUITETURA — EVIDENCE_REPOSITORY_HYGIENE",
+      "detectado_por": "tca/bin/higiene_de_evidencia.py (pre-commit e CI)"
     }
   ],
   "_classes": {

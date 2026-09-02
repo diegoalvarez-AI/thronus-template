@@ -167,3 +167,38 @@ lista: ela instala o substrato antes da primeira funcionalidade.
 Nenhuma funcionalidade é construída sobre substrato ausente. É por isso que a MS-000 é
 obrigatória e não recomendada — acrescentar controle de acesso ou observabilidade depois de
 vinte Micro Specs é a refatoração cara que a metodologia existe para evitar.
+
+---
+
+## 11. Higiene do repositório de evidência
+
+Verificação enterprise produz evidência. Parte dela é pequena e cabe no Git:
+manifesto, resultado agregado, hash, comando executado. Parte é bruta e volumosa
+— log de carga, dump de banco, captura de rede, saída de soak — e não cabe.
+
+A regra é a separação, não o descarte:
+
+| No Git | Fora do Git |
+|---|---|
+| manifesto com hash, tamanho, contagem e localização | o artefato bruto |
+| métricas agregadas do controle | log completo de execução |
+| comando reproduzível | dump, captura, binário de evidência |
+
+Todo artefato externo carrega SHA-256 e referência no registro de evidência. A
+cadeia de custódia se prova pelo hash, não pela presença do arquivo no
+versionamento.
+
+**Limites.** Arquivo acima do limite de aviso exige avaliação antes de `git add`;
+acima do limite de bloqueio é reprovado por padrão. Log, dump e diretório de
+runtime nunca entram automaticamente. Nenhuma rotina de preservação de evidência
+executa `git add .` indiscriminadamente — foi assim que 1,2 GB de log de acesso
+entrou num índice em produção de metodologia.
+
+**Exceção é declarada, não presumida.** O que escapa da regra vive em
+`.evidencia.json`, com justificativa escrita, e não em condicional espalhada pelo
+script.
+
+A guarda roda em pre-commit **e** em CI. Hook local depende de `core.hooksPath`
+configurado por máquina; o gate de CI não depende de ninguém ter lembrado.
+
+Violação é `SEV-037`, bloqueante.

@@ -1,3 +1,17 @@
 
 # Ajuste por máquina — derivado, específico do ambiente
 .tca/
+
+# --- EVIDENCE_REPOSITORY_HYGIENE (SEV-037) ---
+# Evidência bruta volumosa não é versionada. O Git guarda manifesto, hash e
+# resultado agregado; o bruto vive em artifact storage, referenciado por hash.
+*.log
+!**/evidencias/**/stdout.log
+!**/evidencias/**/stderr.log
+*.dump
+*.pcap
+*.har
+**/runtime/
+**/raw-evidence/
+**/load-test-output/
+**/soak-output/

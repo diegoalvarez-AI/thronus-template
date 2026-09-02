@@ -1,0 +1,4 @@
+#!/bin/bash
+# EVIDENCE_REPOSITORY_HYGIENE — SEV-037. Instale com:
+#   git config core.hooksPath tca/git-hooks
+exec python3 "$(git rev-parse --show-toplevel)/tca/bin/higiene_de_evidencia.py" --staged
