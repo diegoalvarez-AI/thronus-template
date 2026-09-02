@@ -45,55 +45,20 @@
     "cobertura_testes_minima": "75%"
   },
   "gate_encerramento": "homologação pelo cliente em ambiente de staging",
-  "requisitos_do_produto": {
-    "_nota": "API, MVP, portal. Há usuário e dado de terceiro: acesso e resiliência passam a valer.",
-    "controle_de_acesso": {
-      "rbac": true,
-      "isolamento_de_linha": false,
-      "teste_negativo_obrigatorio": true
-    },
-    "dependencia_externa": {
-      "timeout_obrigatorio": true,
-      "retry": true,
-      "circuit_breaker": true,
-      "teste_de_falha_de_dependencia": true
-    },
-    "modelo_de_linguagem": {
-      "teto_por_operacao": true,
-      "teto_diario": true,
-      "registro_de_custo": true
-    },
-    "observabilidade": {
-      "log_estruturado": true,
-      "correlation_id": true,
-      "health": "liveness+readiness",
-      "ms_id_no_release": true
-    },
-    "desempenho": {
-      "contagem_de_queries_em_teste": true,
-      "paginacao_obrigatoria": true,
-      "p95_ms": {
-        "leitura_interativa": 800,
-        "escrita": 1500,
-        "relatorio": 8000,
-        "lote": null
-      },
-      "carga_transferida_kb": 350
-    },
-    "escalabilidade": {
-      "trabalho_pesado_em_fila": true,
-      "teste_de_carga": false
-    },
-    "reversibilidade": {
-      "migracao_com_down_testado": true,
-      "marcador_execucao_unica": true
-    },
-    "camadas": {
-      "contrato_verificado_no_build": true
-    },
-    "interface": {
-      "sete_estados": true,
-      "acessibilidade": "WCAG 2.2 A"
-    }
-  }
+  "_rigor": "Perfil declara rigor, profundidade de verificacao, exigencia de evidencia, politicas transversais e expectativa de gate. Nao presume capability: um projeto enterprise pode nao ter fila, cache nem modelo de linguagem.",
+  "profundidade_de_verificacao": "automatizada minima",
+  "evidencia_obrigatoria": false,
+  "gates_exigidos": [
+    "ARCHITECTURE_READY",
+    "ENVIRONMENT_BASELINE_READY",
+    "DEVELOPMENT_READY"
+  ],
+  "politicas": [
+    "secret_not_in_repository",
+    "secret_not_in_evidence",
+    "least_privilege",
+    "private_by_default",
+    "evidence_repository_hygiene"
+  ],
+  "obrigacoes_transversais": {}
 }

@@ -1,0 +1,466 @@
+#!/usr/bin/env python3
+"""Núcleo de derivação da TCA — metodologia × arquitetura do projeto.
+
+Biblioteca padrão apenas. A TCA governa projetos de stacks que ela não conhece
+e não pode impor runtime a nenhum deles.
+
+**A tese.** Obrigação não nasce de perfil. Nasce de fonte normativa declarada
+pelo projeto, e são quatro:
+
+    requisitos (PRD/RNF)  +  arquitetura (ADR/capabilities)
+      +  políticas (segurança/governança/compliance)  +  perfil (rigor)
+                              ↓
+                    obrigações, cada uma com origem
+
+Derivar só por capability produziria metade das obrigações e perderia a outra
+metade: um requisito de acessibilidade vale sem que exista capability alguma
+chamada `accessibility`. Por isso `REQUIREMENT_DERIVED` não exige binding, e
+por isso `COMPOSITE` guarda as fontes **separadas** — saber qual metade depende
+de tecnologia é o que permite invalidar a evidência certa quando a tecnologia
+troca.
+
+O que este módulo nunca faz: nomear tecnologia, presumir capability que a
+arquitetura não declarou, ou tratar ausência de executor como capability
+satisfeita.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+PKG_DIR = Path(__file__).resolve().parent
+RAIZ = PKG_DIR.parent
+
+#: Origem de uma obrigação. Derivada das fontes, nunca declarada à mão.
+ORIGENS = ("CAPABILITY_DERIVED", "REQUIREMENT_DERIVED", "POLICY_DERIVED",
+           "PROFILE_DERIVED", "COMPOSITE")
+
+TIPOS_DE_FONTE = ("CAPABILITY", "REQUIREMENT", "POLICY", "PROFILE")
+
+#: Formas de dizer "esta capability não entra". Todas exigem proveniência.
+TIPOS_DE_CONSTRAINT = ("EXPLICIT_NON_REQUIREMENT", "PROHIBITED_BINDING",
+                       "OUT_OF_SCOPE")
+
+#: Acima disto, teste não começa sozinho (política de teste longo).
+LIMITE_DE_EXECUCAO_AUTOMATICA_S = 300
+
+
+class ArquiteturaInconsistente(Exception):
+    """A entrada arquitetural se contradiz ou omite proveniência."""
+
+
+class ProbeInvalido(Exception):
+    """Probe sem contrato: não declara o que mede nem o que considera sucesso."""
+
+
+# ── Carga do canon ───────────────────────────────────────────────────────────
+def _json(caminho: Path) -> dict:
+    return json.loads(caminho.read_text(encoding="utf-8"))
+
+
+def _sem_notas(d: dict) -> dict:
+    return {k: v for k, v in d.items() if not k.startswith("_")}
+
+
+def catalogo() -> dict:
+    return _sem_notas(_json(PKG_DIR / "capabilities.json"))
+
+
+def politicas() -> dict:
+    return _sem_notas(_json(PKG_DIR / "politicas.json"))
+
+
+def _lifecycle() -> dict:
+    return _json(PKG_DIR / "lifecycle.json")
+
+
+GATES = tuple(g["id"] for g in _lifecycle()["gates"])
+
+
+def perfil(nome: str) -> dict:
+    caminho = RAIZ / "profiles" / f"{nome}.json"
+    if not caminho.exists():
+        raise ArquiteturaInconsistente(f"perfil desconhecido: {nome}")
+    return _json(caminho)
+
+
+def _indice_de_gate(gate: str) -> int:
+    if gate not in GATES:
+        raise ArquiteturaInconsistente(f"gate desconhecido: {gate}")
+    return GATES.index(gate)
+
+
+def _mais_cedo(a: str, b: str) -> str:
+    """Obrigação exigida por duas fontes vale a partir do gate mais cedo."""
+    return a if _indice_de_gate(a) <= _indice_de_gate(b) else b
+
+
+# ── Derivação ────────────────────────────────────────────────────────────────
+def _validar_constraints(entrada: dict) -> set[str]:
+    proibidas: set[str] = set()
+    for c in entrada.get("constraints", []):
+        if not c.get("source_ref"):
+            raise ArquiteturaInconsistente(
+                f"constraint sobre {c.get('capability')} sem source_ref: "
+                "restrição sem proveniência não é decisão arquitetural")
+        if c.get("kind") not in TIPOS_DE_CONSTRAINT:
+            raise ArquiteturaInconsistente(
+                f"constraint com kind inválido: {c.get('kind')}")
+        proibidas.add(c["capability"])
+    return proibidas
+
+
+def _capabilities_declaradas(entrada: dict, proibidas: set[str]) -> dict[str, str]:
+    declaradas: dict[str, str] = {}
+    for c in entrada.get("capabilities", []):
+        nome = c["capability"]
+        if nome in proibidas:
+            raise ArquiteturaInconsistente(
+                f"{nome} é declarada e restringida ao mesmo tempo: a arquitetura "
+                "precisa decidir antes que a metodologia derive")
+        if not c.get("source_ref"):
+            raise ArquiteturaInconsistente(f"capability {nome} sem source_ref")
+        declaradas[nome] = c["source_ref"]
+    return declaradas
+
+
+def _politicas_aplicaveis(perfil_cfg: dict, todas: dict,
+                          declaradas: dict) -> list[str]:
+    escolhidas = perfil_cfg.get("politicas", list(todas))
+    aplicaveis = []
+    for nome in escolhidas:
+        p = todas.get(nome)
+        if not p:
+            raise ArquiteturaInconsistente(f"política desconhecida: {nome}")
+        cond = p.get("aplica_se", {})
+        if cond.get("sempre") or cond.get("capability") in declaradas:
+            aplicaveis.append(nome)
+    return aplicaveis
+
+
+def derivar_obrigacoes(entrada: dict, *, catalogo: dict, politicas: dict,
+                       perfil_cfg: dict) -> list[dict]:
+    """Obrigações do projeto, com origem e proveniência por fonte.
+
+    Determinística: mesma entrada, mesma saída, na mesma ordem.
+    """
+    proibidas = _validar_constraints(entrada)
+    declaradas = _capabilities_declaradas(entrada, proibidas)
+    vinculadas = {b["capability"] for b in entrada.get("bindings", [])}
+
+    # id da obrigação → {"fontes": [...], "lifecycle": str}
+    acumulado: dict[str, dict] = {}
+
+    def somar(obrigacao: str, tipo: str, ref: str, source_ref: str,
+              lifecycle: str) -> None:
+        registro = acumulado.setdefault(
+            obrigacao, {"fontes": [], "lifecycle": lifecycle})
+        registro["lifecycle"] = _mais_cedo(registro["lifecycle"], lifecycle)
+        fonte = {"tipo": tipo, "ref": ref, "source_ref": source_ref}
+        if fonte not in registro["fontes"]:
+            registro["fontes"].append(fonte)
+
+    # 1. arquitetura
+    for nome, source_ref in declaradas.items():
+        definicao = catalogo.get(nome)
+        if definicao is None:
+            raise ArquiteturaInconsistente(
+                f"capability fora do catálogo: {nome}")
+        for obrigacao, lifecycle in definicao["obrigacoes"].items():
+            somar(obrigacao, "CAPABILITY", nome, source_ref, lifecycle)
+
+    # 2. requisitos — valem sem capability e sem binding
+    for requisito in entrada.get("requisitos", []):
+        if not requisito.get("source_ref"):
+            raise ArquiteturaInconsistente(
+                f"requisito {requisito.get('id')} sem source_ref")
+        for obrigacao in requisito.get("obrigacoes", []):
+            somar(obrigacao, "REQUIREMENT", requisito["id"],
+                  requisito["source_ref"],
+                  requisito.get("lifecycle", "DEVELOPMENT_READY"))
+
+    # 3. políticas
+    for nome in _politicas_aplicaveis(perfil_cfg, politicas, declaradas):
+        p = politicas[nome]
+        for obrigacao, lifecycle in p["obrigacoes"].items():
+            somar(obrigacao, "POLICY", nome, f"tca/politicas.json#{nome}",
+                  lifecycle)
+
+    # 4. perfil — só o que é genuinamente transversal
+    for obrigacao, decl in perfil_cfg.get("obrigacoes_transversais", {}).items():
+        if "capability" in decl:
+            raise ArquiteturaInconsistente(
+                f"obrigação de perfil {obrigacao} depende de capability: "
+                "perfil declara rigor, não presume stack")
+        if not decl.get("transversal_porque", "").strip():
+            raise ArquiteturaInconsistente(
+                f"obrigação de perfil {obrigacao} sem justificativa de "
+                "transversalidade")
+        somar(obrigacao, "PROFILE", perfil_cfg["perfil"],
+              f"profiles/{perfil_cfg['perfil']}.json#{obrigacao}",
+              decl.get("lifecycle", "DEVELOPMENT_READY"))
+
+    saida = []
+    for obrigacao in sorted(acumulado):
+        registro = acumulado[obrigacao]
+        fontes = sorted(registro["fontes"], key=lambda f: (f["tipo"], f["ref"]))
+        tipos = {f["tipo"] for f in fontes}
+        origem = "COMPOSITE" if len(tipos) > 1 else f"{next(iter(tipos))}_DERIVED"
+        capabilities = sorted({f["ref"] for f in fontes
+                               if f["tipo"] == "CAPABILITY"})
+        saida.append({
+            "id": obrigacao,
+            "origin": origem,
+            "fontes": fontes,
+            "lifecycle": registro["lifecycle"],
+            "capabilities": capabilities,
+            "exige_binding": bool(capabilities),
+            "bindings_ausentes": sorted(set(capabilities) - vinculadas),
+        })
+    return saida
+
+
+# ── Versão e delta de arquitetura ────────────────────────────────────────────
+def _normalizar(entrada: dict) -> dict:
+    """Só o que tem efeito arquitetural. Prosa e ordem não contam."""
+    return {
+        "capabilities": sorted(c["capability"]
+                               for c in entrada.get("capabilities", [])),
+        "bindings": sorted(
+            ({"capability": b["capability"],
+              "implementacao": b["implementacao"],
+              "config": b.get("config", {})}
+             for b in entrada.get("bindings", [])),
+            key=lambda b: b["capability"]),
+        "constraints": sorted(
+            ({"capability": c["capability"], "kind": c["kind"]}
+             for c in entrada.get("constraints", [])),
+            key=lambda c: c["capability"]),
+        "requisitos": sorted(
+            ({"id": r["id"], "obrigacoes": sorted(r.get("obrigacoes", []))}
+             for r in entrada.get("requisitos", [])),
+            key=lambda r: r["id"]),
+        "perfil": entrada.get("perfil"),
+    }
+
+
+def versao_de_arquitetura(entrada: dict) -> str:
+    canonico = json.dumps(_normalizar(entrada), sort_keys=True,
+                          ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonico.encode("utf-8")).hexdigest()[:16]
+
+
+def _por_capability(normalizado: dict) -> dict[str, dict]:
+    indice = {c: {"capability": c, "binding": None}
+              for c in normalizado["capabilities"]}
+    for b in normalizado["bindings"]:
+        indice.setdefault(b["capability"],
+                          {"capability": b["capability"], "binding": None})
+        indice[b["capability"]]["binding"] = b
+    return indice
+
+
+def delta_de_arquitetura(anterior: dict, atual: dict) -> dict:
+    """Delta localizado: só o que mudou, e só a capability que mudou."""
+    a, b = _normalizar(anterior), _normalizar(atual)
+    ia, ib = _por_capability(a), _por_capability(b)
+    fonte_atual = {c["capability"]: c.get("source_ref", "")
+                   for c in atual.get("capabilities", [])}
+    fonte_anterior = {c["capability"]: c.get("source_ref", "")
+                      for c in anterior.get("capabilities", [])}
+
+    delta = {"ADDED": [], "CHANGED": [], "REMOVED": [], "UNCHANGED": []}
+    for nome in sorted(set(ia) | set(ib)):
+        if nome not in ia:
+            delta["ADDED"].append({"capability": nome, "estado": "ADDED",
+                                   "source_ref": fonte_atual.get(nome, "")})
+        elif nome not in ib:
+            delta["REMOVED"].append({"capability": nome, "estado": "RETIRED",
+                                     "source_ref": fonte_anterior.get(nome, "")})
+        elif ia[nome] != ib[nome]:
+            delta["CHANGED"].append({"capability": nome, "estado": "CHANGED",
+                                     "de": ia[nome]["binding"],
+                                     "para": ib[nome]["binding"],
+                                     "source_ref": fonte_atual.get(nome, "")})
+        else:
+            delta["UNCHANGED"].append({"capability": nome, "estado": "UNCHANGED"})
+
+    requisitos_mudaram = a["requisitos"] != b["requisitos"]
+    delta["requisitos"] = "CHANGED" if requisitos_mudaram else "UNCHANGED"
+    delta["versao_anterior"] = versao_de_arquitetura(anterior)
+    delta["versao_atual"] = versao_de_arquitetura(atual)
+    delta["vazio"] = (not delta["ADDED"] and not delta["CHANGED"]
+                      and not delta["REMOVED"] and not requisitos_mudaram)
+    return delta
+
+
+def reavaliar_evidencia(delta: dict, controles: dict,
+                        estados: dict) -> dict[str, str]:
+    """Evidência só é invalidada pelo que ela declara depender."""
+    afetadas = {i["capability"] for i in
+                delta["ADDED"] + delta["CHANGED"] + delta["REMOVED"]}
+    novo = dict(estados)
+    for control_id, definicao in controles.items():
+        depende = set(definicao.get("depends_on", []))
+        if depende & afetadas:
+            novo[control_id] = "REQUIRES_RECHECK"
+    return novo
+
+
+# ── Setup convergente ────────────────────────────────────────────────────────
+def _assinatura(binding: dict) -> str:
+    canonico = json.dumps({"implementacao": binding["implementacao"],
+                           "config": binding.get("config", {})},
+                          sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(canonico.encode("utf-8")).hexdigest()[:16]
+
+
+def planejar_setup(obrigacoes: list[dict], entrada: dict, estado_atual: dict,
+                   executores: dict) -> dict:
+    """Estado atual + estado desejado → plano. Nada é aplicado aqui."""
+    itens = []
+    for binding in sorted(entrada.get("bindings", []),
+                          key=lambda b: b["capability"]):
+        capability = binding["capability"]
+        assinatura = _assinatura(binding)
+        atual = estado_atual.get(capability)
+        if atual == assinatura:
+            acao, satisfeito = "NO_CHANGE", True
+        elif capability not in executores:
+            acao, satisfeito = "MANUAL_ACTION_REQUIRED", False
+        elif atual is None:
+            acao, satisfeito = "CREATE", False
+        else:
+            acao, satisfeito = "UPDATE", False
+        itens.append({"id": f"binding:{capability}", "capability": capability,
+                      "acao": acao, "satisfeito": satisfeito,
+                      "assinatura": assinatura,
+                      "source_ref": binding.get("source_ref", "")})
+
+    for o in obrigacoes:
+        if o["bindings_ausentes"]:
+            itens.append({"id": f"obrigacao:{o['id']}", "capability": None,
+                          "acao": "BLOCKED", "satisfeito": False,
+                          "motivo": "binding ausente",
+                          "bindings_ausentes": o["bindings_ausentes"],
+                          "lifecycle": o["lifecycle"]})
+
+    return {"itens": sorted(itens, key=lambda i: i["id"]),
+            "estado_atual": dict(estado_atual),
+            "versao_de_arquitetura": versao_de_arquitetura(entrada)}
+
+
+def aplicar_setup(plano: dict, executores: dict) -> dict:
+    """Aplica só o delta. Item satisfeito não é tocado."""
+    estado = dict(plano["estado_atual"])
+    for item in plano["itens"]:
+        if item["acao"] not in ("CREATE", "UPDATE"):
+            continue
+        executor = executores[item["capability"]]
+        resultado = executor(item)
+        if resultado and resultado.get("ok"):
+            estado[item["capability"]] = item["assinatura"]
+    return estado
+
+
+# ── Gates ────────────────────────────────────────────────────────────────────
+def _obrigacoes_do_gate(obrigacoes: list[dict], gate: str) -> list[dict]:
+    limite = _indice_de_gate(gate)
+    return [o for o in obrigacoes if _indice_de_gate(o["lifecycle"]) <= limite]
+
+
+def avaliar_gate(obrigacoes: list[dict], *, gate: str, controles: dict,
+                 evidencias: dict) -> dict:
+    """Avalia apenas o que já é exigido neste gate. Nada de cobrar produção
+    durante desenvolvimento."""
+    itens = []
+    for o in _obrigacoes_do_gate(obrigacoes, gate):
+        if o["bindings_ausentes"]:
+            estado, motivo = "BLOCKED", "binding ausente"
+        elif o["id"] not in controles:
+            estado, motivo = "SEM_CONTROLE", "obrigação sem verificação declarada"
+        elif evidencias.get(o["id"]) == "FAIL":
+            estado, motivo = "FAIL", "verificação reprovando"
+        elif o["id"] not in evidencias:
+            estado, motivo = "SEM_EVIDENCIA", "controle declarado sem evidência"
+        else:
+            estado, motivo = "OK", ""
+        itens.append({"id": o["id"], "estado": estado, "motivo": motivo,
+                      "lifecycle": o["lifecycle"], "origin": o["origin"]})
+
+    estados = {i["estado"] for i in itens}
+    if "BLOCKED" in estados or "FAIL" in estados:
+        geral = "BLOCKED"
+    elif estados - {"OK"}:
+        geral = "INCOMPLETO"
+    else:
+        geral = "OK"
+    return {"gate": gate, "estado": geral, "itens": itens}
+
+
+def sevs_do_gate(obrigacoes: list[dict], *, gate: str, controles: dict,
+                 evidencias: dict) -> list[dict]:
+    """SEV é exceção, não backlog.
+
+    Controle de gate posterior ainda não executado não abre SEV: ele nem é
+    exigido ainda. Foi essa confusão que transformou pendência de produção em
+    campanha de auditoria durante desenvolvimento.
+    """
+    avaliacao = avaliar_gate(obrigacoes, gate=gate, controles=controles,
+                             evidencias=evidencias)
+    mapa = {"BLOCKED": "SEV-036", "FAIL": "SEV-035",
+            "SEM_CONTROLE": "SEV-034", "SEM_EVIDENCIA": "SEV-034"}
+    return [{"sev": mapa[i["estado"]], "obrigacao": i["id"],
+             "lifecycle": i["lifecycle"], "motivo": i["motivo"]}
+            for i in avaliacao["itens"] if i["estado"] in mapa]
+
+
+# ── Política de teste longo ──────────────────────────────────────────────────
+def decidir_execucao(controle: dict, *, gate_corrente: str, autorizados=(),
+                     control_id: str | None = None) -> dict:
+    """Teste longo não começa sozinho, e teste de gate futuro não bloqueia hoje."""
+    exigido = controle.get("gate_required", gate_corrente)
+    if _indice_de_gate(exigido) > _indice_de_gate(gate_corrente):
+        return {"acao": "ADIAR", "porque": f"exigido só em {exigido}"}
+
+    duracao = int(controle.get("estimated_duration", 0))
+    if duracao <= LIMITE_DE_EXECUCAO_AUTOMATICA_S or control_id in autorizados:
+        return {"acao": "EXECUTAR", "duracao": duracao}
+
+    return {"acao": "STOP_AND_ASK", "reportar": {
+        "control_id": control_id,
+        "duracao": duracao,
+        "gate": exigido,
+        "necessidade": f"obrigatório para fechar {exigido}",
+        "alternativa": controle.get("alternativa_curta"),
+        "impacto": {
+            "pode_rodar_em_paralelo": bool(controle.get("can_run_async")),
+            "bloqueia_desenvolvimento": bool(
+                controle.get("can_block_development")),
+        }}}
+
+
+# ── Contrato de probe ────────────────────────────────────────────────────────
+_STATUS_NU = re.compile(r"^\s*status\s*(==|!=|<|>|<=|>=)\s*\d+\s*$")
+
+
+def validar_probe(probe: dict) -> dict:
+    """Probe sem predicado explícito mede o que o autor imaginou, não o contrato.
+
+    Comparação de status sozinha não descreve comportamento esperado: foi assim
+    que uma rota que responde 422 por contrato virou 100% de erro num relatório
+    de carga.
+    """
+    for campo in ("expected_behavior", "success_predicate", "failure_predicate",
+                  "measurement_method"):
+        if not str(probe.get(campo, "")).strip():
+            raise ProbeInvalido(f"probe sem {campo}")
+    # A trava é sobre o sucesso. Falha declarada como negação do status é
+    # legítima; sucesso declarado assim é que não diz nada sobre o contrato.
+    if _STATUS_NU.match(str(probe["success_predicate"])):
+        raise ProbeInvalido(
+            "success_predicate compara só o status: declare o que a resposta "
+            "deve conter, não apenas que houve resposta")
+    return probe

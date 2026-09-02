@@ -70,75 +70,38 @@
     "cobertura_testes_minima": "90%"
   },
   "gate_encerramento": "aceite formal documentado + treinamento dos usuários + SLA definido",
-  "requisitos_do_produto": {
-    "_nota": "Crítico, contrato público. Tudo do standard, com retenção e compliance.",
-    "controle_de_acesso": {
-      "rbac": true,
-      "isolamento_de_linha": true,
-      "teste_negativo_obrigatorio": true,
-      "concessao_de_papel_auditada": true,
-      "mfa": true
+  "_rigor": "Perfil declara rigor, profundidade de verificacao, exigencia de evidencia, politicas transversais e expectativa de gate. Nao presume capability: um projeto enterprise pode nao ter fila, cache nem modelo de linguagem.",
+  "profundidade_de_verificacao": "evidencia operacional contra infraestrutura real",
+  "evidencia_obrigatoria": true,
+  "gates_exigidos": [
+    "ARCHITECTURE_READY",
+    "ENVIRONMENT_BASELINE_READY",
+    "DEVELOPMENT_READY",
+    "PRE_DEPLOY_READY",
+    "PRODUCTION_READY"
+  ],
+  "politicas": [
+    "secret_not_in_repository",
+    "secret_not_in_evidence",
+    "least_privilege",
+    "private_by_default",
+    "encryption_in_transit",
+    "environment_segregation",
+    "backup_if_required",
+    "restore_verification_if_required",
+    "audit_immutability_if_required",
+    "synthetic_verification_data",
+    "controlled_destructive_testing",
+    "evidence_repository_hygiene"
+  ],
+  "obrigacoes_transversais": {
+    "controle_de_acesso.autenticacao_forte": {
+      "lifecycle": "PRODUCTION_READY",
+      "transversal_porque": "vale para qualquer superficie autenticada, com ou sem banco, fila ou interface propria: e exigencia sobre a prova de identidade, nao sobre onde o dado mora. Nenhuma capability do catalogo a implica sozinha."
     },
-    "dependencia_externa": {
-      "timeout_obrigatorio": true,
-      "retry": true,
-      "circuit_breaker": true,
-      "teste_de_falha_de_dependencia": true,
-      "chave_de_idempotencia": true,
-      "orcamento_de_chamadas": true
-    },
-    "modelo_de_linguagem": {
-      "teto_por_operacao": true,
-      "teto_diario": true,
-      "registro_de_custo": true,
-      "prompt_versionado_com_ancora": true
-    },
-    "observabilidade": {
-      "log_estruturado": true,
-      "correlation_id": true,
-      "health": "liveness+readiness",
-      "ms_id_no_release": true,
-      "metricas_taxa_erro_duracao": true,
-      "trilha_de_acesso_a_dado_pessoal": true,
-      "slo_declarado": "99.5%"
-    },
-    "desempenho": {
-      "contagem_de_queries_em_teste": true,
-      "paginacao_obrigatoria": true,
-      "cache_com_invalidacao_declarada": true,
-      "p95_ms": {
-        "leitura_interativa": 600,
-        "escrita": 1200,
-        "relatorio": 6000,
-        "lote": null
-      },
-      "carga_transferida_kb": 250
-    },
-    "escalabilidade": {
-      "trabalho_pesado_em_fila": true,
-      "teste_de_carga": true,
-      "pool_de_conexao": true,
-      "statement_timeout": true,
-      "ensaio_de_restauracao": true
-    },
-    "reversibilidade": {
-      "migracao_com_down_testado": true,
-      "marcador_execucao_unica": true,
-      "feature_flag_raio_alto": true
-    },
-    "camadas": {
-      "contrato_verificado_no_build": true
-    },
-    "interface": {
-      "sete_estados": true,
-      "acessibilidade": "WCAG 2.2 AA + eMAG",
-      "zero_mensagem_tecnica": true,
-      "orcamento_de_interacao": true
-    },
-    "dados": {
-      "classificacao_de_sensibilidade": true,
-      "retencao_declarada": true,
-      "expurgo_testado": true
+    "governanca.assinatura_nomeada_no_gate": {
+      "lifecycle": "PRE_DEPLOY_READY",
+      "transversal_porque": "aceite por signatario nomeado e regra de governanca do ANCORA. Independe inteiramente da stack: um site estatico critico exige o mesmo que um sistema distribuido."
     }
   }
 }

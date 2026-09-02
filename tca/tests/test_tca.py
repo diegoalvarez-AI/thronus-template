@@ -1222,59 +1222,102 @@ class TestPacote(unittest.TestCase):
 
 
 class TestProduto(Base):
-    """`tca produto` cruza o que o perfil exige com o que o projeto verifica."""
+    """`tca produto` cruza obrigação derivada com o que o projeto verifica.
 
-    def perfil(self, req: dict) -> None:
-        (self.raiz / "profiles").mkdir(exist_ok=True)
-        (self.raiz / "profiles/standard.json").write_text(
-            json.dumps({"perfil": "standard", "requisitos_do_produto": req}),
-            encoding="utf-8")
+    Antes a obrigação vinha do perfil. Estes testes montavam um
+    `requisitos_do_produto` sintético — protegendo a premissa de que perfil
+    conhece a stack. Agora montam arquitetura, que é de onde a obrigação nasce.
+    """
+
+    def arquitetura(self, *, capabilities=(), requisitos=(), bindings=None,
+                    perfil="standard") -> None:
+        caminho = self.raiz / tca.P_ARCH_IN
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        declaradas = [{"capability": c, "source_ref": "ADR-T01"}
+                      for c in capabilities]
+        vinculos = bindings if bindings is not None else [
+            {"capability": c, "implementacao": "implementacao-de-teste",
+             "config": {}, "source_ref": "ADR-T01"} for c in capabilities]
+        caminho.write_text(json.dumps({
+            "schema": "tca/architecture-input/1", "projeto": "TESTE",
+            "perfil": perfil, "capabilities": declaradas, "bindings": vinculos,
+            "constraints": [], "requisitos": list(requisitos),
+        }), encoding="utf-8")
 
     def projeto_cfg(self, verificacoes: dict) -> None:
         (self.raiz / tca.P_PROJETO_CFG).write_text(
             json.dumps({"verificacoes": verificacoes}), encoding="utf-8")
 
-    def test_false_e_none_nao_sao_obrigacao(self):
-        """Perfil declara o eixo inteiro; o que não vale para ele sai como False."""
-        self.perfil({"acesso": {"rbac": True, "mfa": False, "slo": None},
-                     "_nota": "comentário não é obrigação"})
-        obr = [k for k, v in tca._achatar("", {"acesso": {"rbac": True, "mfa": False,
-                                                          "slo": None}})
-               if v not in (False, None)]
-        self.assertEqual(obr, ["acesso.rbac"])
-
     def test_sem_verificacao_declarada_e_residual(self):
-        self.perfil({"acesso": {"rbac": True}})
+        self.arquitetura(capabilities=["identity"])
         tca.ACHADOS.clear()
         self.assertEqual(tca.main(["produto"]), 0, "faltar contrato não bloqueia")
         self.assertIn("SEV-034", tca.ACHADOS)
 
     def test_verificacao_reprovando_bloqueia(self):
-        self.perfil({"acesso": {"rbac": True}})
-        self.projeto_cfg({"acesso.rbac": "python3 -c \'raise SystemExit(3)\'"})
+        self.arquitetura(capabilities=["identity"])
+        cfg = {chave: "python3 -c 'pass'" for chave in (
+            "controle_de_acesso.negacao_por_padrao",
+            "controle_de_acesso.sessao_expirada_recusada",
+            "controle_de_acesso.teste_negativo_obrigatorio",
+            "segredos.ausencia_no_repositorio",
+            "segredos.ausencia_na_evidencia",
+            "evidencia.dado_sintetico",
+            "evidencia.higiene_do_repositorio",
+            "evidencia.falha_induzida_com_rollback",
+            "seguranca.cifra_em_transito",
+            "ambiente.segregacao_declarada")}
+        cfg["controle_de_acesso.rbac"] = "python3 -c 'raise SystemExit(3)'"
+        self.projeto_cfg(cfg)
         tca.ACHADOS.clear()
         self.assertEqual(tca.main(["produto", "--verificar"]), 1)
         self.assertIn("SEV-035", tca.ACHADOS)
-        self.assertNotIn("SEV-034", tca.ACHADOS)
 
     def test_verificacao_passando_nao_gera_achado(self):
-        self.perfil({"acesso": {"rbac": True}})
-        self.projeto_cfg({"acesso.rbac": "python3 -c \'pass\'"})
+        self.arquitetura(capabilities=["identity"])
+        obrigacoes = self._obrigacoes()
+        self.projeto_cfg({o: "python3 -c 'pass'" for o in obrigacoes})
         tca.ACHADOS.clear()
         self.assertEqual(tca.main(["produto", "--verificar"]), 0)
         self.assertEqual(tca.ACHADOS, [])
 
-    def test_limiar_por_classe_de_operacao_e_uma_obrigacao_cada(self):
-        """Limiar único produz exceção declarada em quase todo projeto."""
-        self.perfil({"desempenho": {"p95_ms": {"leitura_interativa": 800, "lote": None}}})
-        self.projeto_cfg({"desempenho.p95_ms.leitura_interativa": "python3 -c \'pass\'"})
-        tca.ACHADOS.clear()
-        self.assertEqual(tca.main(["produto", "--verificar"]), 0)
-        self.assertEqual(tca.ACHADOS, [], "lote=None não é obrigação deste perfil")
+    def test_requisito_gera_obrigacao_sem_capability(self):
+        """A obrigação que a fórmula só-por-capability perderia."""
+        self.arquitetura(requisitos=[{
+            "id": "RNF-T-001", "texto": "alvo de toque acessível",
+            "obrigacoes": ["interface.acessibilidade"],
+            "source_ref": "docs/NFR.md#RNF-T-001"}])
+        self.assertIn("interface.acessibilidade", self._obrigacoes())
 
-    def test_perfil_sem_requisitos_do_produto_falha(self):
-        self.perfil({})
+    def test_binding_ausente_bloqueia(self):
+        self.arquitetura(capabilities=["identity"], bindings=[])
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["produto"]), 1)
+        self.assertIn("SEV-036", tca.ACHADOS)
+
+    def test_gate_filtra_obrigacao_de_lifecycle_futuro(self):
+        self.arquitetura(capabilities=["identity", "audit"])
+        n = tca._nucleo()
+        todas = self._obrigacoes()
+        do_gate = {o["id"] for o in n.derivar_obrigacoes(
+            json.loads((self.raiz / tca.P_ARCH_IN).read_text(encoding="utf-8")),
+            catalogo=n.catalogo(), politicas=n.politicas(),
+            perfil_cfg=n.perfil("standard"))
+            if n.GATES.index(o["lifecycle"]) <= n.GATES.index("DEVELOPMENT_READY")}
+        self.assertLess(len(do_gate), len(todas),
+                        "nenhum gate posterior a filtrar: o teste perde sentido")
+
+    def test_sem_arquitetura_lida_o_comando_falha(self):
+        """Sem arquitetura não se inventa ambiente: o gate fica aguardando."""
         self.assertEqual(tca.main(["produto"]), 2)
+
+    def _obrigacoes(self) -> set:
+        n = tca._nucleo()
+        entrada = json.loads(
+            (self.raiz / tca.P_ARCH_IN).read_text(encoding="utf-8"))
+        return {o["id"] for o in n.derivar_obrigacoes(
+            entrada, catalogo=n.catalogo(), politicas=n.politicas(),
+            perfil_cfg=n.perfil(entrada["perfil"]))}
 
 
 class TestFundacao(Base):
@@ -1324,51 +1367,70 @@ class TestFundacao(Base):
 
 
 class TestRequisitosDosPerfis(unittest.TestCase):
-    """Contrato entre ARQUITETURA.md, os perfis e o registro de severidade."""
+    """Contrato entre ARQUITETURA.md, os perfis e o registro de severidade.
+
+    Estes testes já asseguraram que todo perfil declarasse os oito eixos de
+    produto — controle de acesso, dependência externa, modelo de linguagem,
+    desempenho, interface. Protegiam o defeito: obrigar um site estático a
+    declarar teto de token porque o perfil era enterprise.
+
+    O invariante correto é o oposto. Perfil declara rigor; capability vem da
+    arquitetura do projeto.
+    """
 
     RAIZ = Path(__file__).resolve().parents[2]
-    EIXOS = ("controle_de_acesso", "dependencia_externa", "modelo_de_linguagem",
-             "observabilidade", "desempenho", "reversibilidade", "camadas", "interface")
+    RIGOR = ("profundidade_de_verificacao", "evidencia_obrigatoria",
+             "gates_exigidos", "politicas", "obrigacoes_transversais")
 
     def perfis(self):
         for f in sorted((self.RAIZ / "profiles").glob("*.json")):
             yield f.stem, json.loads(f.read_text(encoding="utf-8"))
 
-    def test_todo_perfil_declara_todos_os_eixos(self):
+    def test_todo_perfil_declara_rigor(self):
         for nome, d in self.perfis():
-            req = d.get("requisitos_do_produto")
-            self.assertIsNotNone(req, f"{nome} não declara requisitos_do_produto")
-            for eixo in self.EIXOS:
-                self.assertIn(eixo, req, f"{nome} omite o eixo {eixo}")
+            for campo in self.RIGOR:
+                self.assertIn(campo, d, f"{nome} não declara {campo}")
 
-    def test_exigencia_cresce_com_o_perfil(self):
-        """Perfil mais exigente nunca exige menos que o mais simples."""
-        def obrigacoes(d):
-            return {k for k, v in tca._achatar("", d["requisitos_do_produto"])
-                    if v not in (False, None)}
-            
+    def test_nenhum_perfil_declara_obrigacao_de_stack(self):
+        """A chave que presumia fila, cache e modelo de linguagem sai de vez."""
+        for nome, d in self.perfis():
+            self.assertNotIn("requisitos_do_produto", d,
+                             f"{nome} voltou a presumir capability")
+
+    def test_rigor_cresce_com_o_perfil(self):
+        """Perfil mais exigente nunca cobre menos gate nem menos política."""
         d = dict(self.perfis())
         for menor, maior in (("nano", "micro"), ("micro", "standard"),
                              ("standard", "enterprise")):
-            faltando = obrigacoes(d[menor]) - obrigacoes(d[maior])
+            faltando = set(d[menor]["politicas"]) - set(d[maior]["politicas"])
             self.assertEqual(faltando, set(),
-                             f"{maior} exige menos que {menor} em: {sorted(faltando)}")
+                             f"{maior} aplica menos política que {menor}: "
+                             f"{sorted(faltando)}")
+            self.assertGreaterEqual(len(d[maior]["gates_exigidos"]),
+                                    len(d[menor]["gates_exigidos"]),
+                                    f"{maior} exige menos gate que {menor}")
 
-    def test_desempenho_e_por_classe_de_operacao(self):
+    def test_obrigacao_transversal_justifica_a_transversalidade(self):
         for nome, d in self.perfis():
-            p95 = d["requisitos_do_produto"]["desempenho"].get("p95_ms")
-            if p95 is None:
-                continue
-            self.assertIsInstance(p95, dict, f"{nome}: limiar único, não por classe")
-            self.assertIn("leitura_interativa", p95, nome)
-            self.assertIn("escrita", p95, nome)
+            for chave, decl in d["obrigacoes_transversais"].items():
+                self.assertNotIn("capability", decl,
+                                 f"{nome}/{chave} depende de capability")
+                self.assertGreater(len(decl.get("transversal_porque", "").strip()),
+                                   40, f"{nome}/{chave} sem justificativa real")
 
-    def test_isolamento_de_linha_obrigatorio_onde_ha_multi_tenant(self):
-        d = dict(self.perfis())
-        for nome in ("standard", "enterprise", "agentes"):
-            self.assertTrue(
-                d[nome]["requisitos_do_produto"]["controle_de_acesso"]["isolamento_de_linha"],
-                f"{nome} é multi-tenant por definição")
+    def test_politicas_do_perfil_existem_no_canon(self):
+        canonicas = set(json.loads(
+            (self.RAIZ / "tca/politicas.json").read_text(encoding="utf-8")))
+        for nome, d in self.perfis():
+            for politica in d["politicas"]:
+                self.assertIn(politica, canonicas, f"{nome}: {politica}")
+
+    def test_gates_do_perfil_existem_no_lifecycle(self):
+        canonicos = {g["id"] for g in json.loads(
+            (self.RAIZ / "tca/lifecycle.json").read_text(encoding="utf-8"))["gates"]}
+        for nome, d in self.perfis():
+            for gate in d["gates_exigidos"]:
+                self.assertIn(gate, canonicos, f"{nome}: {gate}")
 
     def test_arquitetura_e_canonica(self):
         self.assertIn("tca/ARQUITETURA.md", tca.CANON_GLOBS)
@@ -1378,7 +1440,7 @@ class TestRequisitosDosPerfis(unittest.TestCase):
         reg = json.loads((self.RAIZ / "tca/severidades.json").read_text(encoding="utf-8"))
         linhas = {r["id"]: r for r in reg["registro"]}
         for sev, esperado in (("SEV-034", "residual"), ("SEV-035", "bloqueante"),
-                              ("SEV-036", "bloqueante")):
+                              ("SEV-036", "bloqueante"), ("SEV-037", "bloqueante")):
             self.assertIn(sev, linhas)
             self.assertEqual(linhas[sev]["severidade"], esperado, sev)
             self.assertTrue(linhas[sev]["origem"].strip(), f"{sev} sem âncora")

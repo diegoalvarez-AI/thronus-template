@@ -1,0 +1,23 @@
+{
+  "schema": "tca/architecture-input/1",
+  "projeto": "PROJECT_ALPHA",
+  "descricao": "Site institucional estatico. Capabilities minimas: so o runtime de frontend.",
+  "perfil": "standard",
+  "capabilities": [
+    {"capability": "frontend_runtime", "source_ref": "ADR-A01"}
+  ],
+  "bindings": [
+    {"capability": "frontend_runtime", "implementacao": "gerador-estatico",
+     "config": {"build": "estatico"}, "source_ref": "ADR-A01"}
+  ],
+  "constraints": [
+    {"capability": "relational_database", "kind": "OUT_OF_SCOPE",
+     "source_ref": "ADR-A01", "rationale": "conteudo versionado no repositorio, sem estado de usuario"}
+  ],
+  "requisitos": [
+    {"id": "RNF-A11Y-001",
+     "texto": "Alvos de toque primarios no mobile >= 44x44 px.",
+     "obrigacoes": ["interface.acessibilidade"],
+     "source_ref": "docs/product/NFR.md#RNF-A11Y-001"}
+  ]
+}

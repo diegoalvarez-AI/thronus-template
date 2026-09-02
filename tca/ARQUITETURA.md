@@ -202,3 +202,39 @@ A guarda roda em pre-commit **e** em CI. Hook local depende de `core.hooksPath`
 configurado por máquina; o gate de CI não depende de ninguém ter lembrado.
 
 Violação é `SEV-037`, bloqueante.
+
+---
+
+## 12. Derivação orientada a arquitetura
+
+Os onze eixos acima descrevem obrigações **possíveis**. Quais delas valem para
+um projeto não é o perfil que decide — é a arquitetura dele.
+
+    requisitos (PRD/RNF)  +  arquitetura (ADR/capabilities)
+      +  políticas (segurança/governança/compliance)  +  perfil (rigor)
+                              ↓
+                  obrigações, cada uma com origem
+
+O catálogo em `tca/capabilities.json` fala de `queue_or_broker`, não de um
+broker específico. A tecnologia entra pelo `ImplementationBinding` que o projeto
+declara, e sair dela é troca de binding — não mudança de metodologia.
+
+**Origem importa.** `REQUIREMENT_DERIVED` não exige binding: um requisito de
+acessibilidade vale sem que exista capability chamada `accessibility`.
+`COMPOSITE` guarda as fontes separadas, porque saber qual metade depende de
+tecnologia é o que permite invalidar a evidência certa quando a tecnologia troca.
+
+**Perfil declara rigor.** Profundidade de verificação, exigência de evidência,
+políticas aplicáveis, expectativa de gate. Obrigação de perfil precisa justificar
+por escrito por que é transversal — e não pode referenciar capability.
+
+**Capability excluída é declaração.** `ArchitectureConstraint` com proveniência
+impede que catálogo ou perfil reintroduzam depois o que a arquitetura excluiu.
+
+**Gates são progressivos.** Não se exige produção para começar desenvolvimento:
+cada gate avalia apenas o lifecycle dele e os anteriores.
+
+**Ausência de executor não satisfaz capability.** Sem executor compatível o item
+é `MANUAL_ACTION_REQUIRED` e continua bloqueando o gate que exigir o binding.
+
+Ver `ADR-TCA-001`. Comandos: `tca arch`, `tca setup`, `tca produto --gate`.

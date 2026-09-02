@@ -19,7 +19,9 @@ Comandos:
   tca trace [--impacto A]        índice requisito ↔ teste ↔ commit
   tca sev [ID | --listar]        registro canônico de severidade
   tca gate [--classe C] [--assinar N]   estado do portão sob não compensação
-  tca produto [--verificar]      obrigações do produto para o perfil ativo
+  tca arch [--write|--delta]     lê a arquitetura e deriva as obrigações
+  tca setup [--plan|--apply]     plano convergente a partir da arquitetura
+  tca produto [--verificar]      obrigações derivadas e o estado de cada uma
   tca selfcheck                  a verificação está de pé?
   tca canon [--write]            integridade do conteúdo metodológico
   tca doctor [--strict]          divergência entre o projeto e o canon
@@ -48,6 +50,23 @@ from pathlib import Path
 from shlex import quote as shlex_quote
 
 PKG_DIR = Path(__file__).resolve().parent.parent
+
+
+def _nucleo():
+    """Núcleo de derivação, carregado do pacote instalado.
+
+    Import por caminho e não por pacote: a TCA roda a partir do diretório do
+    projeto que ela governa, e não pode depender de estar no `sys.path` dele.
+    """
+    import importlib.machinery
+    import importlib.util
+    spec = importlib.util.spec_from_loader(
+        "tca_nucleo",
+        importlib.machinery.SourceFileLoader("tca_nucleo",
+                                             str(PKG_DIR / "nucleo.py")))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
 MANIFEST = PKG_DIR / "MANIFEST.sha256"     # integridade do código do pacote
 
 # O que nunca entra no manifesto. Bytecode existe na máquina de quem rodou os
@@ -97,6 +116,10 @@ VARREDURA_EXCLUI = (".git", "node_modules", "__pycache__", ".next", "dist",
 #                                         total numéricos, em segundos
 # Onde houver {arquivos}, a TCA substitui pela lista de caminhos alterados.
 P_PROJETO_CFG = "tca.project.json"
+P_ARCH_IN = "docs/ThronusSpec/01_Planejamento/architecture_input.json"
+P_ARCH_SNAP = "docs/ThronusSpec/01_Planejamento/architecture_snapshot.json"
+P_ENV_PAYLOAD = "docs/ThronusSpec/02_Setup/environment_payload.json"
+P_SETUP_STATE = "docs/ThronusSpec/02_Setup/setup_state.json"
 
 # Sugestões de detecção. NUNCA executadas automaticamente: o operador confirma
 # e declara. Ausência de declaração produz lacuna, não valor padrão.
@@ -133,6 +156,10 @@ CANON_GLOBS = (
     "tca/METODOLOGIA.md",
     "tca/ARQUITETURA.md",
     "tca/severidades.json",
+    "tca/capabilities.json",
+    "tca/politicas.json",
+    "tca/lifecycle.json",
+    "tca/nucleo.py",
 )
 
 # Registro canônico de severidade. A severidade de uma violação é consulta, não
@@ -1844,51 +1871,42 @@ def _custo_fixo(raiz: Path, por_ms: dict, timeout: int) -> dict:
     return saida
 
 
-def _achatar(prefixo: str, no) -> list[tuple[str, object]]:
-    if isinstance(no, dict):
-        saida = []
-        for k, v in no.items():
-            if k.startswith("_"):
-                continue
-            saida += _achatar(f"{prefixo}.{k}" if prefixo else k, v)
-        return saida
-    return [(prefixo, no)]
-
-
 def cmd_produto(args) -> int:
-    """Obrigações do produto para o perfil ativo, e o estado de cada uma.
+    """Obrigações do produto e o estado de cada uma.
 
-    O perfil declara O QUE o produto precisa ter; o projeto declara COMO se
-    verifica, em `tca.project.json → verificacoes`. A TCA não sabe medir p95
-    nem provar isolamento de linha em stack nenhuma — e adivinhar seria a
-    inferência que o método proíbe.
+    Elas não vêm mais do perfil. Vêm de quatro fontes que o projeto declara —
+    requisito, arquitetura, política e perfil — e cada obrigação carrega a
+    origem e a proveniência de cada fonte. Perfil que lista tecnologia obriga
+    um site estático a declarar teto de token; era esse o defeito.
+
+    A TCA continua sem saber medir p95 nem provar isolamento em stack nenhuma:
+    o COMO se verifica segue em `tca.project.json → verificacoes`.
     """
     raiz = achar_raiz(Path.cwd())
-    indice = ler_json(raiz / P_INDEX)
-    perfil = indice.get("estado_da_trilha", {}).get("perfil")
-    if not perfil or perfil.startswith("{{"):
-        raise TcaError("perfil não definido em estado_da_trilha.perfil")
-    pf = raiz / "profiles" / f"{perfil}.json"
-    if not pf.exists():
-        raise TcaError(f"profiles/{perfil}.json não existe")
-    req = ler_json(pf).get("requisitos_do_produto")
-    if not req:
-        raise TcaError(f"perfil {perfil} não declara requisitos_do_produto")
-
+    _n, _entrada, _perfil, obrigacoes = _derivar(raiz)
     verif = ler_json(raiz / P_PROJETO_CFG).get("verificacoes", {}) \
         if (raiz / P_PROJETO_CFG).exists() else {}
 
-    obrigacoes = [(k, v) for k, v in _achatar("", req) if v not in (False, None)]
-    print(f"       perfil {perfil} · {len(obrigacoes)} obrigações aplicáveis")
+    if args.gate:
+        antes = len(obrigacoes)
+        obrigacoes = [o for o in obrigacoes
+                      if _n.GATES.index(o["lifecycle"]) <= _n.GATES.index(args.gate)]
+        print(f"       gate {args.gate} · {len(obrigacoes)} de {antes} obrigações "
+              "já exigidas")
 
-    verificadas, sem_contrato, falhas = [], [], []
-    for chave, valor in sorted(obrigacoes):
+    verificadas, sem_contrato, falhas, bloqueadas = [], [], [], []
+    for o in obrigacoes:
+        chave = o["id"]
+        if o["bindings_ausentes"]:
+            bloqueadas.append(chave)
+            print(f"BLOQUEADA    {chave}  binding ausente: "
+                  f"{', '.join(o['bindings_ausentes'])}")
+            continue
         cmd = verif.get(chave)
-        alvo = "" if valor is True else f" = {valor}"
         if not cmd:
             sem_contrato.append(chave)
             if args.verificar:
-                print(f"SEM CONTRATO {chave}{alvo}")
+                print(f"SEM CONTRATO {chave}  [{o['origin']}]")
             continue
         if not args.verificar:
             verificadas.append(chave)
@@ -1896,14 +1914,16 @@ def cmd_produto(args) -> int:
         cod, _saida, _t = _rodar(raiz, cmd, args.timeout)
         if cod == 0:
             verificadas.append(chave)
-            print(f"OK           {chave}{alvo}")
+            print(f"OK           {chave}")
         else:
             falhas.append(chave)
-            print(f"FALHA        {chave}{alvo}  (exit {cod})")
+            print(f"FALHA        {chave}  (exit {cod})")
 
     if not args.verificar:
-        for c in sorted(sem_contrato):
-            print(f"       — {c}  sem verificação declarada")
+        for o in obrigacoes:
+            if o["id"] in sem_contrato:
+                fontes = " · ".join(f"{f['tipo']}:{f['ref']}" for f in o["fontes"])
+                print(f"       — {o['id']}  [{o['origin']}] {fontes}")
         for c in sorted(verificadas):
             print(f"       ✓ {c}  → {verif[c]}")
 
@@ -1911,16 +1931,134 @@ def cmd_produto(args) -> int:
         _achado("SEV-034")
     if falhas:
         _achado("SEV-035")
+    if bloqueadas:
+        _achado("SEV-036")
 
-    registrar_execucao(raiz, "produto", "falha" if falhas else "ok", {
-        "perfil": perfil, "obrigacoes": len(obrigacoes),
-        "com_contrato": len(obrigacoes) - len(sem_contrato),
-        "falhas": len(falhas), "verificado": bool(args.verificar)})
+    registrar_execucao(raiz, "produto", "falha" if falhas or bloqueadas else "ok", {
+        "obrigacoes": len(obrigacoes), "gate": args.gate,
+        "com_contrato": len(verificadas), "sem_contrato": len(sem_contrato),
+        "bloqueadas": len(bloqueadas), "falhas": len(falhas),
+        "verificado": bool(args.verificar)})
 
-    estado = "FALHA" if falhas else "OK"
-    print(f"{estado:<6} produto — {len(obrigacoes) - len(sem_contrato)}/{len(obrigacoes)} "
-          f"com verificação declarada · {len(falhas)} falhando")
-    return 1 if falhas else 0
+    estado = "FALHA" if falhas or bloqueadas else "OK"
+    print(f"{estado:<6} produto — {len(obrigacoes) - len(sem_contrato) - len(bloqueadas)}"
+          f"/{len(obrigacoes)} com verificação declarada · {len(falhas)} falhando "
+          f"· {len(bloqueadas)} bloqueada(s) por binding")
+    return 1 if falhas or bloqueadas else 0
+
+
+# ── Derivação orientada a arquitetura ────────────────────────────────────────
+def _entrada_arquitetural(raiz: Path) -> dict:
+    caminho = raiz / P_ARCH_IN
+    if not caminho.exists():
+        raise TcaError(
+            f"{P_ARCH_IN} não existe: sem arquitetura lida não há o que derivar. "
+            "O gate ARCHITECTURE_READY permanece aguardando — inventar ambiente "
+            "aqui seria a presunção que o método proíbe.")
+    return ler_json(caminho)
+
+
+def _derivar(raiz: Path):
+    n = _nucleo()
+    entrada = _entrada_arquitetural(raiz)
+    perfil_cfg = n.perfil(entrada["perfil"])
+    obrigacoes = n.derivar_obrigacoes(entrada, catalogo=n.catalogo(),
+                                      politicas=n.politicas(),
+                                      perfil_cfg=perfil_cfg)
+    return n, entrada, perfil_cfg, obrigacoes
+
+
+def cmd_arch(args) -> int:
+    """Lê a arquitetura do projeto e deriva capabilities, bindings e obrigações."""
+    raiz = achar_raiz(Path.cwd())
+    n, entrada, _perfil, obrigacoes = _derivar(raiz)
+    versao = n.versao_de_arquitetura(entrada)
+    snapshot = raiz / P_ARCH_SNAP
+
+    if args.delta:
+        if not snapshot.exists():
+            raise TcaError(f"{P_ARCH_SNAP} não existe: nada com que comparar")
+        delta = n.delta_de_arquitetura(ler_json(snapshot), entrada)
+        for chave in ("ADDED", "CHANGED", "REMOVED"):
+            for item in delta[chave]:
+                print(f"       {chave:9} {item['capability']}")
+        registrar_execucao(raiz, "arch", "ok",
+                           {"delta": {k: len(delta[k]) for k in
+                                      ("ADDED", "CHANGED", "REMOVED")},
+                            "vazio": delta["vazio"]})
+        estado = "OK" if delta["vazio"] else "DELTA"
+        print(f"{estado:<6} arquitetura {delta['versao_anterior']} → "
+              f"{delta['versao_atual']} · "
+              f"{len(delta['ADDED'])} added · {len(delta['CHANGED'])} changed · "
+              f"{len(delta['REMOVED'])} removed")
+        return 0
+
+    por_origem: dict[str, int] = {}
+    for o in obrigacoes:
+        por_origem[o["origin"]] = por_origem.get(o["origin"], 0) + 1
+    faltando = sorted({c for o in obrigacoes for c in o["bindings_ausentes"]})
+
+    if args.write:
+        escrever_json(snapshot, entrada)
+        escrever_json(raiz / P_ENV_PAYLOAD, {
+            "schema": "tca/environment-payload/1",
+            "projeto": entrada.get("projeto"),
+            "perfil": entrada["perfil"],
+            "versao_de_arquitetura": versao,
+            "capabilities": [c["capability"] for c in entrada.get("capabilities", [])],
+            "bindings": entrada.get("bindings", []),
+            "constraints": entrada.get("constraints", []),
+            "obrigacoes": obrigacoes,
+        })
+        print(f"       {P_ARCH_SNAP} e {P_ENV_PAYLOAD} escritos")
+
+    for chave, quantos in sorted(por_origem.items()):
+        print(f"       {chave:20} {quantos}")
+    if faltando:
+        for c in faltando:
+            print(f"       BINDING AUSENTE  {c}")
+    registrar_execucao(raiz, "arch", "falha" if faltando else "ok",
+                       {"versao": versao, "obrigacoes": len(obrigacoes),
+                        "por_origem": por_origem,
+                        "bindings_ausentes": faltando})
+    estado = "FALHA" if faltando else "OK"
+    print(f"{estado:<6} arquitetura {versao} · {len(obrigacoes)} obrigações · "
+          f"{len(faltando)} binding(s) ausente(s)")
+    return 1 if faltando else 0
+
+
+def cmd_setup(args) -> int:
+    """Estado atual + desejado → plano → delta. Reexecutar converge."""
+    raiz = achar_raiz(Path.cwd())
+    n, entrada, _perfil, obrigacoes = _derivar(raiz)
+    caminho_estado = raiz / P_SETUP_STATE
+    estado = ler_json(caminho_estado).get("bindings", {}) \
+        if caminho_estado.exists() else {}
+
+    executores = {}  # nenhum executor embarcado: a TCA não conhece tecnologia
+    plano = n.planejar_setup(obrigacoes, entrada, estado, executores)
+
+    contagem: dict[str, int] = {}
+    for item in plano["itens"]:
+        contagem[item["acao"]] = contagem.get(item["acao"], 0) + 1
+        if args.plan or item["acao"] != "NO_CHANGE":
+            print(f"       {item['acao']:22} {item['id']}")
+
+    if args.apply:
+        novo = n.aplicar_setup(plano, executores)
+        escrever_json(caminho_estado, {
+            "schema": "tca/setup-state/1",
+            "versao_de_arquitetura": plano["versao_de_arquitetura"],
+            "bindings": novo})
+        print(f"       {P_SETUP_STATE} atualizado")
+
+    bloqueados = contagem.get("BLOCKED", 0)
+    registrar_execucao(raiz, "setup", "falha" if bloqueados else "ok",
+                       {"acoes": contagem, "aplicado": bool(args.apply)})
+    estado_final = "FALHA" if bloqueados else "OK"
+    print(f"{estado_final:<6} setup — " +
+          " · ".join(f"{v} {k}" for k, v in sorted(contagem.items())))
+    return 1 if bloqueados else 0
 
 
 def cmd_metrics(args) -> int:
@@ -2367,10 +2505,24 @@ def _parser() -> argparse.ArgumentParser:
                     help="SEV-NNN=Responsável — nomeia o dono de uma pendência residual")
     gt.set_defaults(fn=cmd_gate)
 
+    ar = sub.add_parser("arch", help="lê a arquitetura e deriva as obrigações")
+    ar.add_argument("--write", action="store_true",
+                    help="grava o snapshot e o payload de ambiente")
+    ar.add_argument("--delta", action="store_true",
+                    help="compara a arquitetura atual com o snapshot gravado")
+    ar.set_defaults(fn=cmd_arch)
+
+    st = sub.add_parser("setup", help="plano convergente a partir da arquitetura")
+    st.add_argument("--plan", action="store_true", help="mostra o plano completo")
+    st.add_argument("--apply", action="store_true", help="aplica o delta")
+    st.set_defaults(fn=cmd_setup)
+
     pr = sub.add_parser("produto", help="obrigações do produto para o perfil ativo")
     pr.add_argument("--verificar", action="store_true",
                     help="executa as verificações declaradas em tca.project.json")
     pr.add_argument("--timeout", type=int, default=1800, help="limite por verificação")
+    pr.add_argument("--gate", help="avalia só o que já é exigido neste gate do "
+                                   "lifecycle; sem ele, todas as obrigações")
     pr.set_defaults(fn=cmd_produto)
 
     tr = sub.add_parser("trace", help="índice requisito ↔ teste ↔ commit")

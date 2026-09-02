@@ -1,0 +1,91 @@
+[
+  {
+    "mutacao": "M1",
+    "descricao": "template passa a nomear tecnologia concreta no catálogo",
+    "arquivo": "tca/capabilities.json",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M2",
+    "descricao": "perfil volta a presumir capability",
+    "arquivo": "profiles/enterprise.json",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M3",
+    "descricao": "obrigação de perfil sem justificativa de transversalidade",
+    "arquivo": "profiles/enterprise.json",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M4",
+    "descricao": "requisito passa a exigir binding",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M5",
+    "descricao": "COMPOSITE agrega as fontes e perde a separação",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M6",
+    "descricao": "setup duplica recurso lógico já convergido",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M7",
+    "descricao": "delta de arquitetura invalida toda a evidência",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M8",
+    "descricao": "mudança relevante deixa de invalidar dependente",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M9",
+    "descricao": "teste longo passa a começar sozinho",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M10",
+    "descricao": "probe volta a inferir sucesso por status genérico",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M11",
+    "descricao": "constraint deixa de bloquear capability declarada",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M12",
+    "descricao": "gate passa a cobrar obrigação de lifecycle futuro",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M13",
+    "descricao": "constraint sem proveniência é aceita",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "M14",
+    "descricao": "ausência de executor vira capability satisfeita",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "—",
+    "descricao": "suíte restaurada",
+    "veredito": "VERDE"
+  }
+]

@@ -1,0 +1,147 @@
+{
+  "_nota": "Catalogo abstrato. Cada capability declara as obrigacoes que ela implica e em que gate cada uma passa a valer. Tecnologia concreta nunca aparece aqui: ela entra pelo ImplementationBinding do projeto.",
+
+  "relational_database": {
+    "descricao": "Estado transacional com esquema e integridade referencial.",
+    "obrigacoes": {
+      "dados.integridade_referencial": "DEVELOPMENT_READY",
+      "dados.transacao_atomica": "DEVELOPMENT_READY",
+      "desempenho.contagem_de_queries_em_teste": "DEVELOPMENT_READY",
+      "desempenho.paginacao_obrigatoria": "DEVELOPMENT_READY",
+      "reversibilidade.migracao_com_down_testado": "DEVELOPMENT_READY",
+      "reversibilidade.marcador_execucao_unica": "DEVELOPMENT_READY",
+      "escalabilidade.pool_de_conexao": "ENVIRONMENT_BASELINE_READY",
+      "escalabilidade.statement_timeout": "ENVIRONMENT_BASELINE_READY"
+    }
+  },
+  "document_database": {
+    "descricao": "Estado sem esquema rigido, consultado por documento.",
+    "obrigacoes": {
+      "dados.esquema_de_documento_versionado": "DEVELOPMENT_READY",
+      "desempenho.paginacao_obrigatoria": "DEVELOPMENT_READY"
+    }
+  },
+  "object_storage": {
+    "descricao": "Guarda de arquivo por chave, fora do banco.",
+    "obrigacoes": {
+      "storage.privado_por_padrao": "DEVELOPMENT_READY",
+      "storage.integridade_por_hash": "DEVELOPMENT_READY",
+      "storage.url_temporaria_expira": "DEVELOPMENT_READY",
+      "storage.retencao_declarada": "PRE_DEPLOY_READY"
+    }
+  },
+  "queue_or_broker": {
+    "descricao": "Transporte de mensagem entre produtor e consumidor.",
+    "obrigacoes": {
+      "escalabilidade.trabalho_pesado_em_fila": "DEVELOPMENT_READY",
+      "fila.politica_de_retentativa_efetiva": "DEVELOPMENT_READY",
+      "fila.janela_de_reentrega_declarada": "ENVIRONMENT_BASELINE_READY"
+    }
+  },
+  "background_worker": {
+    "descricao": "Execucao fora do ciclo de requisicao.",
+    "obrigacoes": {
+      "worker.idempotencia_de_mensagem": "DEVELOPMENT_READY",
+      "worker.recuperacao_apos_morte": "PRE_DEPLOY_READY"
+    }
+  },
+  "cache": {
+    "descricao": "Copia de leitura com invalidacao.",
+    "obrigacoes": {
+      "desempenho.cache_com_invalidacao_declarada": "DEVELOPMENT_READY",
+      "cache.indisponibilidade_nao_corrompe": "PRE_DEPLOY_READY"
+    }
+  },
+  "identity": {
+    "descricao": "Quem e o ator e o que ele pode.",
+    "obrigacoes": {
+      "controle_de_acesso.rbac": "DEVELOPMENT_READY",
+      "controle_de_acesso.negacao_por_padrao": "DEVELOPMENT_READY",
+      "controle_de_acesso.sessao_expirada_recusada": "DEVELOPMENT_READY"
+    }
+  },
+  "audit": {
+    "descricao": "Registro do que foi feito, por quem e quando.",
+    "obrigacoes": {
+      "auditoria.trilha_correlacionada": "DEVELOPMENT_READY",
+      "controle_de_acesso.concessao_de_papel_auditada": "PRE_DEPLOY_READY"
+    }
+  },
+  "secret_management": {
+    "descricao": "Credencial chega ao processo sem passar pelo codigo.",
+    "obrigacoes": {
+      "segredos.injecao_fora_do_codigo": "ENVIRONMENT_BASELINE_READY",
+      "segredos.ausencia_nos_logs": "DEVELOPMENT_READY"
+    }
+  },
+  "observability": {
+    "descricao": "Reconstruir o que aconteceu depois que aconteceu.",
+    "obrigacoes": {
+      "observabilidade.log_estruturado": "DEVELOPMENT_READY",
+      "observabilidade.correlation_id": "DEVELOPMENT_READY",
+      "observabilidade.health": "ENVIRONMENT_BASELINE_READY",
+      "observabilidade.ms_id_no_release": "DEVELOPMENT_READY",
+      "observabilidade.metricas_taxa_erro_duracao": "PRE_DEPLOY_READY"
+    }
+  },
+  "backup": {
+    "descricao": "Estado recuperavel apos perda.",
+    "obrigacoes": {
+      "recuperacao.copia_periodica": "PRE_DEPLOY_READY",
+      "recuperacao.rto_medido": "PRE_DEPLOY_READY"
+    }
+  },
+  "deployment_runtime": {
+    "descricao": "Onde o artefato roda.",
+    "obrigacoes": {
+      "implantacao.artefato_reproduzivel": "PRE_DEPLOY_READY",
+      "implantacao.rollback_exercitado": "PRE_DEPLOY_READY"
+    }
+  },
+  "network_boundary": {
+    "descricao": "Fronteira exposta ao mundo.",
+    "obrigacoes": {
+      "seguranca.cabecalhos_declarados": "PRE_DEPLOY_READY",
+      "seguranca.limitacao_de_abuso": "PRE_DEPLOY_READY"
+    }
+  },
+  "artifact_storage": {
+    "descricao": "Onde vive a evidencia bruta que nao cabe no versionamento.",
+    "obrigacoes": {
+      "evidencia.artefato_bruto_fora_do_versionamento": "ENVIRONMENT_BASELINE_READY",
+      "evidencia.referencia_com_hash": "ENVIRONMENT_BASELINE_READY"
+    }
+  },
+  "frontend_runtime": {
+    "descricao": "Superficie que a pessoa opera.",
+    "obrigacoes": {
+      "interface.sete_estados": "DEVELOPMENT_READY",
+      "interface.zero_mensagem_tecnica": "DEVELOPMENT_READY"
+    }
+  },
+  "integration_transport": {
+    "descricao": "Conversa com sistema de terceiro.",
+    "obrigacoes": {
+      "dependencia_externa.timeout_obrigatorio": "DEVELOPMENT_READY",
+      "dependencia_externa.retry": "DEVELOPMENT_READY",
+      "dependencia_externa.chave_de_idempotencia": "DEVELOPMENT_READY",
+      "dependencia_externa.circuit_breaker": "PRE_DEPLOY_READY",
+      "dependencia_externa.teste_de_falha_de_dependencia": "PRE_DEPLOY_READY"
+    }
+  },
+  "ai_gateway": {
+    "descricao": "Chamada a modelo, com custo e nao determinismo.",
+    "obrigacoes": {
+      "modelo_de_linguagem.prompt_versionado_com_ancora": "DEVELOPMENT_READY",
+      "modelo_de_linguagem.registro_de_custo": "DEVELOPMENT_READY",
+      "modelo_de_linguagem.orcamento_de_chamadas": "PRE_DEPLOY_READY",
+      "modelo_de_linguagem.fallback_sem_modelo": "DEVELOPMENT_READY"
+    }
+  },
+  "service_mesh": {
+    "descricao": "Malha de servico entre processos.",
+    "obrigacoes": {
+      "malha.politica_de_trafego_declarada": "PRE_DEPLOY_READY"
+    }
+  }
+}

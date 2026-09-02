@@ -141,3 +141,5 @@
 {"ts": "2026-08-25T23:23:32+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.16.1", "tca_manifesto": "46b1882b98c2", "detalhes": {"testes_agora": 144, "testes_antes": null, "falhas": 0, "avisos": 1}}
 {"ts": "2026-09-02T07:35:17+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.16.1", "tca_manifesto": "46b1882b98c2", "detalhes": {"testes_agora": 144, "testes_antes": null, "falhas": 0, "avisos": 1}}
 {"ts": "2026-09-02T07:37:14+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.16.1", "tca_manifesto": "c41007780621", "detalhes": {"testes_agora": 144, "testes_antes": null, "falhas": 0, "avisos": 1}}
+{"ts": "2026-09-02T08:13:08+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.16.1", "tca_manifesto": "2a36122eaba5", "detalhes": {"testes_agora": 146, "testes_antes": null, "falhas": 0, "avisos": 1}}
+{"ts": "2026-09-02T08:14:50+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.16.1", "tca_manifesto": "81d92b4f905f", "detalhes": {"testes_agora": 147, "testes_antes": null, "falhas": 0, "avisos": 1}}

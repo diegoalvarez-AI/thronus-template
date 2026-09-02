@@ -1,0 +1,15 @@
+{
+  "_nota": "Gates progressivos. Cada gate avalia apenas obrigacoes cujo lifecycle e ele ou anterior. Exigir producao para comecar desenvolvimento e o defeito que esta ordem corrige.",
+  "gates": [
+    {"id": "ARCHITECTURE_READY",
+     "pergunta": "a arquitetura foi lida e as capabilities derivadas?"},
+    {"id": "ENVIRONMENT_BASELINE_READY",
+     "pergunta": "o ambiente minimo existe e converge?"},
+    {"id": "DEVELOPMENT_READY",
+     "pergunta": "da para construir funcionalidade sobre substrato provado?"},
+    {"id": "PRE_DEPLOY_READY",
+     "pergunta": "da para expor a alguem que nao seja o time?"},
+    {"id": "PRODUCTION_READY",
+     "pergunta": "da para operar com gente dependendo disso?"}
+  ]
+}

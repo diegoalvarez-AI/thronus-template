@@ -69,63 +69,27 @@
     "O agente nunca finge ser humano quando questionado diretamente"
   ],
   "gate_encerramento": "validação em canal real com amostra de usuários reais por mínimo 48h antes do go-live completo",
-  "requisitos_do_produto": {
-    "_nota": "Agentes de IA. O teto de token deixa de ser economia e vira controle de disponibilidade.",
-    "controle_de_acesso": {
-      "rbac": true,
-      "isolamento_de_linha": true,
-      "teste_negativo_obrigatorio": true
-    },
-    "dependencia_externa": {
-      "timeout_obrigatorio": true,
-      "retry": true,
-      "circuit_breaker": true,
-      "teste_de_falha_de_dependencia": true,
-      "chave_de_idempotencia": true
-    },
-    "modelo_de_linguagem": {
-      "teto_por_operacao": true,
-      "teto_por_conversa": true,
-      "teto_diario": true,
-      "registro_de_custo": true,
-      "cache_de_prefixo": true,
-      "prompt_versionado_com_ancora": true,
-      "caminho_de_degradacao": true,
-      "nunca_acao_irreversivel_sem_confirmacao": true
-    },
-    "observabilidade": {
-      "log_estruturado": true,
-      "correlation_id": true,
-      "health": "liveness+readiness",
-      "ms_id_no_release": true,
-      "trilha_de_acesso_a_dado_pessoal": true
-    },
-    "desempenho": {
-      "contagem_de_queries_em_teste": true,
-      "paginacao_obrigatoria": true,
-      "p95_ms": {
-        "leitura_interativa": 1000,
-        "escrita": 2000,
-        "relatorio": 10000,
-        "lote": null
-      },
-      "carga_transferida_kb": 350
-    },
-    "escalabilidade": {
-      "trabalho_pesado_em_fila": true,
-      "teste_de_carga": false
-    },
-    "reversibilidade": {
-      "migracao_com_down_testado": true,
-      "marcador_execucao_unica": true,
-      "feature_flag_raio_alto": true
-    },
-    "camadas": {
-      "contrato_verificado_no_build": true
-    },
-    "interface": {
-      "sete_estados": true,
-      "acessibilidade": "WCAG 2.2 AA"
+  "_rigor": "Perfil declara rigor, profundidade de verificacao, exigencia de evidencia, politicas transversais e expectativa de gate. Nao presume capability: um projeto enterprise pode nao ter fila, cache nem modelo de linguagem.",
+  "profundidade_de_verificacao": "automatizada com politica de nao determinismo",
+  "evidencia_obrigatoria": true,
+  "gates_exigidos": [
+    "ARCHITECTURE_READY",
+    "ENVIRONMENT_BASELINE_READY",
+    "DEVELOPMENT_READY",
+    "PRE_DEPLOY_READY"
+  ],
+  "politicas": [
+    "secret_not_in_repository",
+    "secret_not_in_evidence",
+    "least_privilege",
+    "private_by_default",
+    "synthetic_verification_data",
+    "evidence_repository_hygiene"
+  ],
+  "obrigacoes_transversais": {
+    "operacao.escalonamento_humano_declarado": {
+      "lifecycle": "DEVELOPMENT_READY",
+      "transversal_porque": "quando o sistema decide sozinho, tem de existir caminho declarado para a pessoa assumir. Vale com ou sem banco, fila ou interface: e regra sobre autoridade, nao sobre tecnologia."
     }
   }
 }

@@ -1,0 +1,72 @@
+{
+  "provas": [
+    {
+      "projeto": "PROJECT_ALPHA",
+      "perfil": "standard",
+      "versao_de_arquitetura": "71beab9dccace6eb",
+      "capabilities": 1,
+      "constraints": 1,
+      "obrigacoes": 10,
+      "obrigacoes_por_origem": {
+        "CAPABILITY_DERIVED": 2,
+        "POLICY_DERIVED": 7,
+        "REQUIREMENT_DERIVED": 1
+      },
+      "idempotencia_metodologica": true,
+      "idempotencia_de_arquitetura": true,
+      "acoes_na_segunda_execucao_do_setup": [
+        "NO_CHANGE"
+      ],
+      "idempotencia_de_setup": true,
+      "estado_convergido": true,
+      "sem_obrigacao_duplicada": true
+    },
+    {
+      "projeto": "PROJECT_BETA",
+      "perfil": "enterprise",
+      "versao_de_arquitetura": "5a912006845fa145",
+      "capabilities": 12,
+      "constraints": 1,
+      "obrigacoes": 52,
+      "obrigacoes_por_origem": {
+        "CAPABILITY_DERIVED": 37,
+        "COMPOSITE": 2,
+        "POLICY_DERIVED": 9,
+        "PROFILE_DERIVED": 2,
+        "REQUIREMENT_DERIVED": 2
+      },
+      "idempotencia_metodologica": true,
+      "idempotencia_de_arquitetura": true,
+      "acoes_na_segunda_execucao_do_setup": [
+        "NO_CHANGE"
+      ],
+      "idempotencia_de_setup": true,
+      "estado_convergido": true,
+      "sem_obrigacao_duplicada": true
+    },
+    {
+      "projeto": "PROJECT_GAMMA",
+      "perfil": "standard",
+      "versao_de_arquitetura": "358bc1080c0c817f",
+      "capabilities": 4,
+      "constraints": 3,
+      "obrigacoes": 23,
+      "obrigacoes_por_origem": {
+        "CAPABILITY_DERIVED": 15,
+        "COMPOSITE": 1,
+        "POLICY_DERIVED": 7
+      },
+      "idempotencia_metodologica": true,
+      "idempotencia_de_arquitetura": true,
+      "acoes_na_segunda_execucao_do_setup": [
+        "NO_CHANGE"
+      ],
+      "idempotencia_de_setup": true,
+      "estado_convergido": true,
+      "sem_obrigacao_duplicada": true
+    }
+  ],
+  "payloads_distintos_por_arquitetura": true,
+  "delta_localizado": true,
+  "aprovado": true
+}

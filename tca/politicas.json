@@ -1,0 +1,65 @@
+{
+  "_nota": "Politicas abstratas. Nenhuma nomeia tecnologia: a arquitetura decide se a politica se aplica, o binding decide como e satisfeita.",
+
+  "least_privilege": {
+    "descricao": "Ausencia de regra e negacao. Concessao e explicita e verificavel.",
+    "obrigacoes": {"controle_de_acesso.teste_negativo_obrigatorio": "DEVELOPMENT_READY"},
+    "aplica_se": {"capability": "identity"}
+  },
+  "secret_not_in_repository": {
+    "descricao": "Segredo ativo nao existe no versionamento nem no historico.",
+    "obrigacoes": {"segredos.ausencia_no_repositorio": "DEVELOPMENT_READY"},
+    "aplica_se": {"sempre": true}
+  },
+  "secret_not_in_evidence": {
+    "descricao": "Artefato de evidencia nao carrega credencial, nem em log bruto.",
+    "obrigacoes": {"segredos.ausencia_na_evidencia": "ENVIRONMENT_BASELINE_READY"},
+    "aplica_se": {"sempre": true}
+  },
+  "private_by_default": {
+    "descricao": "Objeto nasce inacessivel a quem nao foi autorizado.",
+    "obrigacoes": {"storage.privado_por_padrao": "DEVELOPMENT_READY"},
+    "aplica_se": {"capability": "object_storage"}
+  },
+  "encryption_in_transit": {
+    "descricao": "Trafego entre fronteiras e cifrado.",
+    "obrigacoes": {"seguranca.cifra_em_transito": "PRE_DEPLOY_READY"},
+    "aplica_se": {"sempre": true}
+  },
+  "environment_segregation": {
+    "descricao": "Ambientes nao compartilham recurso critico.",
+    "obrigacoes": {"ambiente.segregacao_declarada": "PRE_DEPLOY_READY"},
+    "aplica_se": {"sempre": true}
+  },
+  "backup_if_required": {
+    "descricao": "Onde ha estado durabel declarado, ha copia.",
+    "obrigacoes": {"recuperacao.copia_verificada": "PRE_DEPLOY_READY"},
+    "aplica_se": {"capability": "backup"}
+  },
+  "restore_verification_if_required": {
+    "descricao": "Copia que nunca foi restaurada nao e copia.",
+    "obrigacoes": {"escalabilidade.ensaio_de_restauracao": "PRE_DEPLOY_READY"},
+    "aplica_se": {"capability": "backup"}
+  },
+  "audit_immutability_if_required": {
+    "descricao": "Trilha registrada nao e alteravel pelos caminhos normais do sistema.",
+    "obrigacoes": {"auditoria.imutabilidade_materializada": "PRE_DEPLOY_READY"},
+    "aplica_se": {"capability": "audit"}
+  },
+  "synthetic_verification_data": {
+    "descricao": "Verificacao usa dado sintetico controlado, nunca dado real de pessoa.",
+    "obrigacoes": {"evidencia.dado_sintetico": "ENVIRONMENT_BASELINE_READY"},
+    "aplica_se": {"sempre": true}
+  },
+  "controlled_destructive_testing": {
+    "descricao": "Falha induzida tem rollback conhecido e ambiente nao produtivo.",
+    "obrigacoes": {"evidencia.falha_induzida_com_rollback": "PRE_DEPLOY_READY"},
+    "aplica_se": {"sempre": true}
+  },
+  "evidence_repository_hygiene": {
+    "descricao": "Versionamento guarda manifesto, hash e resultado agregado. Evidencia bruta volumosa vive em artifact storage, referenciada por hash.",
+    "obrigacoes": {"evidencia.higiene_do_repositorio": "ENVIRONMENT_BASELINE_READY"},
+    "aplica_se": {"sempre": true},
+    "sev": "SEV-037"
+  }
+}
