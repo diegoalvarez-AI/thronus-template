@@ -260,3 +260,44 @@ Sem executor compatível o item é `MANUAL_ACTION_REQUIRED` — que **não** é
 capability satisfeita e continua bloqueando o gate que exigir aquele binding.
 Isso vale igualmente para `artifact_storage`: sem adapter, a entrega é manual e
 o versionamento nunca é destino de fallback.
+
+---
+
+## 13. Superfície de entrega
+
+Regra pronta não é produto entregue.
+
+A TCA sabia dizer que uma obrigação transversal estava satisfeita e não sabia
+perguntar **entregue a quem, por onde**. Um projeto podia fechar vinte e duas
+Micro Specs, passar no portão de produto, e não ter uma linha de persistência,
+nenhum endpoint e nenhuma tela — tudo verde, nada entregue.
+
+Um caso de uso é `DELIVERED` quando **todas** as dimensões que ele exige estão
+`VERIFIED`:
+
+`DOMAIN` · `APPLICATION` · `PERSISTENCE` · `API` · `AUTHN` · `AUTHZ` · `AUDIT` ·
+`UI` · `ERROR_STATES` · `IDEMPOTENCY` · `INTEGRATION` · `ENVIRONMENT` · `E2E` ·
+`UAT`
+
+**A necessidade é derivada dos fatos do caso de uso**, nunca do perfil: quem é o
+ator, por que canal chega, se muda estado, se persiste, se é protegido, se
+atravessa fronteira externa, e o que a arquitetura declara. Gente operando por
+canal interativo exige tela; um job de fila não ganha frontend por o projeto ser
+enterprise. Toda necessidade registra por quê.
+
+**As coberturas são separadas** — `DOMAIN_COVERAGE`, `APPLICATION_COVERAGE`,
+`DELIVERY_SURFACE_COVERAGE`, `ENVIRONMENT_COVERAGE`, `E2E_COVERAGE` e
+`PRODUCT_COVERAGE`. Separadas porque agregadas escondem exatamente o defeito que
+interessa: domínio a 100% e entrega a zero somam uma média confortável que não
+descreve produto nenhum. `PRODUCT_COVERAGE` só chega a 100% com todas as
+dimensões exigidas verificadas.
+
+O portão `HOMOLOGATION_READY` fica entre desenvolvimento e pré-implantação, e
+bloqueia com `P0_HOMOLOGATION_BLOCKER` por dimensão exigida ausente — e só por
+essa. Um projeto pode adiar uma dimensão para gate posterior declarando
+`lifecycle_por_dimensao` no caso de uso, com proveniência.
+
+Os requisitos de superfície entram no plano de setup: superfície ausente é item
+de backlog, não descoberta na véspera da homologação.
+
+Comando: `tca entrega [--gate]`.

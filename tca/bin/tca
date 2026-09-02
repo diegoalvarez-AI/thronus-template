@@ -22,6 +22,7 @@ Comandos:
   tca project init|status        bootstrap idempotente de projeto
   tca arch [--write|--delta]     lê a arquitetura e deriva as obrigações
   tca setup [--plan|--apply]     plano convergente a partir da arquitetura
+  tca entrega [--gate]           superfície de entrega e HOMOLOGATION_READY
   tca produto [--verificar]      obrigações derivadas e o estado de cada uma
   tca selfcheck                  a verificação está de pé?
   tca canon [--write]            integridade do conteúdo metodológico
@@ -123,6 +124,7 @@ P_EXECUTORES_PROJ = "executores"         # manifestos do projeto
 P_ARCH_SNAP = "docs/ThronusSpec/01_Planejamento/architecture_snapshot.json"
 P_ENV_PAYLOAD = "docs/ThronusSpec/02_Setup/environment_payload.json"
 P_SETUP_STATE = "docs/ThronusSpec/02_Setup/setup_state.json"
+P_ENTREGA_ESTADO = "docs/ThronusSpec/02_Setup/delivery_state.json"
 
 # Sugestões de detecção. NUNCA executadas automaticamente: o operador confirma
 # e declara. Ausência de declaração produz lacuna, não valor padrão.
@@ -2083,6 +2085,54 @@ def cmd_arch(args) -> int:
     return 1 if faltando else 0
 
 
+def cmd_entrega(args) -> int:
+    """Superfície de entrega por caso de uso, e o que falta em cada uma."""
+    raiz = achar_raiz(Path.cwd())
+    n = _nucleo()
+    entrada = _entrada_arquitetural(raiz)
+    estado = ler_json(raiz / P_ENTREGA_ESTADO).get("dimensoes", {}) \
+        if (raiz / P_ENTREGA_ESTADO).exists() else {}
+
+    superficies = n.derivar_superficies(entrada, estado=estado)
+    if not superficies:
+        print("       nenhum caso de uso declarado em architecture_input.json")
+        print(f"{'OK':<6} entrega — nada a avaliar")
+        return 0
+
+    cobertura = n.coberturas(entrada, estado=estado)
+    for s in superficies:
+        marca = "✓" if s["estado"] == "DELIVERED" else "—"
+        falta = ", ".join(s["faltando"]) if s["faltando"] else "nada"
+        print(f"       {marca} {s['uc']:10} falta: {falta}")
+
+    for chave in ("DOMAIN_COVERAGE", "APPLICATION_COVERAGE",
+                  "DELIVERY_SURFACE_COVERAGE", "ENVIRONMENT_COVERAGE",
+                  "E2E_COVERAGE", "PRODUCT_COVERAGE"):
+        valor = cobertura[chave]
+        print(f"       {chave:26} {'—' if valor is None else f'{valor}%'}")
+
+    if args.gate:
+        avaliacao = n.avaliar_homologacao(entrada, estado=estado)
+        for gap in avaliacao["gaps"]:
+            print(f"P0     {gap['uc']}:{gap['dimensao']}  {gap['porque']}")
+        registrar_execucao(raiz, "entrega", 
+                           "falha" if avaliacao["gaps"] else "ok",
+                           {"gate": "HOMOLOGATION_READY",
+                            "gaps": len(avaliacao["gaps"]),
+                            "coberturas": cobertura})
+        estado_final = "FALHA" if avaliacao["gaps"] else "OK"
+        print(f"{estado_final:<6} HOMOLOGATION_READY — {len(avaliacao['gaps'])} "
+              f"P0 em {len(avaliacao['casos_de_uso_nao_entregues'])} caso(s) de uso")
+        return 1 if avaliacao["gaps"] else 0
+
+    registrar_execucao(raiz, "entrega", "ok",
+                       {"casos_de_uso": len(superficies),
+                        "coberturas": cobertura})
+    print(f"{'OK':<6} entrega — {cobertura['entregues']}/{cobertura['casos_de_uso']} "
+          "caso(s) de uso entregue(s)")
+    return 0
+
+
 def cmd_setup(args) -> int:
     """Estado atual + desejado → plano → delta. Reexecutar converge."""
     raiz = achar_raiz(Path.cwd())
@@ -2092,7 +2142,10 @@ def cmd_setup(args) -> int:
         if caminho_estado.exists() else {}
 
     executores = _registro_de_executores(raiz)
-    plano = n.planejar_setup(obrigacoes, entrada, estado, executores)
+    entrega = ler_json(raiz / P_ENTREGA_ESTADO).get("dimensoes", {}) \
+        if (raiz / P_ENTREGA_ESTADO).exists() else {}
+    plano = n.planejar_setup(obrigacoes, entrada, estado, executores,
+                             estado_de_entrega=entrega)
     if not executores:
         print("       nenhum executor registrado — tudo exige ação humana")
 
@@ -2578,6 +2631,11 @@ def _parser() -> argparse.ArgumentParser:
     ar.add_argument("--delta", action="store_true",
                     help="compara a arquitetura atual com o snapshot gravado")
     ar.set_defaults(fn=cmd_arch)
+
+    en = sub.add_parser("entrega", help="superfície de entrega por caso de uso")
+    en.add_argument("--gate", action="store_true",
+                    help="avalia o portão HOMOLOGATION_READY")
+    en.set_defaults(fn=cmd_entrega)
 
     st = sub.add_parser("setup", help="plano convergente a partir da arquitetura")
     st.add_argument("--plan", action="store_true", help="mostra o plano completo")

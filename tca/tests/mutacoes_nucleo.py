@@ -20,6 +20,8 @@ PERFIL = "profiles/enterprise.json"
 EXECUTORES = "tca/executores.py"
 SUITE = "tca/tests/test_nucleo.py"
 SUITE_BOOT = "tca/tests/test_bootstrap.py"
+SUITE_ENT = "tca/tests/test_entrega.py"
+LIFECYCLE = "tca/lifecycle.json"
 
 MUTACOES = [
     ("M1", "template passa a nomear tecnologia concreta no catálogo",
@@ -113,12 +115,70 @@ MUTACOES = [
     ("M23", "manifesto incompleto é aceito",
      EXECUTORES, '        if campo not in manifesto:\n            raise ManifestoInvalido(f"{origem.name}: falta {campo}")',
      '        if False:\n            raise ManifestoInvalido(f"{origem.name}: falta {campo}")'),
+
+    ("E1", "UC web humano deixa de exigir UI",
+     NUCLEO, '        "UI": (interativo, "gente opera por canal interativo"',
+     '        "UI": (False, "gente opera por canal interativo"'),
+
+    ("E2", "UC com estado deixa de exigir persistência",
+     NUCLEO, '        "PERSISTENCE": (persiste,', '        "PERSISTENCE": (False,'),
+
+    ("E3", "UC remoto deixa de exigir API",
+     NUCLEO, '        "API": (remoto, f"alcançado por canal remoto',
+     '        "API": (False, f"alcançado por canal remoto'),
+
+    ("E4", "UC protegido deixa de exigir autorização",
+     NUCLEO, '        "AUTHZ": (protegido and "identity" in capabilities,',
+     '        "AUTHZ": (False,'),
+
+    ("E5", "job interno passa a exigir UI",
+     NUCLEO, '    interativo = bool(canais & set(_CANAIS_INTERATIVOS)) and humano',
+     '    interativo = True'),
+
+    ("E6", "perfil volta a poder impor frontend",
+     NUCLEO, '        "UAT": (humano, "há ator humano para aceitar"',
+     '        "UAT": (True, "há ator humano para aceitar"'),
+
+    ("E7", "cobertura de produto ignora dimensão faltando",
+     NUCLEO, '        "PRODUCT_COVERAGE": produto,',
+     '        "PRODUCT_COVERAGE": 100.0,'),
+
+    ("E8", "derivação deixa de ser determinística",
+     NUCLEO, '    for caso in sorted(entrada.get("casos_de_uso", []), key=lambda c: c.get("id", "")):',
+     '    for caso in reversed(entrada.get("casos_de_uso", [])):'),
+
+    ("E9", "delta de superfície contamina UC não afetado",
+     NUCLEO, '        "CHANGED": sorted(u for u in set(a) & set(b) if a[u] != b[u]),\n        "UNCHANGED": sorted(u for u in set(a) & set(b) if a[u] == b[u]),',
+     '        "CHANGED": sorted(set(a) & set(b)),\n        "UNCHANGED": [],'),
+
+    ("E10", "gate de homologação deixa de bloquear com P0",
+     NUCLEO, '        "estado": "BLOCKED" if gaps else "OK",\n        "gaps": gaps,',
+     '        "estado": "OK",\n        "gaps": [],'),
+
+    ("E11", "dimensão declarada sem evidência conta como entregue",
+     NUCLEO, '            if atual != "VERIFIED":\n                faltando.append(nome)',
+     '            if atual not in ("VERIFIED", "DECLARED"):\n                faltando.append(nome)'),
+
+    ("E12", "caso de uso sem proveniência é aceito",
+     NUCLEO, '    if not caso.get("source_ref"):\n        raise ArquiteturaInconsistente(',
+     '    if False:\n        raise ArquiteturaInconsistente('),
+
+    ("E13", "gate de homologação cobra dimensão de lifecycle posterior",
+     NUCLEO, '            if _indice_de_gate(d["lifecycle"]) > limite:\n                continue',
+     '            if False:\n                continue'),
+
+    ("E14", "HOMOLOGATION_READY sai do lifecycle",
+     LIFECYCLE, '"HOMOLOGATION_READY"', '"HOMOLOGATION_READY_REMOVIDO"'),
+
+    ("E15", "adiamento de dimensão é aceito sem validar o gate",
+     NUCLEO, '        if gate not in GATES:\n            raise ArquiteturaInconsistente(',
+     '        if False:\n            raise ArquiteturaInconsistente('),
 ]
 
 
 def rodar() -> int:
     """As duas suítes: mutação no núcleo pode aparecer só no bootstrap."""
-    for suite in (SUITE, SUITE_BOOT):
+    for suite in (SUITE, SUITE_BOOT, SUITE_ENT):
         codigo = subprocess.run([sys.executable, suite], cwd=RAIZ,
                                 capture_output=True, text=True).returncode
         if codigo != 0:

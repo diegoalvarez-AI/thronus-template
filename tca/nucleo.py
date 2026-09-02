@@ -49,12 +49,14 @@ P_ARCH_IN = "docs/ThronusSpec/01_Planejamento/architecture_input.json"
 P_EVIDENCIA_CFG = "docs/ThronusSpec/02_Setup/evidence_config.json"
 P_GATE_STATE = "docs/ThronusSpec/02_Setup/gate_state.json"
 P_SETUP_STATE = "docs/ThronusSpec/02_Setup/setup_state.json"
+P_ENTREGA_ESTADO = "docs/ThronusSpec/02_Setup/delivery_state.json"
 P_INDEX = "docs/ThronusSpec/03_Desenvolvimento/payload_index.json"
 
 #: `payload_index.json` entra porque é o marcador de raiz que os demais comandos
 #: procuram: sem ele o projeto recém-criado não é reconhecido como projeto TCA.
 ARTEFATOS_DE_BOOTSTRAP = (P_PROJETO_META, P_ARCH_IN, P_EVIDENCIA_CFG,
-                          P_GATE_STATE, P_SETUP_STATE, P_INDEX)
+                          P_GATE_STATE, P_SETUP_STATE, P_ENTREGA_ESTADO,
+                          P_INDEX)
 
 #: Acima disto, teste não começa sozinho (política de teste longo).
 LIMITE_DE_EXECUCAO_AUTOMATICA_S = 300
@@ -359,7 +361,8 @@ def _resolver_executor(executores, capability: str,
 
 
 def planejar_setup(obrigacoes: list[dict], entrada: dict, estado_atual: dict,
-                   executores: dict) -> dict:
+                   executores: dict, *,
+                   estado_de_entrega: dict | None = None) -> dict:
     """Estado atual + estado desejado → plano. Nada é aplicado aqui."""
     itens = []
     for binding in sorted(entrada.get("bindings", []),
@@ -386,6 +389,16 @@ def planejar_setup(obrigacoes: list[dict], entrada: dict, estado_atual: dict,
         if executor is not None:
             item["executor"] = executor
         itens.append(item)
+
+    # DeliverySurfaceRequirements entram no plano: superfície ausente é item de
+    # setup, não descoberta tardia na véspera da homologação.
+    for r in requisitos_de_superficie(entrada, estado=estado_de_entrega):
+        if r["estado"] != "VERIFIED":
+            itens.append({"id": f"entrega:{r['id']}", "capability": None,
+                          "acao": "BLOCKED", "satisfeito": False,
+                          "motivo": f"superfície {r['dimensao']} ausente",
+                          "dimensao": r["dimensao"], "uc": r["uc"],
+                          "lifecycle": r["lifecycle"]})
 
     for o in obrigacoes:
         if o["bindings_ausentes"]:
@@ -534,7 +547,7 @@ def _artefato_inicial(relativo: str, projeto: str, perfil: str) -> dict:
                 "obrigação de stack é derivada e o gate ARCHITECTURE_READY "
                 "permanece aguardando."),
             "capabilities": [], "bindings": [], "constraints": [],
-            "requisitos": [],
+            "requisitos": [], "casos_de_uso": [],
         }
     if relativo == P_EVIDENCIA_CFG:
         return {
@@ -554,6 +567,15 @@ def _artefato_inicial(relativo: str, projeto: str, perfil: str) -> dict:
     if relativo == P_SETUP_STATE:
         return {"schema": "tca/setup-state/1", "versao_de_arquitetura": None,
                 "bindings": {}}
+    if relativo == P_ENTREGA_ESTADO:
+        return {
+            "schema": "tca/delivery-state/1",
+            "_nota": ("Estado por caso de uso e dimensão, na forma "
+                      "\"UC-NNN:DIMENSAO\": VERIFIED|DECLARED|MISSING. "
+                      "Dimensão exigida que não esteja VERIFIED impede o caso "
+                      "de uso de ser DELIVERED."),
+            "dimensoes": {},
+        }
     if relativo == P_INDEX:
         return {
             "metodologia": "Thronus Context Architecture (TCA) v2",
@@ -666,3 +688,270 @@ def avaliar_gate_com_setup(obrigacoes: list[dict], plano: dict, *, gate: str,
         avaliacao["estado"] = "BLOCKED"
     avaliacao["capabilities_pendentes"] = sorted(pendentes)
     return avaliacao
+
+
+# ── Superfície de entrega ────────────────────────────────────────────────────
+#: As catorze dimensões de um caso de uso. Regra pronta é a primeira; produto
+#: entregue são todas as que o caso de uso exigir.
+DIMENSOES = ("DOMAIN", "APPLICATION", "PERSISTENCE", "API", "AUTHN", "AUTHZ",
+             "AUDIT", "UI", "ERROR_STATES", "IDEMPOTENCY", "INTEGRATION",
+             "ENVIRONMENT", "E2E", "UAT")
+
+#: Dimensões de entrega, distintas do miolo e do ambiente. É a cobertura que
+#: fica em zero quando o projeto só construiu regra.
+DIMENSOES_DE_ENTREGA = ("PERSISTENCE", "API", "AUTHN", "AUTHZ", "AUDIT", "UI",
+                        "ERROR_STATES", "IDEMPOTENCY", "INTEGRATION")
+
+ESTADOS_DE_DIMENSAO = ("NOT_REQUIRED", "MISSING", "DECLARED", "VERIFIED")
+
+#: Quem aciona. `humano_*` é gente operando; o resto é máquina.
+ATORES = ("humano_interno", "humano_externo", "sistema_externo", "agendador",
+          "processo_interno")
+
+#: Por onde chega. `web` e `api` atravessam rede; `fila`, `lote` e `interno`
+#: não saem do processo ou do cluster.
+CANAIS = ("web", "api", "fila", "lote", "interno")
+
+_ATORES_HUMANOS = ("humano_interno", "humano_externo")
+_CANAIS_REMOTOS = ("web", "api")
+_CANAIS_INTERATIVOS = ("web",)
+
+#: Em que gate cada dimensão passa a ser exigida.
+_LIFECYCLE_DA_DIMENSAO = {
+    "DOMAIN": "DEVELOPMENT_READY", "APPLICATION": "DEVELOPMENT_READY",
+    "PERSISTENCE": "DEVELOPMENT_READY", "API": "DEVELOPMENT_READY",
+    "AUTHN": "DEVELOPMENT_READY", "AUTHZ": "DEVELOPMENT_READY",
+    "AUDIT": "DEVELOPMENT_READY", "UI": "HOMOLOGATION_READY",
+    "ERROR_STATES": "HOMOLOGATION_READY", "IDEMPOTENCY": "DEVELOPMENT_READY",
+    "INTEGRATION": "HOMOLOGATION_READY", "ENVIRONMENT": "ENVIRONMENT_BASELINE_READY",
+    "E2E": "HOMOLOGATION_READY", "UAT": "HOMOLOGATION_READY",
+}
+
+
+def _validar_uc(caso: dict) -> None:
+    if not caso.get("id"):
+        raise ArquiteturaInconsistente("caso de uso sem id")
+    if not caso.get("source_ref"):
+        raise ArquiteturaInconsistente(
+            f"{caso['id']} sem source_ref: caso de uso sem proveniência não é "
+            "fonte normativa")
+    for ator in caso.get("atores", []):
+        if ator not in ATORES:
+            raise ArquiteturaInconsistente(f"{caso['id']}: ator desconhecido {ator}")
+    for canal in caso.get("canais", []):
+        if canal not in CANAIS:
+            raise ArquiteturaInconsistente(f"{caso['id']}: canal desconhecido {canal}")
+
+
+def _necessidades(caso: dict, capabilities: set) -> dict:
+    """Necessidade por dimensão, derivada dos fatos do caso de uso.
+
+    Nada aqui olha o perfil. Perfil declara rigor; quem determina que existe
+    tela é haver gente operando por canal interativo — um job de fila não ganha
+    frontend por o projeto ser enterprise.
+    """
+    atores = set(caso.get("atores", []))
+    canais = set(caso.get("canais", []))
+    humano = bool(atores & set(_ATORES_HUMANOS))
+    remoto = bool(canais & set(_CANAIS_REMOTOS))
+    interativo = bool(canais & set(_CANAIS_INTERATIVOS)) and humano
+    muta = bool(caso.get("muta_estado"))
+    persiste = bool(caso.get("persiste"))
+    protegido = bool(caso.get("protegido"))
+    externo = bool(caso.get("boundary_externo"))
+
+    regras = {
+        "DOMAIN": (True, "todo caso de uso carrega regra"),
+        "APPLICATION": (True, "todo caso de uso precisa de orquestração"),
+        "ENVIRONMENT": (True, "sem lugar para rodar não há caso de uso"),
+        "PERSISTENCE": (persiste,
+                        "o caso de uso guarda estado" if persiste
+                        else "não guarda estado"),
+        "API": (remoto, f"alcançado por canal remoto ({', '.join(sorted(canais & set(_CANAIS_REMOTOS)))})"
+                if remoto else "nenhum canal atravessa a rede"),
+        "UI": (interativo, "gente opera por canal interativo" if interativo
+               else ("nenhum ator humano" if not humano
+                     else "ator humano, mas nenhum canal interativo")),
+        "UAT": (humano, "há ator humano para aceitar" if humano
+                else "nenhum ator humano: não há quem aceite"),
+        "AUTHN": (protegido, "acesso protegido" if protegido
+                  else "acesso não protegido"),
+        "AUTHZ": (protegido and "identity" in capabilities,
+                  "acesso protegido e a arquitetura declara identidade"
+                  if protegido and "identity" in capabilities
+                  else ("acesso não protegido" if not protegido
+                        else "a arquitetura não declara capability de identidade")),
+        "AUDIT": (muta and (protegido or "audit" in capabilities),
+                  "muda estado sob acesso controlado" if muta and protegido
+                  else ("muda estado e a arquitetura declara trilha"
+                        if muta and "audit" in capabilities
+                        else "não muda estado" if not muta
+                        else "muda estado sem acesso controlado nem trilha declarada")),
+        "IDEMPOTENCY": (muta and remoto,
+                        "mutação alcançável por canal remoto pode ser reentregue"
+                        if muta and remoto
+                        else ("não muda estado" if not muta
+                              else "mutação sem canal remoto")),
+        "INTEGRATION": (externo, "atravessa fronteira de terceiro" if externo
+                        else "não atravessa fronteira externa"),
+        "ERROR_STATES": (remoto or interativo,
+                         "há superfície que precisa dizer o que deu errado"
+                         if remoto or interativo
+                         else "sem superfície exposta"),
+        "E2E": (remoto or interativo,
+                "há caminho ponta a ponta a exercitar" if remoto or interativo
+                else "sem caminho exposto a exercitar"),
+    }
+    # O projeto pode adiar uma dimensão para gate posterior, com proveniência.
+    # É o que impede o portão de homologação de cobrar o que só é exigido em
+    # produção — e sem isso o filtro do gate não teria caso nenhum a filtrar.
+    adiadas = caso.get("lifecycle_por_dimensao", {})
+    for dimensao, gate in adiadas.items():
+        if dimensao not in DIMENSOES:
+            raise ArquiteturaInconsistente(
+                f"{caso['id']}: dimensão desconhecida {dimensao}")
+        if gate not in GATES:
+            raise ArquiteturaInconsistente(
+                f"{caso['id']}/{dimensao}: gate desconhecido {gate}")
+
+    return {d: {"necessidade": "REQUIRED" if regras[d][0] else "NOT_REQUIRED",
+                "porque": regras[d][1],
+                "lifecycle": adiadas.get(d, _LIFECYCLE_DA_DIMENSAO[d])}
+            for d in DIMENSOES}
+
+
+def derivar_superficies(entrada: dict, *, estado: dict | None = None) -> list[dict]:
+    """Superfície de entrega de cada caso de uso, com o estado de cada dimensão.
+
+    `estado` mapeia `"UC-NNN:DIMENSAO" → VERIFIED|DECLARED|MISSING`. Dimensão
+    exigida que não esteja `VERIFIED` aparece em `faltando`, e caso de uso com
+    qualquer lacuna não é `DELIVERED` — regra pronta não é produto entregue.
+    """
+    estado = estado or {}
+    capabilities = {c["capability"] for c in entrada.get("capabilities", [])}
+    saida = []
+    for caso in sorted(entrada.get("casos_de_uso", []), key=lambda c: c.get("id", "")):
+        _validar_uc(caso)
+        dimensoes = _necessidades(caso, capabilities)
+        faltando = []
+        for nome, d in dimensoes.items():
+            if d["necessidade"] == "NOT_REQUIRED":
+                d["estado"] = "NOT_REQUIRED"
+                continue
+            atual = estado.get(f"{caso['id']}:{nome}", "MISSING")
+            if atual not in ESTADOS_DE_DIMENSAO:
+                raise ArquiteturaInconsistente(
+                    f"{caso['id']}:{nome} com estado inválido {atual}")
+            d["estado"] = atual
+            if atual != "VERIFIED":
+                faltando.append(nome)
+        saida.append({
+            "uc": caso["id"], "titulo": caso.get("titulo", ""),
+            "source_ref": caso["source_ref"],
+            "atores": sorted(caso.get("atores", [])),
+            "canais": sorted(caso.get("canais", [])),
+            "dimensoes": dimensoes,
+            "faltando": sorted(faltando, key=DIMENSOES.index),
+            "estado": "DELIVERED" if not faltando else "NOT_DELIVERED",
+        })
+    return saida
+
+
+def _fracao(superficies, dimensoes) -> float | None:
+    exigidas = [(s, d) for s in superficies for d in dimensoes
+                if s["dimensoes"][d]["necessidade"] == "REQUIRED"]
+    if not exigidas:
+        return None
+    verificadas = sum(1 for s, d in exigidas
+                      if s["dimensoes"][d]["estado"] == "VERIFIED")
+    return round(verificadas * 100.0 / len(exigidas), 1)
+
+
+def coberturas(entrada: dict, *, estado: dict | None = None) -> dict:
+    """Coberturas separadas.
+
+    Separadas porque agregadas escondem exatamente o defeito que interessa:
+    domínio a 100% e entrega a zero somam uma média confortável que não
+    descreve produto nenhum.
+    """
+    superficies = derivar_superficies(entrada, estado=estado)
+    produto = _fracao(superficies, DIMENSOES)
+    return {
+        "DOMAIN_COVERAGE": _fracao(superficies, ("DOMAIN",)),
+        "APPLICATION_COVERAGE": _fracao(superficies, ("APPLICATION",)),
+        "DELIVERY_SURFACE_COVERAGE": _fracao(superficies, DIMENSOES_DE_ENTREGA),
+        "ENVIRONMENT_COVERAGE": _fracao(superficies, ("ENVIRONMENT",)),
+        "E2E_COVERAGE": _fracao(superficies, ("E2E", "UAT")),
+        "PRODUCT_COVERAGE": produto,
+        "casos_de_uso": len(superficies),
+        "entregues": sum(1 for s in superficies if s["estado"] == "DELIVERED"),
+    }
+
+
+def requisitos_de_superficie(entrada: dict, *,
+                             estado: dict | None = None) -> list[dict]:
+    """Um requisito por dimensão exigida. É o que entra no setup e no backlog."""
+    requisitos = []
+    for s in derivar_superficies(entrada, estado=estado):
+        for nome in DIMENSOES:
+            d = s["dimensoes"][nome]
+            if d["necessidade"] != "REQUIRED":
+                continue
+            requisitos.append({
+                "id": f"{s['uc']}:{nome}",
+                "uc": s["uc"], "dimensao": nome,
+                "lifecycle": d["lifecycle"],
+                "estado": d["estado"],
+                "porque": d["porque"],
+                "source_ref": s["source_ref"],
+            })
+    return requisitos
+
+
+def delta_de_superficies(anterior: dict, atual: dict) -> dict:
+    """Delta por caso de uso. Mudar um UC não recalcula os outros."""
+    def indice(entrada):
+        return {s["uc"]: {d: v["necessidade"]
+                          for d, v in s["dimensoes"].items()}
+                for s in derivar_superficies(entrada)}
+
+    a, b = indice(anterior), indice(atual)
+    delta = {
+        "ADDED": sorted(set(b) - set(a)),
+        "REMOVED": sorted(set(a) - set(b)),
+        "CHANGED": sorted(u for u in set(a) & set(b) if a[u] != b[u]),
+        "UNCHANGED": sorted(u for u in set(a) & set(b) if a[u] == b[u]),
+    }
+    delta["vazio"] = not (delta["ADDED"] or delta["REMOVED"] or delta["CHANGED"])
+    return delta
+
+
+def avaliar_homologacao(entrada: dict, *, estado: dict | None = None) -> dict:
+    """Gate `HOMOLOGATION_READY`.
+
+    Bloqueia por dimensão exigida ausente até este gate — e só por essa. O que
+    o lifecycle posterior exigir não é gap de homologação: cobrar produção para
+    liberar um link ao cliente é o erro que os gates progressivos evitam.
+    """
+    limite = _indice_de_gate("HOMOLOGATION_READY")
+    gaps = []
+    for s in derivar_superficies(entrada, estado=estado):
+        for nome in s["faltando"]:
+            d = s["dimensoes"][nome]
+            if _indice_de_gate(d["lifecycle"]) > limite:
+                continue
+            gaps.append({
+                "uc": s["uc"], "dimensao": nome, "estado": d["estado"],
+                "lifecycle": d["lifecycle"], "porque": d["porque"],
+                "source_ref": s["source_ref"],
+                "classificacao": "P0_HOMOLOGATION_BLOCKER",
+            })
+    cobertura = coberturas(entrada, estado=estado)
+    return {
+        "gate": "HOMOLOGATION_READY",
+        "estado": "BLOCKED" if gaps else "OK",
+        "gaps": gaps,
+        "coberturas": cobertura,
+        "casos_de_uso_nao_entregues": sorted(
+            {g["uc"] for g in gaps}),
+    }

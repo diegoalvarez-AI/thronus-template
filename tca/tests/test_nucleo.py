@@ -376,7 +376,8 @@ class TestGates(unittest.TestCase):
     def test_ordem_dos_gates_e_canonica(self):
         self.assertEqual(nucleo.GATES, (
             "ARCHITECTURE_READY", "ENVIRONMENT_BASELINE_READY",
-            "DEVELOPMENT_READY", "PRE_DEPLOY_READY", "PRODUCTION_READY"))
+            "DEVELOPMENT_READY", "HOMOLOGATION_READY", "PRE_DEPLOY_READY",
+            "PRODUCTION_READY"))
 
 
 # ── §18 semântica de SEV ─────────────────────────────────────────────────────

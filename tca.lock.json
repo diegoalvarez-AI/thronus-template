@@ -2,8 +2,8 @@
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
     "versao": "2.16.1",
-    "ref": "9c3669199c562fac566cc80f24eb06fb1ac5665e",
-    "canon_sha256": "157fda6476f69b65d033f0808a7e86f77bff9680827ec92f924ad77348bfa4c2",
+    "ref": "cdc6ccf2a717360207ec09e0499e8c6da4f61638",
+    "canon_sha256": "b91d9cf0b8e6e26c344dc80d9ffa0535538147418905a3738e91c14424ec9ce6",
     "instalado_em": "2026-09-02"
   }
 }

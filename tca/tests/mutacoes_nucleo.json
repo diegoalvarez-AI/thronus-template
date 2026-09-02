@@ -138,6 +138,96 @@
     "veredito": "REPROVOU"
   },
   {
+    "mutacao": "E1",
+    "descricao": "UC web humano deixa de exigir UI",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E2",
+    "descricao": "UC com estado deixa de exigir persistência",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E3",
+    "descricao": "UC remoto deixa de exigir API",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E4",
+    "descricao": "UC protegido deixa de exigir autorização",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E5",
+    "descricao": "job interno passa a exigir UI",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E6",
+    "descricao": "perfil volta a poder impor frontend",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E7",
+    "descricao": "cobertura de produto ignora dimensão faltando",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E8",
+    "descricao": "derivação deixa de ser determinística",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E9",
+    "descricao": "delta de superfície contamina UC não afetado",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E10",
+    "descricao": "gate de homologação deixa de bloquear com P0",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E11",
+    "descricao": "dimensão declarada sem evidência conta como entregue",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E12",
+    "descricao": "caso de uso sem proveniência é aceito",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E13",
+    "descricao": "gate de homologação cobra dimensão de lifecycle posterior",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E14",
+    "descricao": "HOMOLOGATION_READY sai do lifecycle",
+    "arquivo": "tca/lifecycle.json",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "E15",
+    "descricao": "adiamento de dimensão é aceito sem validar o gate",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
     "mutacao": "—",
     "descricao": "suíte restaurada",
     "veredito": "VERDE"
