@@ -160,10 +160,12 @@ class Negativos(unittest.TestCase):
 
     def test_d_fronteira_externa_declarada_nao_bloqueia(self):
         rt = {**RT, "fronteiras_externas": [
-            {"ref": "F-EXT", "terminal_honesto": "FIM", "source_ref": "REF"}]}
+            {"ref": "F-EXT", "terminal_honesto": "MEIO", "source_ref": "REF"}]}
         uc_ext = uc("UC-X", atores=["sistema_externo"], canais=["api"],
                     persiste=True, protegido=True, boundary_externo=True)
-        j = {"id": "J1", "entrada": "INICIO", "terminal": "FIM", "transicoes": [
+        # O terminal é o último estado de responsabilidade própria; a entrega
+        # externa continua depois dele.
+        j = {"id": "J1", "entrada": "INICIO", "terminal": "MEIO", "transicoes": [
             t("INICIO", "humano_interno", "abrir", "web", "UC-A", "MEIO"),
             t("MEIO", "sistema_externo", "entregar", "api", "UC-X", "FIM",
               fronteira_externa="F-EXT")]}
@@ -178,7 +180,9 @@ class Negativos(unittest.TestCase):
         """Controle positivo: sem declaração, a fronteira não isola nada."""
         uc_ext = uc("UC-X", atores=["sistema_externo"], canais=["api"],
                     persiste=True, protegido=True, boundary_externo=True)
-        j = {"id": "J1", "entrada": "INICIO", "terminal": "FIM", "transicoes": [
+        # Idêntico ao caso D salvo por uma coisa: `RT` não declara a fronteira.
+        # O terminal é interno e alcançável, então só a legitimidade decide.
+        j = {"id": "J1", "entrada": "INICIO", "terminal": "MEIO", "transicoes": [
             t("INICIO", "humano_interno", "abrir", "web", "UC-A", "MEIO"),
             t("MEIO", "sistema_externo", "entregar", "api", "UC-X", "FIM",
               fronteira_externa="F-EXT")]}
@@ -186,6 +190,7 @@ class Negativos(unittest.TestCase):
         r = n.avaliar_release(e, estado={**tudo_verificado(e),
                                          **alcance_provado("RT-1")})
         self.assertNotEqual(r["estado"], "HOMOLOGATION_READY")
+        self.assertFalse(r["capabilidades_externas"][0]["legitima"])
 
     def test_e_capability_fora_do_release_nao_bloqueia(self):
         e, estado = release_pronto()
@@ -218,6 +223,45 @@ class Negativos(unittest.TestCase):
         r = n.avaliar_release(e, estado={**tudo_verificado(e),
                                          **alcance_provado("RT-1")})
         self.assertTrue([g for g in r["gaps"] if "órfã" in g.get("porque", "")])
+
+    def test_fronteira_externa_nao_torna_terminal_alcancavel(self):
+        """Terminal T2 que só a fronteira externa produz não é alcançável.
+
+        Grafo interno alcança T1; a fronteira começa em T1; nada liga T1 a T2
+        por responsabilidade própria. Sem esta trava, declarar a aresta externa
+        bastava para o terminal aparecer alcançável.
+        """
+        rt = {**RT, "fronteiras_externas": [
+            {"ref": "F-EXT", "terminal_honesto": "T1", "source_ref": "REF"}]}
+        uc_ext = uc("UC-X", atores=["sistema_externo"], canais=["api"],
+                    persiste=True, protegido=True, boundary_externo=True)
+        j = {"id": "J1", "entrada": "INICIO", "terminal": "T2", "transicoes": [
+            t("INICIO", "humano_interno", "abrir", "web", "UC-A", "T1"),
+            t("T1", "sistema_externo", "entregar", "api", "UC-X", "T2",
+              fronteira_externa="F-EXT")]}
+        e = arq(UC_HUMANO, uc_ext, release=rt, jornadas=[j])
+        estado = {**tudo_verificado(e), **alcance_provado("RT-1")}
+        derivada = n.derivar_jornadas(e, estado=estado)[0]
+        self.assertFalse(derivada["terminal_alcancavel"],
+                         "aresta de fronteira externa contou como interna")
+        r = n.avaliar_release(e, estado=estado)
+        self.assertNotEqual(r["estado"], "HOMOLOGATION_READY")
+
+    def test_terminal_interno_antes_da_fronteira_e_alcancavel(self):
+        """Controle positivo: com T1 como terminal, a fronteira não atrapalha."""
+        rt = {**RT, "fronteiras_externas": [
+            {"ref": "F-EXT", "terminal_honesto": "T1", "source_ref": "REF"}]}
+        uc_ext = uc("UC-X", atores=["sistema_externo"], canais=["api"],
+                    persiste=True, protegido=True, boundary_externo=True)
+        j = {"id": "J1", "entrada": "INICIO", "terminal": "T1", "transicoes": [
+            t("INICIO", "humano_interno", "abrir", "web", "UC-A", "T1"),
+            t("T1", "sistema_externo", "entregar", "api", "UC-X", "T2",
+              fronteira_externa="F-EXT")]}
+        e = arq(UC_HUMANO, uc_ext, release=rt, jornadas=[j])
+        estado = {**tudo_verificado(e), **alcance_provado("RT-1")}
+        self.assertTrue(n.derivar_jornadas(e, estado=estado)[0]["terminal_alcancavel"])
+        self.assertEqual(n.avaliar_release(e, estado=estado)["estado"],
+                         "HOMOLOGATION_READY")
 
     def test_i_terminal_inalcancavel_bloqueia_mesmo_com_transicoes_completas(self):
         """Isola a checagem de terminal: ciclo fechado, toda transição completa.

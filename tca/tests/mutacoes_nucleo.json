@@ -138,6 +138,12 @@
     "veredito": "REPROVOU"
   },
   {
+    "mutacao": "J14",
+    "descricao": "aresta de fronteira externa volta a contar como interna",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
     "mutacao": "J13",
     "descricao": "delta de jornada passa a marcar toda jornada como afetada",
     "arquivo": "tca/nucleo.py",

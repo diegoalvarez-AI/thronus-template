@@ -161,7 +161,7 @@
     "fronteiras_externas": [
       {
         "ref": "FRONTEIRA-E06",
-        "terminal_honesto": "ENTREGA_PREPARADA",
+        "terminal_honesto": "PREPARADO",
         "fallback": "exportacao estruturada",
         "source_ref": "ADR-E06"
       }
@@ -171,7 +171,7 @@
     {
       "id": "J-E01",
       "entrada": "INICIO",
-      "terminal": "CONCLUIDO",
+      "terminal": "PREPARADO",
       "transicoes": [
         {
           "de": "INICIO",

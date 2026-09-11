@@ -115,6 +115,10 @@ MUTACOES = [
      NUCLEO, '_DIMENSAO_DO_CANAL = {"web": "UI", "api": "API"}',
      '_DIMENSAO_DO_CANAL = {"web": "UI", "api": "UI"}'),
 
+("J14", "aresta de fronteira externa volta a contar como interna",
+     NUCLEO, '        if t.get("fronteira_externa"):\n            continue\n        saindo.setdefault',
+     '        saindo.setdefault'),
+
     ("J13", "delta de jornada passa a marcar toda jornada como afetada",
      NUCLEO, '    tocadas = {j for j, ucs in b.items()\n               if set(ucs) & set(delta_uc["ADDED"] + delta_uc["CHANGED"]\n                                 + delta_uc["REMOVED"])}',
      '    tocadas = set(b)'),

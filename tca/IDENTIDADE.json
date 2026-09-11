@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.19.2",
-  "canon_sha256": "e8ac213b21d65843452912bbc34d517500fe417ec7380cf73869684c996a1357",
+  "versao": "2.19.3",
+  "canon_sha256": "a04df7646b963e43967fd400ff1a9297f266c4c6e80d3f12134d5048ad035b18",
   "compatibilidade": "NEUTRA",
-  "porque": "Dois testes novos isolam a checagem de terminal inalcancavel e o mapa canal-dimensao, que ate entao eram redundantes e sobreviviam a mutacao. Nenhuma obrigacao derivada muda.",
+  "porque": "Aresta de fronteira externa deixa de contar como aresta interna no calculo de alcancabilidade. Terminal que so um sistema externo produz nao pode aparecer alcancavel — era a mesma afirmacao vacuosa da PJI, um nivel abaixo. Nenhuma obrigacao nem superficie derivada muda.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 69,
     "obrigacoes_derivaveis": 69,

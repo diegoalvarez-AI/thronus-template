@@ -1308,9 +1308,17 @@ def _jornadas_declaradas(entrada: dict) -> dict:
 
 
 def _alcancaveis(jornada: dict) -> set:
-    """Estados atingíveis a partir da entrada, seguindo as transições."""
+    """Estados atingíveis pela **responsabilidade própria** do produto.
+
+    Transição de fronteira externa não entra no grafo: ela depende de terceiro
+    e nunca é validada pelo motor. Contá-la como aresta faz um terminal que só
+    um sistema externo produz aparecer como alcançável — a mesma afirmação
+    vacuosa que a PJI existe para matar, um nível abaixo.
+    """
     saindo: dict[str, list] = {}
     for t in jornada.get("transicoes", []):
+        if t.get("fronteira_externa"):
+            continue
         saindo.setdefault(t["de"], []).append(t["para"])
     vistos, fila = {jornada["entrada"]}, [jornada["entrada"]]
     while fila:
