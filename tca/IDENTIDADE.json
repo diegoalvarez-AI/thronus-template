@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.17.2",
-  "canon_sha256": "8025849bc55a6970b2dec85796343bb3745093e51b170b027608b29ee4baf31f",
-  "compatibilidade": "NEUTRA",
-  "porque": "ARQUITETURA ganha os eixos 13 e 14 — identidade do canon e controle negativo da verificacao. Prosa normativa: nenhuma obrigacao derivada muda.",
+  "versao": "2.18.0",
+  "canon_sha256": "876b85dfbe735b39f944448022ca7fcb081a50c659ec614d2d714a3fbc8c930f",
+  "compatibilidade": "ADITIVA",
+  "porque": "MS-PJI-0: a identidade semantica passa a cobrir o subsistema de entrega. PROJECT_EPSILON exercita humano, worker, job, M2M e a variacao discriminante; as arquiteturas de referencia entram no canon. Retirar UI de ator humano deixa de ser medido NEUTRA e passa a QUEBRA. Nenhuma obrigacao existente muda de gate nem desaparece.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 63,
     "obrigacoes_derivaveis": 63,
@@ -23,7 +23,8 @@
         "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
         "seguranca.cifra_em_transito@PRE_DEPLOY_READY"
       ],
-      "digest": "bd2e336c447ea10f49e7fd6b57e1fb60c0728e8167c1544fbf23513bcb9d5612"
+      "superficies": [],
+      "digest": "b8da35931403990077d31f292b2d8743a8eeb6665ff02ff4d2e83e6e12cf7f51"
     },
     "beta": {
       "obrigacoes": [
@@ -80,7 +81,8 @@
         "worker.idempotencia_de_mensagem@DEVELOPMENT_READY",
         "worker.recuperacao_apos_morte@PRE_DEPLOY_READY"
       ],
-      "digest": "565c4bb8762d8721789f322f625bdf463e5c87f6731573bdf81a160c7efb9dcd"
+      "superficies": [],
+      "digest": "d1af44ebe4965251b30ea7f33c707fe3bd0ed3c987bc2f792416fd427b3bcd9e"
     },
     "delta": {
       "obrigacoes": [
@@ -116,7 +118,89 @@
         "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
         "seguranca.limitacao_de_abuso@PRE_DEPLOY_READY"
       ],
-      "digest": "05c78ce042143c3ee03d6264697728c92ebca19cc7ec1f957b93dfd6b927db01"
+      "superficies": [],
+      "digest": "09106603e8c9efa7397e93dbeb79ca37b70fff97e82ecb796263d31fb22729fe"
+    },
+    "epsilon": {
+      "obrigacoes": [
+        "ambiente.segregacao_declarada@PRE_DEPLOY_READY",
+        "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
+        "controle_de_acesso.concessao_de_papel_auditada@PRE_DEPLOY_READY",
+        "controle_de_acesso.negacao_por_padrao@DEVELOPMENT_READY",
+        "controle_de_acesso.rbac@DEVELOPMENT_READY",
+        "controle_de_acesso.sessao_expirada_recusada@DEVELOPMENT_READY",
+        "controle_de_acesso.teste_negativo_obrigatorio@DEVELOPMENT_READY",
+        "dados.integridade_referencial@DEVELOPMENT_READY",
+        "dados.transacao_atomica@DEVELOPMENT_READY",
+        "dependencia_externa.chave_de_idempotencia@DEVELOPMENT_READY",
+        "dependencia_externa.circuit_breaker@PRE_DEPLOY_READY",
+        "dependencia_externa.retry@DEVELOPMENT_READY",
+        "dependencia_externa.teste_de_falha_de_dependencia@PRE_DEPLOY_READY",
+        "dependencia_externa.timeout_obrigatorio@DEVELOPMENT_READY",
+        "desempenho.contagem_de_queries_em_teste@DEVELOPMENT_READY",
+        "desempenho.paginacao_obrigatoria@DEVELOPMENT_READY",
+        "escalabilidade.pool_de_conexao@ENVIRONMENT_BASELINE_READY",
+        "escalabilidade.statement_timeout@ENVIRONMENT_BASELINE_READY",
+        "escalabilidade.trabalho_pesado_em_fila@DEVELOPMENT_READY",
+        "evidencia.dado_sintetico@ENVIRONMENT_BASELINE_READY",
+        "evidencia.falha_induzida_com_rollback@PRE_DEPLOY_READY",
+        "evidencia.higiene_do_repositorio@ENVIRONMENT_BASELINE_READY",
+        "fila.janela_de_reentrega_declarada@ENVIRONMENT_BASELINE_READY",
+        "fila.politica_de_retentativa_efetiva@DEVELOPMENT_READY",
+        "interface.sete_estados@DEVELOPMENT_READY",
+        "interface.zero_mensagem_tecnica@DEVELOPMENT_READY",
+        "reversibilidade.marcador_execucao_unica@DEVELOPMENT_READY",
+        "reversibilidade.migracao_com_down_testado@DEVELOPMENT_READY",
+        "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
+        "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
+        "seguranca.cifra_em_transito@PRE_DEPLOY_READY"
+      ],
+      "superficies": [
+        "UC-H01:API@DEVELOPMENT_READY",
+        "UC-H01:APPLICATION@DEVELOPMENT_READY",
+        "UC-H01:AUDIT@DEVELOPMENT_READY",
+        "UC-H01:AUTHN@DEVELOPMENT_READY",
+        "UC-H01:AUTHZ@DEVELOPMENT_READY",
+        "UC-H01:DOMAIN@DEVELOPMENT_READY",
+        "UC-H01:E2E@HOMOLOGATION_READY",
+        "UC-H01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
+        "UC-H01:ERROR_STATES@HOMOLOGATION_READY",
+        "UC-H01:IDEMPOTENCY@DEVELOPMENT_READY",
+        "UC-H01:PERSISTENCE@DEVELOPMENT_READY",
+        "UC-H01:UAT@HOMOLOGATION_READY",
+        "UC-H01:UI@HOMOLOGATION_READY",
+        "UC-J01:APPLICATION@DEVELOPMENT_READY",
+        "UC-J01:DOMAIN@DEVELOPMENT_READY",
+        "UC-J01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
+        "UC-J01:PERSISTENCE@DEVELOPMENT_READY",
+        "UC-M01:API@DEVELOPMENT_READY",
+        "UC-M01:APPLICATION@DEVELOPMENT_READY",
+        "UC-M01:AUDIT@DEVELOPMENT_READY",
+        "UC-M01:AUTHN@DEVELOPMENT_READY",
+        "UC-M01:AUTHZ@DEVELOPMENT_READY",
+        "UC-M01:DOMAIN@DEVELOPMENT_READY",
+        "UC-M01:E2E@HOMOLOGATION_READY",
+        "UC-M01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
+        "UC-M01:ERROR_STATES@HOMOLOGATION_READY",
+        "UC-M01:IDEMPOTENCY@DEVELOPMENT_READY",
+        "UC-M01:INTEGRATION@HOMOLOGATION_READY",
+        "UC-M01:PERSISTENCE@DEVELOPMENT_READY",
+        "UC-V01:API@DEVELOPMENT_READY",
+        "UC-V01:APPLICATION@DEVELOPMENT_READY",
+        "UC-V01:AUTHN@DEVELOPMENT_READY",
+        "UC-V01:AUTHZ@DEVELOPMENT_READY",
+        "UC-V01:DOMAIN@DEVELOPMENT_READY",
+        "UC-V01:E2E@HOMOLOGATION_READY",
+        "UC-V01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
+        "UC-V01:ERROR_STATES@HOMOLOGATION_READY",
+        "UC-V01:UAT@HOMOLOGATION_READY",
+        "UC-W01:APPLICATION@DEVELOPMENT_READY",
+        "UC-W01:AUDIT@DEVELOPMENT_READY",
+        "UC-W01:DOMAIN@DEVELOPMENT_READY",
+        "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
+        "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
+      ],
+      "digest": "fc535a25e25984b1d44a13ba95c1f112d052c2e50cd550f0092d3f4f6d0e61c6"
     },
     "gamma": {
       "obrigacoes": [
@@ -144,7 +228,8 @@
         "storage.retencao_declarada@PRE_DEPLOY_READY",
         "storage.url_temporaria_expira@DEVELOPMENT_READY"
       ],
-      "digest": "7cc9a70548be750520372268e085537370fbdf7cb556834aaa6cf506a6a6b723"
+      "superficies": [],
+      "digest": "fd97b73bcb7ef5000caf4dfe5cd70c19dff10f56d89a2f88f88647b98454377d"
     }
   }
 }

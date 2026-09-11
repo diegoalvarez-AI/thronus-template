@@ -66,6 +66,27 @@
       "sem_obrigacao_duplicada": true
     },
     {
+      "projeto": "PROJECT_EPSILON",
+      "perfil": "standard",
+      "versao_de_arquitetura": "0e66fd0d7365063e",
+      "capabilities": 6,
+      "constraints": 0,
+      "obrigacoes": 31,
+      "obrigacoes_por_origem": {
+        "CAPABILITY_DERIVED": 23,
+        "POLICY_DERIVED": 8
+      },
+      "idempotencia_metodologica": true,
+      "idempotencia_de_arquitetura": true,
+      "acoes_na_segunda_execucao_do_setup": [
+        "BLOCKED",
+        "NO_CHANGE"
+      ],
+      "idempotencia_de_setup": true,
+      "estado_convergido": true,
+      "sem_obrigacao_duplicada": true
+    },
+    {
       "projeto": "PROJECT_GAMMA",
       "perfil": "standard",
       "versao_de_arquitetura": "358bc1080c0c817f",

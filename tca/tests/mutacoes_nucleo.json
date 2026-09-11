@@ -66,6 +66,66 @@
     "veredito": "REPROVOU"
   },
   {
+    "mutacao": "S1",
+    "descricao": "retira UI de ator humano em canal interativo",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S2",
+    "descricao": "worker passa a exigir interface humana",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S3",
+    "descricao": "integracao M2M passa a contar como ator humano",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S4",
+    "descricao": "detector de cobertura de superficie devolve vazio",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S5",
+    "descricao": "comparacao de superficies sempre diz iguais",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S6",
+    "descricao": "superficie sai da assinatura e volta a ser invisivel",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S7",
+    "descricao": "gate da dimensao sai da assinatura de superficie",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S8",
+    "descricao": "dimensao NOT_REQUIRED passa a entrar na assinatura",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S9",
+    "descricao": "detector de ator sem cenario devolve vazio",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "S10",
+    "descricao": "detector de canal sem cenario devolve vazio",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
     "mutacao": "M12",
     "descricao": "gate passa a cobrar obrigação de lifecycle futuro",
     "arquivo": "tca/nucleo.py",

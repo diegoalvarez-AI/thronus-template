@@ -982,13 +982,33 @@ def _digest(payload) -> str:
     ).hexdigest()
 
 
-def assinatura_de_obrigacoes(entrada: dict, *, catalogo_=None, politicas_=None) -> dict:
-    """Obrigações derivadas de uma arquitetura, em forma comparável.
+def assinatura_de_superficie(entrada: dict) -> list[str]:
+    """Dimensão exigida por caso de uso, em forma comparável.
 
-    É a superfície observável do canon: dois canons são equivalentes para quem
-    consome a metodologia quando derivam a mesma obrigação da mesma arquitetura.
-    O lifecycle entra na assinatura porque adiar uma obrigação muda o contrato
-    tanto quanto removê-la.
+    O catálogo não é a única coisa que o projeto derivado observa: a regra que
+    decide se um ato humano precisa de tela também é contrato. Sem assiná-la,
+    retirar `UI` de ator humano mudava o hash do canon e era medido `NEUTRA` —
+    quebra real classificada como refatoração.
+
+    Só o que é exigido entra. Dimensão que deixa de ser exigida some da lista, e
+    sumir é remoção: classificada `QUEBRA` pelo mesmo critério das obrigações.
+    O `porque` fica de fora — é prosa derivada, e reescrevê-la não muda contrato.
+    """
+    itens = []
+    for s in derivar_superficies(entrada):
+        for nome, d in s["dimensoes"].items():
+            if d["necessidade"] == "REQUIRED":
+                itens.append((s["uc"], nome, d["lifecycle"]))
+    return [f"{uc}:{dim}@{ciclo}" for uc, dim, ciclo in sorted(itens)]
+
+
+def assinatura_de_obrigacoes(entrada: dict, *, catalogo_=None, politicas_=None) -> dict:
+    """Comportamento observável do canon diante de uma arquitetura de referência.
+
+    Dois canons são equivalentes para quem consome a metodologia quando derivam
+    as mesmas obrigações **e** as mesmas exigências de superfície da mesma
+    entrada. O lifecycle entra nas duas listas porque adiar muda o contrato
+    tanto quanto remover.
     """
     obrigacoes = derivar_obrigacoes(
         entrada,
@@ -996,8 +1016,10 @@ def assinatura_de_obrigacoes(entrada: dict, *, catalogo_=None, politicas_=None) 
         politicas=politicas_ if politicas_ is not None else politicas(),
         perfil_cfg=perfil(entrada["perfil"]))
     itens = sorted((o["id"], o["lifecycle"]) for o in obrigacoes)
+    superficies = assinatura_de_superficie(entrada)
     return {"obrigacoes": [f"{i}@{g}" for i, g in itens],
-            "digest": _digest(itens)}
+            "superficies": superficies,
+            "digest": _digest([itens, superficies])}
 
 
 def arquiteturas_de_referencia() -> dict:
@@ -1023,13 +1045,26 @@ def classificar_compatibilidade(antes: dict, depois: dict) -> dict:
     """
     detalhe, houve_remocao, houve_adicao = {}, False, False
     for nome in sorted(set(antes) | set(depois)):
-        a = set((antes.get(nome) or {}).get("obrigacoes", []))
-        b = set((depois.get(nome) or {}).get("obrigacoes", []))
-        removidas, adicionadas = sorted(a - b), sorted(b - a)
-        if removidas or adicionadas:
-            detalhe[nome] = {"removidas": removidas, "adicionadas": adicionadas}
-        houve_remocao = houve_remocao or bool(removidas)
-        houve_adicao = houve_adicao or bool(adicionadas)
+        entrada = {}
+        for eixo in ("obrigacoes", "superficies"):
+            a = set((antes.get(nome) or {}).get(eixo, []))
+            b = set((depois.get(nome) or {}).get(eixo, []))
+            removidas, adicionadas = sorted(a - b), sorted(b - a)
+            if removidas or adicionadas:
+                entrada[eixo] = {"removidas": removidas,
+                                 "adicionadas": adicionadas}
+            houve_remocao = houve_remocao or bool(removidas)
+            houve_adicao = houve_adicao or bool(adicionadas)
+        if entrada:
+            # `removidas`/`adicionadas` no topo mantêm o formato que o relatório
+            # e os locks de 2.17.2 já liam.
+            detalhe[nome] = {
+                "removidas": sorted(
+                    x for e in entrada.values() for x in e["removidas"]),
+                "adicionadas": sorted(
+                    x for e in entrada.values() for x in e["adicionadas"]),
+                "por_eixo": entrada,
+            }
 
     efeito = ("QUEBRA" if houve_remocao else
               "ADITIVA" if houve_adicao else "NEUTRA")
@@ -1136,6 +1171,32 @@ def cobertura_do_catalogo(*, catalogo_=None, politicas_=None) -> dict:
         "obrigacoes_derivaveis": len(declaradas & derivadas),
         "inalcancaveis": sorted(declaradas - derivadas),
         "capabilities_sem_arquitetura_de_referencia": sorted(todas - exercidas),
+    }
+
+
+def cobertura_de_superficie(*, arquiteturas=None) -> dict:
+    """Regra de superfície que nenhum cenário de referência exercita.
+
+    Cobertura aqui é semântica, não de linha: a pergunta não é se o `if` foi
+    executado, é se existe entrada canônica capaz de fazer a regra mudar de
+    resultado. Dimensão que nunca é exigida por cenário nenhum não tem como ser
+    protegida por assinatura — uma mutação nela seria invisível.
+    """
+    fonte = (arquiteturas if arquiteturas is not None
+             else arquiteturas_de_referencia())
+    exigidas, atores, canais = set(), set(), set()
+    for entrada in fonte.values():
+        for caso in entrada.get("casos_de_uso", []):
+            atores |= set(caso.get("atores", []))
+            canais |= set(caso.get("canais", []))
+        for s in derivar_superficies(entrada):
+            exigidas |= {d for d, v in s["dimensoes"].items()
+                         if v["necessidade"] == "REQUIRED"}
+    return {
+        "dimensoes_exigidas_por_cenario": sorted(exigidas),
+        "dimensoes_sem_cenario": sorted(set(DIMENSOES) - exigidas),
+        "atores_sem_cenario": sorted(set(ATORES) - atores),
+        "canais_sem_cenario": sorted(set(CANAIS) - canais),
     }
 
 

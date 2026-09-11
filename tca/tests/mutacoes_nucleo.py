@@ -22,6 +22,7 @@ SUITE = "tca/tests/test_nucleo.py"
 SUITE_BOOT = "tca/tests/test_bootstrap.py"
 SUITE_ENT = "tca/tests/test_entrega.py"
 SUITE_ID = "tca/tests/test_identidade.py"
+SUITE_SUP = "tca/tests/test_superficie_assinada.py"
 LIFECYCLE = "tca/lifecycle.json"
 
 MUTACOES = [
@@ -68,6 +69,46 @@ MUTACOES = [
     ("M11", "constraint deixa de bloquear capability declarada",
      NUCLEO, '        if nome in proibidas:\n            raise ArquiteturaInconsistente(',
      '        if False:\n            raise ArquiteturaInconsistente('),
+
+    ("S1", "retira UI de ator humano em canal interativo",
+     NUCLEO, '        "UI": (interativo, "gente opera por canal interativo" if interativo',
+     '        "UI": (False, "gente opera por canal interativo" if interativo'),
+
+    ("S2", "worker passa a exigir interface humana",
+     NUCLEO, '    interativo = bool(canais & set(_CANAIS_INTERATIVOS)) and humano',
+     '    interativo = True'),
+
+    ("S3", "integracao M2M passa a contar como ator humano",
+     NUCLEO, '_ATORES_HUMANOS = ("humano_interno", "humano_externo")',
+     '_ATORES_HUMANOS = ("humano_interno", "humano_externo", "sistema_externo")'),
+
+    ("S4", "detector de cobertura de superficie devolve vazio",
+     NUCLEO, '        "dimensoes_sem_cenario": sorted(set(DIMENSOES) - exigidas),',
+     '        "dimensoes_sem_cenario": [],'),
+
+    ("S5", "comparacao de superficies sempre diz iguais",
+     NUCLEO, '            a = set((antes.get(nome) or {}).get(eixo, []))',
+     '            a = set((depois.get(nome) or {}).get(eixo, []))'),
+
+    ("S6", "superficie sai da assinatura e volta a ser invisivel",
+     NUCLEO, '            "digest": _digest([itens, superficies])}',
+     '            "digest": _digest([itens])}'),
+
+    ("S7", "gate da dimensao sai da assinatura de superficie",
+     NUCLEO, '    return [f"{uc}:{dim}@{ciclo}" for uc, dim, ciclo in sorted(itens)]',
+     '    return [f"{uc}:{dim}" for uc, dim, ciclo in sorted(itens)]'),
+
+    ("S8", "dimensao NOT_REQUIRED passa a entrar na assinatura",
+     NUCLEO, '            if d["necessidade"] == "REQUIRED":\n                itens.append((s["uc"], nome, d["lifecycle"]))',
+     '            if True:\n                itens.append((s["uc"], nome, d["lifecycle"]))'),
+
+    ("S9", "detector de ator sem cenario devolve vazio",
+     NUCLEO, '        "atores_sem_cenario": sorted(set(ATORES) - atores),',
+     '        "atores_sem_cenario": [],'),
+
+    ("S10", "detector de canal sem cenario devolve vazio",
+     NUCLEO, '        "canais_sem_cenario": sorted(set(CANAIS) - canais),',
+     '        "canais_sem_cenario": [],'),
 
     ("M12", "gate passa a cobrar obrigação de lifecycle futuro",
      NUCLEO, '    return [o for o in obrigacoes if _indice_de_gate(o["lifecycle"]) <= limite]',
@@ -219,7 +260,7 @@ MUTACOES = [
 
 def rodar() -> int:
     """As duas suítes: mutação no núcleo pode aparecer só no bootstrap."""
-    for suite in (SUITE, SUITE_BOOT, SUITE_ENT, SUITE_ID):
+    for suite in (SUITE, SUITE_BOOT, SUITE_ENT, SUITE_ID, SUITE_SUP):
         codigo = subprocess.run([sys.executable, suite], cwd=RAIZ,
                                 capture_output=True, text=True).returncode
         if codigo != 0:

@@ -1,501 +1,490 @@
 # TCA-PJI-001 — Product Journey Integrity / Release Readiness
 
-**Estado:** ANÁLISE — fases 1–5 (Sources → Delta → MicroSpec → Gates → Evidence Plan).
-**Implementação:** não iniciada, por instrução explícita.
-**Método:** TCA aplicada sobre a própria TCA, tratada como produto sob governança.
-**Base verificada:** `tca/nucleo.py` (957 linhas), `tca/lifecycle.json`, `tca/capabilities.json`,
-`tca/politicas.json`, `tca/severidades.json` (37), `tca/bin/tca`, os 5 perfis, e
-`thronus-careflow` como caso de regressão.
+**Canon:** `2.17.2` · **Fases:** 1–5 (Sources → Delta → MicroSpec → Gates → Evidence Plan)
+**Implementação:** não iniciada. Canon não alterado. Versão não movida.
+**Revalidação:** esta derivação foi refeita contra `2.17.2`, não reaproveitada.
 
 ---
 
-## 1. Definição precisa do defeito metodológico
+## 1. Root cause revisado
 
-O defeito **não** é "faltou E2E" nem "faltou gate de homologação". A TCA **tem** um gate
-`HOMOLOGATION_READY`, **tem** derivação de superfície por ator e canal, e **tem** 41 testes
-sobre isso. O defeito é outro, e é mais grave.
+As oito causas foram reverificadas no motor, por inspeção do código e não do nome dos
+artefatos. **Sete permanecem verdadeiras. Uma nova apareceu**, e só era detectável depois de
+`2.17.2` existir.
 
-### 1.1 Defeito latente — a prova global é uma dobra sobre provas locais
+| # | Causa | Sob `2.17.2` | Prova |
+|---|---|---|---|
+| RC-0 | Motor de superfície não ligado ao projeto | **permanece** | nenhum comando `tca` expõe `derivar_superficies`/`avaliar_homologacao`; manifesto do derivado não tem campo para `casos_de_uso` |
+| RC-1 | Readiness é dobra bottom-up | **permanece** | `avaliar_homologacao` itera UCs isolados; nada olha relação entre dois |
+| RC-2 | Composição não exige prova global | **permanece** | `estado = BLOCKED se houver gap` — a conjunção **é** a definição |
+| RC-3 | `READY_FOR_UAT` alcançável sem produto executável | **permanece** | o estado não existe na TCA; nasce em prosa do projeto, fora do motor |
+| RC-4 | Superfície avaliada localmente | **permanece** | `_necessidades(caso, capabilities)` — nenhum argumento de jornada |
+| RC-5 | Sem Release Target canônico | **permanece** | nenhum símbolo de release no núcleo; `avaliar_homologacao` avalia todos os UCs da arquitetura |
+| RC-6 | Sem Product Journey computável | **permanece** | zero símbolos de jornada ou transição no núcleo |
+| RC-7 | Fronteira externa sem isolamento no release | **permanece** | `boundary_externo` é flag de UC; `avaliar_homologacao` não conhece fronteira |
+| **RC-8** | **O motor de superfície está fora da superfície assinada do canon** | **nova** | ver abaixo |
 
-`nucleo.py:929` — `avaliar_homologacao()` calcula o estado do gate assim:
+### RC-8 — a identidade não assina o que a PJI vai mexer
+
+Testado empiricamente: mutei `_necessidades` para que `UI` **nunca** fosse exigida — quebra
+real para qualquer projeto derivado com ator humano. O portão de identidade respondeu:
 
 ```
-para cada caso de uso:
-    para cada dimensão exigida e ainda não VERIFIED:
-        se o lifecycle da dimensão ≤ HOMOLOGATION_READY: é gap
-estado = BLOCKED se houver gap, senão OK
+FALHA  CANON_SEM_ATESTADO
+FALHA  identidade do canon — efeito NEUTRA
 ```
 
-Isto é, literalmente:
+O hash acusa que *algo* mudou. O **efeito é medido como `NEUTRA`** — e portanto um patch
+bastaria para atestar a quebra.
 
-```
-RELEASE_READY  ≡  ∀ UC : UC_READY
-```
+Causa exata: `derivar_obrigacoes` não consulta `casos_de_uso`, `derivar_superficies` nem
+`DIMENSOES`. A assinatura de obrigações — a superfície observável do canon — **não cobre o
+subsistema de entrega**. `_necessidades`, `derivar_superficies`, `coberturas` e
+`avaliar_homologacao` são código canônico não assinado.
 
-A função **implementa o lado esquerdo e devolve o lado direito com outro nome**. É a
-identidade que o defeito observado pede para quebrar, escrita em código, em uma única
-linha de decisão.
+Isto não invalida `2.17.2`: o mecanismo faz o que promete para as obrigações que assina. Mas
+**a PJI altera precisamente as funções não assinadas.** Sem estender a assinatura antes, a
+mudança da PJI seria classificada `NEUTRA` e passaria com bump de patch — repetindo, um nível
+acima, a deriva silenciosa que `2.17.2` foi criada para impedir.
 
-Consequência: duas UCs podem estar `DELIVERED` com cada dimensão `VERIFIED` e **não haver
-navegação entre elas**. O motor não tem como saber — ele nunca olha para a relação entre
-dois casos de uso. Não existe composição. Existe soma.
-
-### 1.2 Defeito ativo — o motor nunca foi ligado
-
-Este é o que produziu o estado observado no CareFlow, e é pior que o anterior porque não
-depende de nenhuma sutileza semântica:
-
-| Verificação | Resultado |
-|---|---|
-| `casos_de_uso` em `thronus-careflow/tca.project.json` | **0** |
-| `capabilities` declaradas | **0** |
-| `tca.arquitetura.json` no projeto | **inexistente** |
-| Comando `tca` que exponha `derivar_superficies` | **nenhum** |
-| Comando `tca` que exponha `avaliar_homologacao` | **nenhum** |
-| Ocorrências de `READY_FOR_UAT` no template | **0** |
-
-O motor de superfície e homologação existe, tem 41 testes verdes, e **é inalcançável**:
-nem pela CLI, nem pelo manifesto do projeto. O CareFlow declarou `READY_FOR_UAT` em
-documento markdown — vocabulário que a TCA nunca definiu, nunca calculou e nunca validou.
-
-**A metodologia cometeu sobre si mesma o defeito que está sendo pedida para impedir:**
-componente especificado, implementado, verificado por teste unitário — e nunca integrado à
-jornada do usuário que deveria consumi-lo. `nucleo.py` é um backend sem superfície.
-
-### 1.3 Enunciado
-
-> Evidência de componente foi capaz de produzir percepção de prontidão de produto, porque
-> (a) a prova global é definida como conjunção de provas locais e (b) mesmo essa prova
-> fraca nunca foi executada, já que o motor que a calcula não está conectado ao projeto.
+**Consequência de desenho:** estender a assinatura é pré-condição interna da PJI, não item
+opcional. Entra como primeira MicroSpec.
 
 ---
 
-## 2. Root causes
+## 2. Sources reconciliadas
 
-Ordenadas por proximidade ao estado observado.
-
-**RC-0 — Motor não conectado ao projeto derivado.**
-`derivar_superficies` e `avaliar_homologacao` não têm comando na CLI, e o schema de
-`tca.project.json` não tem campo para `casos_de_uso` nem `capabilities`. Uma capacidade da
-metodologia sem superfície de acionamento é indistinguível de uma capacidade inexistente.
-*Esta é a causa do estado observado.*
-
-**RC-1 — Composição definida como conjunção.**
-`avaliar_homologacao` dobra UCs independentes. Não há objeto que represente a relação entre
-duas UCs, logo não há o que quebrar quando a relação não existe. *Esta é a causa que
-permaneceria depois de RC-0 ser corrigida.*
-
-**RC-2 — Ausência de fronteira de release.**
-`avaliar_homologacao(entrada)` avalia **todos** os casos de uso da arquitetura. Não existe
-`ReleaseTarget`. Consequências simétricas: uma UC fora do escopo do release bloqueia o
-release indevidamente (§14 Caso E), e não há como declarar honestamente o que está dentro.
-
-**RC-3 — `UAT` modelada como dimensão de componente.**
-`DIMENSOES` inclui `UAT` por caso de uso. Aceitação é ato sobre **produto**; modelá-la como
-propriedade de UC é o que torna gramaticalmente possível dizer "esta UC está pronta para
-UAT". A estrutura de dados autoriza a frase errada.
-
-**RC-4 — Otimização bottom-up sem contraparte.**
-Toda a cadeia — MicroSpec, RED/GREEN, cobertura, delta, gate — opera por unidade local. Não
-há artefato cujo estado **piore** quando uma UC é concluída sem conectar-se. Sem pressão
-descendente, a soma de ótimos locais é o único equilíbrio possível.
-
-**RC-5 — Ambiente provado ≠ produto alcançável.**
-`ENVIRONMENT_BASELINE_READY` pergunta "o ambiente mínimo existe e converge?". Nada pergunta
-se o ator externo **alcança** o produto nesse ambiente: entry point, autenticação, sessão.
-A SEV-034 demonstrou o caso extremo — a aplicação não tinha sequer módulo WSGI, e nenhum
-gate anterior notou.
-
-**RC-6 — Dependência externa sem fronteira declarada.**
-`boundary_externo` é flag de UC que aciona a dimensão `INTEGRATION`. No nível de release não
-há isolamento: uma UC externa incompleta vira gap e bloqueia tudo, o que cria pressão para o
-anti-padrão oposto — simular o ACK para destravar.
-
-**RC-7 — A sonda de verificação não tem controle negativo.**
-*(frente incorporada — origem: campanha SEV-034)*
-`validar_probe` já exige `expected_behavior`, `success_predicate`, `failure_predicate` e
-`measurement_method`, e já barra predicado que compara só status. Isso nasceu do incidente
-do `422`. Mas nada exige **prova de que a sonda discrimina**: que ela reprove sobre entrada
-sabidamente ruim. O registro de severidades cobre dois dos três estados possíveis:
-
-| | |
-|---|---|
-| `SEV-034` | obrigação **sem** verificação declarada |
-| `SEV-035` | verificação declarada e **reprovando** |
-| **ausente** | verificação declarada, **aprovando e sem significado** |
-
-Duas instâncias documentadas do terceiro estado, produzidas nesta campanha: o gerador de
-carga contando `422` como erro (EV-036, EV-037 reprovaram comportamento correto) e a sonda
-do outbox lendo `lindex(-1)` numa lista preenchida por `LPUSH` (EV-034). Nos dois casos o
-produto estava certo e o instrumento errado.
-
-Esta causa é estrutural para a correção proposta: **os gates novos de §14 são exatamente
-controles negativos.** Sem generalizar a regra, os gates de jornada nascem com a mesma
-fragilidade que produziu o defeito.
-
----
-
-## 3. Fontes canônicas afetadas
-
-| Fonte | Papel hoje | Impacto |
+| Fonte | O que define hoje | Estado |
 |---|---|---|
-| `tca/nucleo.py` §Superfície de entrega | derivação por UC, gate de homologação | reescrita da composição; preservar `_necessidades` |
-| `tca/lifecycle.json` | 6 gates progressivos | inalterado — a ordem está certa |
-| `tca/capabilities.json` | obrigação por capacidade | acrescenta obrigações de jornada |
-| `tca/politicas.json` | 12 políticas transversais | acrescenta controle negativo de sonda |
-| `tca/severidades.json` | 37 severidades | acrescenta o terceiro estado e a regressão de jornada |
-| `tca/bin/tca` | CLI | **precisa expor o motor** — RC-0 |
-| `tca.project.json` (schema) | manifesto do derivado | **precisa aceitar UCs, capabilities e release target** — RC-0 |
-| `profiles/*.json` | rigor por perfil | declara se o perfil exige release humano |
-| `tca/METODOLOGIA.md`, `tca/ARQUITETURA.md` | prosa normativa | reflete o modelo novo |
+| `tca/nucleo.py` §Superfície | 14 dimensões, necessidade por ator+canal, gate de homologação | motor real, não assinado |
+| `tca/nucleo.py` §Identidade | assinatura de obrigações, efeito, bump | assina só `derivar_obrigacoes` |
+| `tca/lifecycle.json` | 6 gates progressivos | correto, inalterado pela PJI |
+| `tca/capabilities.json` | 63 obrigações por capacidade | universo a estender |
+| `tca/politicas.json` | 12 políticas transversais | recebe a política de jornada |
+| `tca/severidades.json` | 40 severidades | recebe as novas |
+| `tca/bin/tca` | CLI sem `superficies`/`homologacao` | RC-0 |
+| `tca/tests/arquiteturas/*.json` | 4 arquiteturas, **todas com `casos_de_uso: []`** | precisam de UC e jornada para assinar |
+| `tca.project.json` (schema) | sem `casos_de_uso`, sem `release_target` | RC-0 |
 
 ---
 
-## 4. Invariantes atuais que permitiram o defeito
+## 3. Delta
 
-1. `DELIVERED(uc) ≡ ∀ dimensão exigida: VERIFIED` — verdadeiro e suficiente por UC.
-2. `HOMOLOGATION_READY ≡ ∀ uc: ¬gap(uc)` — a identidade defeituosa.
-3. `UAT ∈ DIMENSOES(uc)` — aceitação como propriedade local.
-4. Universo do gate = todos os UCs da arquitetura — sem fronteira de release.
-5. Necessidade de dimensão derivada **do UC isolado** — `_necessidades(caso, capabilities)`
-   não recebe jornada, logo não pode exigir superfície por causa de uma transição.
-6. Ausência de qualquer invariante que relacione dois casos de uso.
+O que muda em relação ao canon `2.17.2`:
 
-O item 5 merece registro: `_necessidades` está **correta e é boa** — deriva `UI` de ator
-humano + canal interativo, exatamente como §7 pede, e recusa `NOT_REQUIRED` quando há gente
-operando. O problema não é a regra; é o argumento que ela não recebe.
+**Estende** — assinatura de identidade passa a cobrir requisitos de superfície; arquiteturas
+de referência ganham casos de uso e jornadas; catálogo ganha obrigações de jornada.
+
+**Acrescenta** — `ReleaseTarget`, `Journey`, estados de transição, avaliação de release em
+três camadas, `delta_de_jornadas`, detector de transição morta.
+
+**Preserva intacto** — `_necessidades` (a regra está certa; muda o argumento que recebe), os
+6 gates, o mecanismo de identidade, a política de teste longo, `validar_probe`.
+
+**Não renomeia nada.** Ver §8.
 
 ---
 
-## 5. Modelo Component × Journey × Release
+## 4. Modelo Component × Journey × Release
 
-Três níveis, com dependência estrita para cima e **nenhuma implicação para baixo**.
+Três níveis, dependência estrita para cima, **nenhuma implicação para baixo**.
 
 ```
-RELEASE TARGET        fronteira declarada: escopo, atores, entrada, estado terminal
-     ▲                 composto por
-PRODUCT JOURNEY       ENTRY → ACT → RESULT → NEXT → … → TERMINAL
-     ▲                 cada transição consome
-COMPONENT (UC)        14 dimensões, superfície derivada de ator + canal
+RELEASE TARGET     fronteira: atores, entry point, jornadas, fronteiras externas
+     ▲  composto por
+PRODUCT JOURNEY    ENTRY → ACT → RESULT → NEXT → … → TERMINAL
+     ▲  cada transição consome
+COMPONENT (UC)     14 dimensões; superfície derivada de ator + canal (+ jornada)
 ```
 
-**Component** permanece como está. É a parte da metodologia que funciona.
+Invariantes formais:
 
-**Journey** é o objeto novo, e é o mínimo necessário: uma sequência ordenada de transições.
-Cada transição carrega ator, estado de entrada, ato, canal, UC responsável, estado
-produzido e — quando houver — fronteira externa. O estado da transição é **derivado**, nunca
-declarado:
+```
+COMPONENT_READY ≠ RELEASE_READY
 
-| Estado | Derivação |
-|---|---|
-| `COMPLETE` | UC responsável entrega as dimensões que o ato exige, e o próximo passo é alcançável pelo mesmo canal |
-| `MISSING_SURFACE` | ato humano sem canal utilizável pelo ator |
-| `BROKEN_NAVIGATION` | transição existe, próximo passo não é alcançável a partir do resultado |
-| `MISSING_STATE_TRANSITION` | estado produzido não é o estado de entrada do próximo passo |
-| `MISSING_BACKEND` | canal existe, UC responsável não entrega a dimensão que o ato consome |
-| `REQUIRES_TECHNICAL_INTERVENTION` | avanço depende de shell, admin, fixture intermediária ou chamada manual |
-| `EXTERNAL_BOUNDARY` | transição cruza fronteira declarada; não é lacuna |
+(∀ c ∈ release : component_ready(c))  ⇏  release_ready(release)
+```
 
-`REQUIRES_TECHNICAL_INTERVENTION` é o estado que corresponde ao defeito relatado e não tem
-equivalente hoje.
+Hoje o motor implementa a implicação proibida e devolve o resultado com o nome do lado
+direito. É a única linha de decisão em `avaliar_homologacao`.
 
-**Release** é a fronteira. Mínimo viável — quatro campos, não nove:
+---
+
+## 5. Release Target mínimo
+
+Cinco campos. `scope`, `included_capabilities` e `excluded_capabilities` **não** entram:
+são o fecho transitivo das UCs referenciadas pelas jornadas, logo deriváveis. Declarar de
+novo seria a manutenção paralela que §10 proíbe.
 
 ```
 release_target:
   id
-  atores                 quem vai usar
-  entry_point            por onde entra
-  jornadas               lista de journey ids
-  fronteiras_externas    o que fica declaradamente fora
+  atores                 [ator]          quem usa — decide se o release é humano
+  entry_point            {canal, ref}    por onde se entra
+  jornadas               [journey_id]    o que precisa funcionar
+  fronteiras_externas    [{ref, terminal_honesto, fallback, source_ref}]
 ```
 
-`scope`/`included_capabilities`/`excluded_capabilities` são **deriváveis** das jornadas: o
-escopo é o fecho transitivo das UCs referenciadas. Declarar de novo seria duplicação — §13.
+Computável a partir disto, sem campo adicional: objetivo (do `source_ref`), capabilities
+participantes (fecho das UCs das jornadas), terminal state (última transição de cada
+jornada), o que está fora (complemento do fecho).
 
 ---
 
-## 6. Semântica revisada das ladders
+## 6. Product Journey mínima
 
-Duas escadas, vocabulário deliberadamente disjunto para que nenhum estado de componente
-possa ser lido como afirmação sobre produto.
+Uma jornada é uma sequência ordenada de transições. Cada transição declara o mínimo que não
+existe em nenhuma outra fonte canônica:
 
-**Componente** — sobre a UC:
-`SPECIFIED → IMPLEMENTED → VERIFIED → ACCEPTED`
+```
+transicao:
+  de                 estado de entrada
+  ator
+  ato
+  canal              web | api | fila | lote | interno
+  uc                 capability/UC responsável
+  para               estado produzido
+  fronteira_externa  opcional
+```
 
-Note a remoção: não há `READY_FOR_VALIDATION` no nível de componente. Prontidão para
-validação externa é propriedade de release. Um componente chega a `VERIFIED`; quem o aceita
-é o ato de aceitação do release ao qual ele pertence.
+`ator`, `canal` e `uc` já existem no caso de uso — aqui são **referência**, não cópia. O que
+é genuinamente novo: a **ordem** entre atos e o encadeamento `para → de`. Sem esses dois,
+navegação quebrada é indecidível.
 
-**Release** — sobre o produto:
-`NOT_INTEGRATED → INTEGRATED → DEPLOYABLE → HOMOLOGATION_READY → HOMOLOGATED`
+### Estados de transição — derivados, nunca declarados
 
-**Sobre `READY_FOR_UAT`:** não existe no template. É vocabulário do CareFlow. Portanto não
-há o que renomear na metodologia — há o que **proibir**. A correção deve tornar impossível
-que um projeto derivado invente estado de prontidão de produto em prosa, fora do motor. A
-medida é estrutural, não lexical: se o estado do release é calculado e o projeto não pode
-declará-lo, o nome deixa de importar.
+| Estado | Derivação |
+|---|---|
+| `COMPLETA` | UC entrega as dimensões que o ato consome, e o próximo `de` casa com este `para` |
+| `SUPERFICIE_AUSENTE` | ato de ator humano sem canal utilizável por ele |
+| `NAVEGACAO_QUEBRADA` | `para` desta não é `de` de nenhuma transição seguinte nem terminal declarado |
+| `ACAO_AUSENTE` | transição referencia ato que nenhuma UC realiza |
+| `BACKEND_NAO_CONECTADO` | canal existe, UC não entrega a dimensão que o ato consome |
+| `ESTADO_NAO_PRODUZIDO` | UC não produz o `para` declarado |
+| `FRONTEIRA_EXTERNA` | cruza fronteira declarada — não é lacuna |
+| `INTERVENCAO_TECNICA` | avanço depende de shell, admin, fixture intermediária ou chamada manual |
 
-**Sobre `UAT` como dimensão (RC-3):** a dimensão permanece útil — significa "este UC tem
-ator humano que precisará aceitá-lo". O que muda é o nome, para que não se confunda com o
-ato de aceitação: `UAT` → `ACCEPTANCE_SCOPE`. É a única renomeação proposta, e é barata: a
-dimensão é interna ao motor e não tem projeto derivado consumindo.
+`INTERVENCAO_TECNICA` corresponde ao defeito relatado e não tem equivalente hoje.
 
 ---
 
-## 7. Surface Completeness
+## 7. Invariantes
 
-**Já implementada e correta.** `_necessidades` deriva `UI` de `ator humano ∧ canal
-interativo`, e não do perfil nem da existência da UC. Um job de fila não ganha frontend por
-o projeto ser enterprise; uma UC operada por gente na web não escapa de `UI` por ter API.
+**`TCA_PRODUCT_INTEGRITY_INVARIANT`**
+> Evidência local, isolada ou agregada, não prova executabilidade do release.
 
-O que falta é o argumento: a regra decide sobre o UC isolado. A correção passa a jornada
-como entrada, e acrescenta uma cláusula:
+**`TCA_RELEASE_EXECUTABILITY_INVARIANT`**
+> Release destinado a humanos só pode ser considerado pronto para homologação quando a
+> jornada declarada dentro de sua fronteira puder ser executada pelas superfícies reais do
+> produto, no ambiente de homologação, sem intervenção técnica intermediária.
+
+**`TCA_EXTERNAL_BOUNDARY_INVARIANT`**
+> Dependência externa não pode ser simulada como concluída nem bloquear automaticamente
+> capacidades internas cuja fronteira de release seja independentemente executável.
+
+---
+
+## 8. Ladders — o que `READY_FOR_UAT` prova hoje
+
+**Prova hoje:** nada, na TCA. O estado não existe no canon — zero ocorrências. Nasceu em
+documento markdown do projeto, calculado por processo fora do motor.
+
+**O nome sugere:** o produto está pronto para o usuário validar.
+
+**A discrepância é semanticamente segura?** Não. Mas a insegurança **não é lexical**. Renomear
+um estado que a metodologia não define não corrige nada. O defeito é que um projeto derivado
+pode inventar prontidão de produto em prosa e nada o contradiz. A correção é estrutural:
+readiness de release passa a ser **calculada**, e o que não é calculado é `UNKNOWN`.
+
+Duas escadas, vocabulário disjunto:
+
+```
+COMPONENTE   SPECIFIED → IMPLEMENTED → VERIFIED → ACCEPTED
+RELEASE      NOT_INTEGRATED → INTEGRATED → DEPLOYABLE → HOMOLOGATION_READY → HOMOLOGATED
+```
+
+Não há `READY_FOR_VALIDATION` no nível de componente: prontidão para validação externa é
+propriedade de release.
+
+**Sobre a dimensão `UAT`:** modelá-la por UC é o que torna gramaticalmente possível a frase
+errada. `ACCEPTANCE_SCOPE` seria o nome correto. **Fica deferido** — e por razão derivada,
+não por cautela: renomear remove `UC:UAT` e acrescenta `UC:ACCEPTANCE_SCOPE` da assinatura,
+o que converte o efeito da PJI de `ADITIVA` para `QUEBRA`. Isolar a renomeação numa mudança
+própria mantém os dois efeitos legíveis.
+
+---
+
+## 9. Surface Completeness
+
+**A regra já existe e está correta.** `_necessidades` deriva `UI` de `ator humano ∧ canal
+interativo`, não do perfil nem da existência da UC. O que falta é o argumento.
+
+Invariante acrescentado:
 
 > Se uma transição de jornada dentro do Release Target exige ato de ator humano, a UC
 > responsável exige superfície utilizável por esse ator — **mesmo que a UC, isolada, não a
 > exigisse**.
 
-E a recíproca, que evita burocracia: **uma superfície satisfaz N transições**. A completude
-é verificada por transição, não por UC. Nenhuma UC ganha tela própria por decreto.
+E a recíproca, que é o que impede burocracia: **completude é verificada por transição, não
+por UC.** Uma superfície satisfaz N transições. Nenhuma UC ganha tela por decreto.
+
+**Prova de que não força UI onde não cabe** — a condição é conjunção sobre fatos do ato:
+
+| Caso | `ator` | `canal` | `UI` |
+|---|---|---|---|
+| Worker de fila | `processo_interno` | `fila` | `NOT_REQUIRED` — nenhum ator humano |
+| Job agendado | `agendador` | `lote` | `NOT_REQUIRED` |
+| Integração M2M | `sistema_externo` | `api` | `NOT_REQUIRED` |
+| Operador em tela | `humano_interno` | `web` | `REQUIRED` |
+| Ato humano só por API | `humano_interno` | `api` | `REQUIRED` — caso F |
+
+A jornada só pode **acrescentar** exigência quando há ator humano na transição. Nunca
+transforma processo automático em tela.
 
 ---
 
-## 8. External Boundary Isolation
+## 10. External Boundary Isolation
 
-Regra genérica, derivada do caso CareFlow → HIS/MV sem generalizar o caso.
+Transição `FRONTEIRA_EXTERNA` **não é lacuna de release** quando as quatro condições valem
+simultaneamente:
 
-Uma transição marcada `EXTERNAL_BOUNDARY` **não é lacuna de release** quando as quatro
-condições valem simultaneamente:
-
-1. a fronteira está declarada em `release_target.fronteiras_externas`, com proveniência;
-2. existe estado terminal honesto **antes** dela, ou tratamento operacional válido —
-   fallback manual, fila de pendência, exportação estruturada;
+1. a fronteira está declarada em `release_target.fronteiras_externas`, com `source_ref`;
+2. existe terminal state honesto antes dela, ou tratamento operacional declarado no escopo;
 3. nenhuma capacidade externa é simulada como evidência real;
-4. a limitação é visível no release, não apenas no repositório.
+4. a limitação é visível no release.
 
-Se as quatro valem, o release pode ser `HOMOLOGATION_READY` **e** a capacidade externa
-permanece `INCOMPLETE`. Os dois fatos coexistem sem se contaminar — que é precisamente o que
-hoje não é representável.
+Valendo as quatro, `release HOMOLOGATION_READY` coexiste com `external capability PARTIAL`.
+Os dois fatos convivem sem se contaminar — hoje isso não é representável.
 
-Simetria obrigatória: fronteira declarada não pode ser usada para **excluir** transição
-interna que o produto deveria executar. A declaração exige proveniência e é auditável.
+Simetria obrigatória: fronteira declarada não pode excluir transição **interna** que o
+produto deveria executar. A declaração exige proveniência e é auditável.
 
 ---
 
-## 9. Homologation Readiness
+## 11. Homologation Readiness
 
-`HOMOLOGATION_READY` passa a ser propriedade de `ReleaseTarget`, derivada, e exige as três
-camadas simultaneamente:
+Propriedade de `ReleaseTarget`, derivada, exigindo as três camadas **simultaneamente**.
+`HOMOLOGATION_READY` significa *o cliente pode começar a validar* — não que aceitou.
+Aceitação é `HOMOLOGATED`, e não entra aqui.
 
-**Alcance** — o produto é atingível pelo ator externo no ambiente de homologação:
-entry point responde, autenticação funciona, o ator alcança suas capacidades.
-*Deriva de evidência de ambiente já existente; é o que a SEV-034 mede.*
+**Alcance** — ambiente implantado; entry point acessível; autenticação funcional; cada ator
+alcança suas capacidades. *Deriva de evidência de ambiente já coletada.*
 
-**Jornada** — toda transição de toda jornada do release está `COMPLETE` ou
-`EXTERNAL_BOUNDARY` legítima; nenhuma está `REQUIRES_TECHNICAL_INTERVENTION`; o estado
-terminal declarado é alcançável; estados intermediários são retomáveis.
+**Jornada** — toda transição `COMPLETA` ou `FRONTEIRA_EXTERNA` legítima; nenhuma
+`INTERVENCAO_TECNICA`; terminal state alcançável; estados intermediários retomáveis.
 
-**Componente** — as UCs no fecho das jornadas estão `VERIFIED` nas dimensões cujo lifecycle
-é ≤ `HOMOLOGATION_READY`. *É o que `avaliar_homologacao` já faz — vira uma das três
-condições, e deixa de ser a definição.*
+**Componente** — UCs no fecho das jornadas `VERIFIED` nas dimensões com lifecycle ≤
+`HOMOLOGATION_READY`. *É o que `avaliar_homologacao` já faz; vira uma das três condições e
+deixa de ser a definição.*
 
 **Fixture.** Pode estabelecer apenas pré-condição institucional — o que existiria antes de
-qualquer jornada começar: unidade, papel, catálogo, usuário. Não pode fabricar resultado que
-a própria jornada deveria produzir. A distinção é derivável: se o estado que a fixture cria é
-o `estado_produzido` de alguma transição da jornada, é fabricação.
+qualquer jornada. A distinção é **derivável**: se o estado que a fixture cria é o `para` de
+alguma transição da jornada, é fabricação de resultado.
 
 ---
 
-## 10. Journey Regression
+## 12. Journey Regression
 
-Preserva o princípio existente — complexidade do gate proporcional ao delta. Já há
-`delta_de_superficies` fazendo isso por UC; o mecanismo se estende, não se substitui.
+Estende `delta_de_superficies`, não o substitui.
 
-Após MicroSpec pertencente a um Release Target:
-
-1. do delta de UCs, derivar as transições que as referenciam — `delta_de_jornadas`;
+1. do delta de UCs, derivar as transições que as referenciam;
 2. recalcular **apenas** essas transições;
-3. se nenhuma transição é tocada, a jornada não é reavaliada e nada roda;
-4. se alguma transição sai de `COMPLETE`, é regressão: severidade nova, bloqueante.
+3. nenhuma transição tocada → jornada não é reavaliada, nada roda;
+4. transição sai de `COMPLETA` → regressão, severidade bloqueante.
 
-Nenhuma MicroSpec vira E2E global. O slice é selecionado pela referência UC → transição, que
-é estrutural e barata — não exige execução.
+Seleção do slice é estrutural (referência UC → transição) e não exige execução. Nenhuma
+MicroSpec vira E2E global.
 
 ---
 
-## 11. Release checkpoints
-
-Prova global cara roda em quatro momentos, não a cada MicroSpec:
+## 13. Checkpoints
 
 | Checkpoint | Gatilho |
 |---|---|
-| Primeira conexão | uma transição sai de `MISSING_*` pela primeira vez |
-| Jornada teoricamente completa | todas as transições de uma jornada ficam `COMPLETE` |
+| Primeira conexão | transição sai de estado de lacuna pela primeira vez |
+| Jornada teoricamente completa | todas as transições de uma jornada ficam `COMPLETA` |
 | `DEPLOYABLE` | antes de declarar o release implantável |
 | `HOMOLOGATION_READY` | obrigatório, sem exceção |
-
-Mais o disparo por delta: alteração que toque caminho crítico já integrado.
-
----
-
-## 12. Impacto nos projetos existentes
-
-Um projeto derivado: CareFlow. Nenhum declara UCs ao motor, logo **nenhum estado calculado
-existe hoje para invalidar**. O impacto é de adoção, não de migração de dados.
+| Regressão | delta que toque caminho crítico já integrado |
 
 ---
 
-## 13. Estratégia de migração
+## 14. Migração
 
 | Situação | Tratamento |
 |---|---|
-| Evidência de componente existente | preservada e reaproveitada; alimenta a camada Componente |
-| Estado de release nunca provado | `UNKNOWN`, nunca `NOT_READY` |
-| Release declarado em prosa | não promovido; fica `UNKNOWN` até o motor rodar |
+| Evidência local válida | preservada; alimenta a camada Componente |
+| Release nunca provado | `UNKNOWN` — nunca `NOT_READY`, nunca `READY` |
+| Readiness declarada em prosa | não promovida |
 | Histórico de MicroSpec | intocado |
+| Lock legado sem assinatura | segue `INDETERMINADO`, comportamento já correto em `2.17.2` |
 
-`UNKNOWN` é o estado que separa as duas leituras que o §15 exige não confundir: ausência de
-evidência global **não é** falha do produto, e **não é** prontidão. É ausência.
+Ausência de evidência global não é falha do produto **e** não é prontidão. É ausência.
 
 ---
 
-## 14. MicroSpec mínimo da correção
+## 15. MicroSpec mínimo
 
-Cinco, na ordem de dependência. A primeira tem valor isolado e corrige o defeito ativo.
+Seis, na ordem de dependência. A primeira é consequência direta de RC-8.
 
 | MS | Escopo | Fecha |
 |---|---|---|
-| **MS-PJI-1** | expor `superficies`, `coberturas` e `homologacao` na CLI; aceitar `casos_de_uso` e `capabilities` no manifesto do derivado | RC-0 |
-| **MS-PJI-2** | `ReleaseTarget` mínimo; universo do gate passa a ser o fecho das jornadas | RC-2 |
-| **MS-PJI-3** | `Journey` e estados de transição derivados; `_necessidades` recebe jornada | RC-1, RC-5 |
-| **MS-PJI-4** | `HOMOLOGATION_READY` de release nas três camadas; fronteira externa; fixture | RC-3, RC-6 |
-| **MS-PJI-5** | controle negativo obrigatório por sonda; `delta_de_jornadas`; regressão | RC-7, RC-4 |
+| **MS-PJI-0** | assinatura de identidade passa a cobrir requisitos de superfície; arquiteturas de referência ganham casos de uso | **RC-8** |
+| **MS-PJI-1** | expor `superficies`/`coberturas`/`homologacao` na CLI; manifesto aceita `casos_de_uso` e `capabilities` | RC-0 |
+| **MS-PJI-2** | `ReleaseTarget`; universo do gate vira o fecho das jornadas | RC-5 |
+| **MS-PJI-3** | `Journey`, estados de transição derivados; `_necessidades` recebe jornada | RC-1, RC-4, RC-6 |
+| **MS-PJI-4** | `HOMOLOGATION_READY` de release nas três camadas; fronteira externa; fixture | RC-2, RC-3, RC-7 |
+| **MS-PJI-5** | `delta_de_jornadas`; transição morta; regressão | RC-2 |
 
 ---
 
-## 15. Gates positivos
+## 16. Obrigações canônicas novas/alteradas
 
-- **G1** — release com jornada completa e ambiente alcançável atinge `HOMOLOGATION_READY`.
-- **G2** — release com fronteira externa declarada e terminal honesto atinge
-  `HOMOLOGATION_READY` com capacidade externa `INCOMPLETE`.
-- **G3** — MicroSpec que não toca transição não dispara reavaliação de jornada.
-- **G4** — uma superfície satisfaz múltiplas transições sem exigir tela por UC.
-- **G5** — projeto sem `ReleaseTarget` humano (lote, API) não é cobrado por `UI` nem jornada.
+**Nova política transversal** `journey_integrity_if_human_release`, aplicável quando o
+Release Target declara ator humano:
+
+| Obrigação | Gate |
+|---|---|
+| `jornada.declarada` | `DEVELOPMENT_READY` |
+| `jornada.transicoes_completas` | `HOMOLOGATION_READY` |
+| `jornada.sem_intervencao_tecnica` | `HOMOLOGATION_READY` |
+| `jornada.terminal_alcancavel` | `HOMOLOGATION_READY` |
+| `release.entry_point_acessivel` | `HOMOLOGATION_READY` |
+| `release.fronteira_externa_declarada` | `HOMOLOGATION_READY` |
+
+**Alteradas:** nenhuma. Nenhuma obrigação existente muda de gate nem desaparece.
+
+**Severidades novas:** transição de jornada em estado de lacuna no gate de homologação;
+regressão de jornada em caminho integrado; transição declarada e nunca alcançada.
 
 ---
 
-## 16. Negativos sintéticos / anti-gaming
+## 17. Gates positivos
 
-Provam lógica sobre estruturas, não strings nem documentação.
+- **G1** jornada completa + ambiente alcançável → `HOMOLOGATION_READY`
+- **G2** fronteira externa declarada com terminal honesto → `HOMOLOGATION_READY` com capacidade externa `PARTIAL`
+- **G3** MicroSpec que não toca transição → jornada não reavaliada
+- **G4** uma superfície satisfaz várias transições, sem tela por UC
+- **G5** release sem ator humano (lote, API) → nem `UI` nem jornada são cobradas
+
+---
+
+## 18. Negativos / anti-gaming
 
 | Caso | Montagem | Esperado |
 |---|---|---|
-| **A** | todas as UCs `VERIFIED`; ato humano sem canal utilizável | `≠ HOMOLOGATION_READY`, transição `MISSING_SURFACE` |
-| **B** | todas as APIs presentes; navegação entre duas etapas quebrada | `≠ HOMOLOGATION_READY`, `BROKEN_NAVIGATION` |
-| **C** | jornada depende de fixture que produz `estado_produzido` de transição | `≠ HOMOLOGATION_READY`, `REQUIRES_TECHNICAL_INTERVENTION` |
-| **D** | integração externa sem ACK, terminal honesto anterior, fallback declarado | **pode** ser `HOMOLOGATION_READY`; capacidade externa `INCOMPLETE` |
-| **E** | UC local falhando, fora do fecho do Release Target | não bloqueia aquele release |
-| **F** | backend completo; ato humano obrigatório só por API | capacidade `IMPLEMENTED`; jornada `MISSING_SURFACE` |
-| **G** | 100% das UCs localmente prontas, nenhuma jornada declarada | `UNKNOWN`, nunca `HOMOLOGATION_READY` |
+| **A** | componentes `VERIFIED`, ato humano sem canal | `≠ HOMOLOGATION_READY` · `SUPERFICIE_AUSENTE` |
+| **B** | APIs presentes, navegação quebrada | `≠ HOMOLOGATION_READY` · `NAVEGACAO_QUEBRADA` |
+| **C** | jornada depende de fixture que produz o `para` de uma transição | `≠ HOMOLOGATION_READY` · `INTERVENCAO_TECNICA` |
+| **D** | externa incompleta, fronteira + fallback declarados | **pode** ser `HOMOLOGATION_READY`; externa `PARTIAL` |
+| **E** | capability quebrada fora do fecho do Release Target | não bloqueia aquele release |
+| **F** | backend pronto, ato humano só por API | componente `IMPLEMENTED`; jornada `SUPERFICIE_AUSENTE` |
+| **G** | 100% dos componentes prontos, nenhuma jornada declarada | `UNKNOWN`, nunca `HOMOLOGATION_READY` |
+| **H** | transição declarada que o motor nunca alcança | detector acusa transição morta |
+| **I** | gate que sempre devolve `COMPLETA` | **controle positivo tem de matá-lo** |
 
-**H — controle negativo da própria sonda** *(frente incorporada)*: cada gate acima roda
-também sobre entrada que **deveria** passar. Um gate que reprova tudo passa nos casos A–C e
-é inútil. É a generalização de RC-7 aplicada ao próprio mecanismo da correção.
+O caso I é `SEV-040` aplicado aos detectores da própria PJI. Não é opcional: na correção de
+identidade, dois detectores meus sobreviveram à mutação porque afirmavam lista vazia e a
+mutação zerava a lista.
 
 ---
 
-## 17. Evidence Plan
+## 19. Mutation plan dirigido
 
-| Propriedade | Como se prova | Custo |
+Uma mutação por decisão, cada uma com controle positivo:
+
+| # | Mutação | Deve matar |
 |---|---|---|
-| Superfície derivada por transição | teste unitário sobre arquitetura sintética | segundos |
-| Estados de transição | tabela de casos A–G, sem I/O | segundos |
-| Fronteira externa | caso D com fronteira declarada | segundos |
-| Fixture ilegítima | caso C, comparação estrutural | segundos |
-| Alcance do produto | evidência de ambiente **já coletada** pela SEV-034 | reaproveitada |
-| Não-regressão de jornada | delta estrutural, sem execução | segundos |
-| Discriminação das sondas | mutação: 1 por estado de transição | segundos |
-
-Nenhuma prova nova exige ambiente longo. A única camada cara — alcance — reaproveita
-evidência que já existe. Cabe integralmente no limite de 5 minutos da política de testes
-longos.
+| J01 | transição sem superfície humana vira `COMPLETA` | caso A |
+| J02 | encadeamento `para → de` deixa de ser conferido | caso B |
+| J03 | fixture que produz `para` de transição deixa de ser fabricação | caso C |
+| J04 | fronteira externa passa a bloquear o release | caso D |
+| J05 | universo do gate volta a ser todos os UCs da arquitetura | caso E |
+| J06 | `HOMOLOGATION_READY` volta a ser conjunção de componentes | caso G |
+| J07 | jornada ausente passa a valer como jornada completa | caso G |
+| J08 | transição morta deixa de ser detectada | caso H — exige controle positivo |
+| J09 | `delta_de_jornadas` passa a recalcular tudo | G3 |
+| J10 | ato de `agendador` passa a exigir `UI` | G5 |
 
 ---
 
-## 18. Impacto esperado no CareFlow
+## 20. Evidence Plan
 
-Aplicando o modelo ao estado atual, **sem alterar o produto**:
+| Propriedade | Prova | Custo |
+|---|---|---|
+| Estados de transição | tabela A–I sobre arquitetura sintética, sem I/O | segundos |
+| Fronteira externa | caso D | segundos |
+| Fixture ilegítima | comparação estrutural `para` × estado da fixture | segundos |
+| Alcance do produto | evidência de ambiente já coletada, reaproveitada | zero |
+| Não-regressão | delta estrutural, sem execução | segundos |
+| Discriminação dos detectores | 10 mutações dirigidas | segundos |
 
-| Propriedade | Classificação |
+Nenhuma prova nova exige ambiente longo. Cabe no limite de 5 minutos da política de testes
+longos — `decidir_execucao` não é acionada.
+
+---
+
+## 21. Efeito esperado pelo mecanismo de identidade
+
+Classificação derivada, não escolhida:
+
+| Item | Efeito |
 |---|---|
-| 18 UCs com alto readiness local | preservado — vira camada Componente |
-| UC-019 parcial por dependência externa | `EXTERNAL_BOUNDARY`, candidata legítima ao caso D |
-| Release readiness | **`UNKNOWN`** — nunca provado, e nenhuma jornada declarada |
-| `READY_FOR_UAT` (18/19) | não reconhecido pela metodologia; não promove nada |
-| Início de UAT | não autorizado antes do checkpoint de jornada |
-| Dependência HIS | isolável sem bloquear a homologação do restante |
+| Estender a assinatura para cobrir superfície (MS-PJI-0) | requisitos `UC:DIM@gate` passam a aparecer → **ADITIVA** |
+| Obrigações de `journey_integrity_if_human_release` | obrigações novas → **ADITIVA** |
+| `avaliar_homologacao` em três camadas | nenhuma obrigação sai nem muda de gate → **NEUTRA** |
+| Renomear `UAT` → `ACCEPTANCE_SCOPE` | removeria `UC:UAT` → seria **QUEBRA** — **deferido** |
 
-Duas divergências em relação à expectativa do enunciado, e as duas importam:
+**`EXPECTED_CANON_EFFECT = ADITIVA` · bump mínimo `minor`.**
 
-**Primeira:** o esperado dizia "HOMOLOGATION_READY permanece não provado". A leitura correta
-é mais forte — é **incalculável**, porque o CareFlow não declara UC alguma ao motor. Não é
-que a prova falhou; é que não há entrada.
+A versão não é escolhida aqui. O gate de identidade mede o efeito real no momento do
+atestado e recusa se o declarado divergir do medido.
 
-**Segunda, mais séria:** a SEV-034 mediu, contra infraestrutura real, que o CareFlow **não
-tem artefato implantável** — `settings.py` declara `config.wsgi.application` e o módulo não
-existe; não há Dockerfile, IaC nem Procfile. A verificação precisou de um shim para servir a
-aplicação. Isso reprova a camada **Alcance** antes de qualquer discussão sobre jornada: o
-release não é `DEPLOYABLE`, logo não pode ser `HOMOLOGATION_READY` por nenhum caminho.
+Arquivos canônicos afetados: `tca/nucleo.py`, `tca/capabilities.json` ou `tca/politicas.json`,
+`tca/severidades.json`, `tca/tests/arquiteturas/*.json`.
 
 ---
 
-## 19. Custo metodológico adicional
+## 22. Impacto no CareFlow — regression case
 
-**Artefato manual novo por projeto:** um. A declaração de jornada — sequência de transições
-com ator, ato, canal e UC responsável.
+Estado verificado, produto não alterado: `casos_de_uso: 0`, `capabilities: 0`, sem
+`tca.arquitetura.json`, 7 verificações declaradas.
 
-**Artefato manual novo por MicroSpec:** zero.
+| Propriedade | Sob a PJI |
+|---|---|
+| Readiness local das 18 UCs | preservada — vira camada Componente |
+| UC-019 parcial por dependência externa | preservada; candidata legítima ao caso D |
+| Release readiness | **`UNKNOWN`** |
+| Ausência de prova E2E global | **não vira `FAIL`** |
+| Ausência de prova E2E global | **não vira `HOMOLOGATION_READY`** |
+| Início de UAT | não autorizado antes do checkpoint |
+| Dependência HIS | isolável sem impedir homologação do escopo delimitado |
 
-Justificativa de que é irredutível: a jornada é a única informação do modelo que não existe
-em nenhuma fonte canônica atual. Ator, canal, UC e dimensão já estão declarados; a **ordem
-entre atos** e a **relação estado-produzido → estado-de-entrada** não estão em lugar nenhum.
-Sem elas, `BROKEN_NAVIGATION` é indecidível. Tudo o mais no modelo é derivado.
-
-Mitigação: a jornada é declarada **uma vez por Release Target**, não por UC nem por
-MicroSpec, e substitui a checagem manual de prontidão que hoje é feita em prosa.
+**Divergência em relação ao esperado, e é para pior:** `HOMOLOGATION_READY` não é apenas
+*não provado* — é **incalculável**, porque o projeto não declara UC nem Release Target ao
+motor. Não há entrada. A prova não falhou; ela não existe.
 
 ---
 
-## 20. Riscos de criar burocracia nova
+## 23. Custo operacional adicional
+
+**Artefato manual novo por Release Target:** um — a declaração de jornada.
+**Por MicroSpec:** zero. **Aprovações humanas novas:** zero. **Checklists:** zero.
+
+Irredutibilidade: a ordem entre atos e o encadeamento `para → de` não existem em nenhuma
+fonte canônica. `ator`, `canal` e `uc` são referenciados, não copiados. Todo o resto é
+derivado — inclusive o escopo do release.
+
+A correção **remove** trabalho: a declaração de prontidão em prosa deixa de existir.
+
+---
+
+## 24. Riscos de burocratização
 
 | Risco | Mitigação |
 |---|---|
+| Manter `UC map` + `journey map` + `release map` em paralelo | jornada **referencia** UC; release **deriva** escopo do fecho — defeito de desenho se duplicar |
 | Jornada vira documento cerimonial | é entrada do motor; se não alimenta cálculo, não existe |
-| Tela por UC | completude é por transição; uma superfície serve N |
-| E2E global a cada MicroSpec | slice por delta estrutural; 4 checkpoints |
-| Duplicar escopo no Release Target | escopo é derivado do fecho das jornadas |
-| Gate que reprova tudo | caso H — controle negativo sobre os próprios gates |
-| Nova aprovação humana | nenhuma: os estados são calculados, não assinados |
-
-**Gate anti-burocracia:** +1 artefato por release, 0 por MicroSpec, 0 aprovações humanas
-novas, 0 checklists. A correção remove trabalho manual — a declaração de prontidão em prosa
-deixa de existir.
-
----
-
-## Invariantes canônicos propostos
-
-**`TCA_PRODUCT_INTEGRITY_INVARIANT`**
-> Nenhuma composição de evidências locais pode, sozinha, provar que um produto está pronto
-> para uso externo.
-
-**`TCA_RELEASE_EXECUTABILITY_INVARIANT`**
-> Um Release Target destinado a humanos só pode ser declarado pronto para homologação quando
-> sua jornada dentro da fronteira declarada for executável pelas superfícies reais do
-> produto, no ambiente destinado à homologação, sem intervenção técnica intermediária.
-
-**`TCA_PROBE_DISCRIMINATION_INVARIANT`** *(frente incorporada)*
-> Verificação que fecha obrigação precisa de controle negativo registrado: entrada
-> sabidamente ruim sobre a qual a sonda reprova. Sonda que nunca foi vista reprovando não é
-> evidência.
+| Tela por UC | completude por transição; uma superfície serve N |
+| E2E a cada MicroSpec | slice por delta estrutural; 5 checkpoints |
+| Gate que reprova tudo | caso I + controle positivo obrigatório |

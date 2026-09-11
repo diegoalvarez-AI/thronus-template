@@ -166,6 +166,10 @@ CANON_GLOBS = (
     "tca/lifecycle.json",
     "tca/nucleo.py",
     "tca/executores.py",
+    # As arquiteturas de referência são entrada da identidade semântica: mudar
+    # um cenário muda a assinatura, logo elas precisam da mesma integridade que
+    # o motor que as consome.
+    "tca/tests/arquiteturas/*.json",
 )
 
 # Registro canônico de severidade. A severidade de uma violação é consulta, não
@@ -831,6 +835,23 @@ def _agents_esperado(raiz: Path) -> str:
             + prj.read_text(encoding="utf-8").lstrip())
 
 
+ROTULO_DO_EIXO = {"obrigacoes": "obrigação", "superficies": "superfície"}
+
+
+def _imprimir_mudanca(mudanca: dict, limite: int = 12) -> None:
+    """Diferença por eixo semântico — não diff de código."""
+    for nome, d in sorted(mudanca["detalhe"].items()):
+        for eixo, e in sorted(d.get("por_eixo", {}).items()):
+            rotulo = ROTULO_DO_EIXO.get(eixo, eixo)
+            for sinal, chave in (("−", "removidas"), ("+", "adicionadas")):
+                itens = e[chave]
+                for x in itens[:limite]:
+                    print(f"       {nome} · {rotulo} {sinal} {x}")
+                if len(itens) > limite:
+                    print(f"       {nome} · {rotulo} {sinal} "
+                          f"… e mais {len(itens) - limite}")
+
+
 def cmd_identidade(args) -> int:
     """Atestado de identidade do canon.
 
@@ -895,11 +916,14 @@ def cmd_identidade(args) -> int:
     for falha in resultado["falhas"]:
         print(f"FALHA  {falha}", file=sys.stderr)
     mudanca = resultado["mudanca"]
-    for nome, d in sorted(mudanca["detalhe"].items()):
-        for o in d["removidas"]:
-            print(f"       {nome}: − {o}")
-        for o in d["adicionadas"]:
-            print(f"       {nome}: + {o}")
+    _imprimir_mudanca(mudanca)
+    superficie = nucleo.cobertura_de_superficie()
+    for chave, rotulo in (("dimensoes_sem_cenario", "dimensão"),
+                          ("atores_sem_cenario", "ator"),
+                          ("canais_sem_cenario", "canal")):
+        if superficie[chave]:
+            print(f"AVISO  {rotulo} sem cenário de referência: "
+                  f"{', '.join(superficie[chave])}")
     if cobertura["inalcancaveis"]:
         print(f"AVISO  obrigação declarada e inalcançável: "
               f"{', '.join(cobertura['inalcancaveis'])}")
@@ -931,11 +955,7 @@ def cmd_deriva(args) -> int:
     if r["estado"] == "INDETERMINADO":
         print(f"AVISO  deriva indeterminada — {r['porque']}")
         return 0
-    for nome, d in sorted(r["mudanca"]["detalhe"].items()):
-        for o in d["removidas"]:
-            print(f"       {nome}: − {o}")
-        for o in d["adicionadas"]:
-            print(f"       {nome}: + {o}")
+    _imprimir_mudanca(r["mudanca"])
     print(f"{'OK' if r['estado'] == 'OK' else 'AVISO':<6} deriva de canon — "
           f"{r['estado']}")
     return 0
