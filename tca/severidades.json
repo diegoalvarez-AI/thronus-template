@@ -326,6 +326,30 @@
       "severidade": "bloqueante",
       "origem": "SEV-034 cobre ausência de verificação e SEV-035 cobre verificação reprovando; falta o terceiro estado — verificação aprovando sem significado",
       "detectado_por": "verificação de mutação da suíte"
+    },
+    {
+      "id": "SEV-041",
+      "violacao": "Prontidão de release afirmada sem jornada declarada",
+      "criterio": "produto",
+      "severidade": "bloqueante",
+      "origem": "TCA_PRODUCT_INTEGRITY_INVARIANT — conjunção sobre conjunto vazio aprovava por vacuidade",
+      "detectado_por": "tca release"
+    },
+    {
+      "id": "SEV-042",
+      "violacao": "Transição de jornada em estado de lacuna no portão de homologação",
+      "criterio": "produto",
+      "severidade": "bloqueante",
+      "origem": "TCA_RELEASE_EXECUTABILITY_INVARIANT",
+      "detectado_por": "tca release"
+    },
+    {
+      "id": "SEV-043",
+      "violacao": "Capacidade externa promovida junto com o release ou fronteira não declarada",
+      "criterio": "produto",
+      "severidade": "bloqueante",
+      "origem": "TCA_EXTERNAL_BOUNDARY_INVARIANT",
+      "detectado_por": "tca release"
     }
   ],
   "_classes": {

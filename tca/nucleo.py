@@ -141,8 +141,8 @@ def _capabilities_declaradas(entrada: dict, proibidas: set[str]) -> dict[str, st
     return declaradas
 
 
-def _politicas_aplicaveis(perfil_cfg: dict, todas: dict,
-                          declaradas: dict) -> list[str]:
+def _politicas_aplicaveis(perfil_cfg: dict, todas: dict, declaradas: dict,
+                          release_humano: bool = False) -> list[str]:
     escolhidas = perfil_cfg.get("politicas", list(todas))
     aplicaveis = []
     for nome in escolhidas:
@@ -150,7 +150,8 @@ def _politicas_aplicaveis(perfil_cfg: dict, todas: dict,
         if not p:
             raise ArquiteturaInconsistente(f"política desconhecida: {nome}")
         cond = p.get("aplica_se", {})
-        if cond.get("sempre") or cond.get("capability") in declaradas:
+        if (cond.get("sempre") or cond.get("capability") in declaradas
+                or (cond.get("release_humano") and release_humano)):
             aplicaveis.append(nome)
     return aplicaveis
 
@@ -197,7 +198,8 @@ def derivar_obrigacoes(entrada: dict, *, catalogo: dict, politicas: dict,
                   requisito.get("lifecycle", "DEVELOPMENT_READY"))
 
     # 3. políticas
-    for nome in _politicas_aplicaveis(perfil_cfg, politicas, declaradas):
+    for nome in _politicas_aplicaveis(perfil_cfg, politicas, declaradas,
+                                      _release_humano(entrada)):
         p = politicas[nome]
         for obrigacao, lifecycle in p["obrigacoes"].items():
             somar(obrigacao, "POLICY", nome, f"tca/politicas.json#{nome}",
@@ -1150,7 +1152,14 @@ def cobertura_do_catalogo(*, catalogo_=None, politicas_=None) -> dict:
                                "source_ref": "tca/capabilities.json#" + c}
                               for c in sorted(todas)],
              "constraints": [], "bindings": [],
-             "requisitos": [], "casos_de_uso": []}
+             "requisitos": [], "casos_de_uso": [],
+             # Declara release humano para que política condicionada a ele seja
+             # alcançável: entrada sintética que não atinge uma condição de
+             # aplicabilidade transforma regra viva em falso positivo de regra morta.
+             "release_target": {"id": "COBERTURA", "atores": ["humano_interno"],
+                                "entry_point": {"canal": "web", "ref": "COBERTURA"},
+                                "jornadas": [], "fronteiras_externas": []},
+             "jornadas": []}
     derivadas = {o["id"] for o in derivar_obrigacoes(
         total, catalogo=cat, politicas=pol, perfil_cfg=perfil("enterprise"))}
 
@@ -1227,3 +1236,307 @@ def deriva_de_canon(lock: dict, *, canon_digest: str, versao: str,
             "canon_mudou": fixado.get("canon_sha256") != canon_digest,
             "versao_fixada": fixado.get("versao"), "versao_instalada": versao,
             "mudanca": mudanca}
+
+
+# ── Jornada e release ────────────────────────────────────────────────────────
+#: Estado de uma transição. Derivado dos fatos, nunca declarado pelo projeto.
+ESTADOS_DE_TRANSICAO = (
+    "COMPLETE", "MISSING_ACTION", "MISSING_SURFACE",
+    "MISSING_BACKEND_CONNECTION", "MISSING_STATE_TRANSITION",
+    "BROKEN_NAVIGATION", "REQUIRES_TECHNICAL_INTERVENTION",
+    "EXTERNAL_DEPENDENCY",
+)
+
+#: Escada do release. Vocabulário deliberadamente disjunto do de componente:
+#: nenhum estado local pode ser lido como afirmação sobre o produto.
+ESTADOS_DE_RELEASE = (
+    "NOT_DECLARED", "UNPROVEN", "NOT_INTEGRATED", "INTEGRATED",
+    "DEPLOYABLE", "HOMOLOGATION_READY", "HOMOLOGATED",
+)
+
+#: Provas de alcance, lidas de `estado` como `"<release>:<prova>"`.
+PROVAS_DE_ALCANCE = ("ambiente", "entry_point", "autenticacao", "autorizacao",
+                     "persistencia_retomada")
+
+#: Dimensão que cada canal consome do caso de uso responsável.
+_DIMENSAO_DO_CANAL = {"web": "UI", "api": "API"}
+
+
+class JornadaInconsistente(Exception):
+    """Jornada ou release target sem o irredutível para serem computáveis."""
+
+
+def _release_humano(entrada: dict) -> bool:
+    alvo = entrada.get("release_target") or {}
+    return bool(set(alvo.get("atores", [])) & set(_ATORES_HUMANOS))
+
+
+def _validar_release_target(alvo: dict, jornadas: dict) -> None:
+    if not alvo.get("id"):
+        raise JornadaInconsistente("release target sem id")
+    for ator in alvo.get("atores", []):
+        if ator not in ATORES:
+            raise JornadaInconsistente(f"{alvo['id']}: ator desconhecido {ator}")
+    entrada_ = alvo.get("entry_point") or {}
+    if entrada_.get("canal") and entrada_["canal"] not in CANAIS:
+        raise JornadaInconsistente(
+            f"{alvo['id']}: canal de entrada desconhecido {entrada_['canal']}")
+    for jid in alvo.get("jornadas", []):
+        if jid not in jornadas:
+            raise JornadaInconsistente(
+                f"{alvo['id']}: jornada {jid} não declarada")
+
+
+def _validar_jornada(jornada: dict) -> None:
+    for campo in ("id", "entrada", "terminal"):
+        if not jornada.get(campo):
+            raise JornadaInconsistente(
+                f"jornada sem {campo}: sem ele não há alcançabilidade a calcular")
+    for t in jornada.get("transicoes", []):
+        for campo in ("de", "ator", "ato", "canal", "uc", "para"):
+            if not t.get(campo):
+                raise JornadaInconsistente(
+                    f"{jornada['id']}: transição sem {campo}")
+        if t["ator"] not in ATORES:
+            raise JornadaInconsistente(f"{jornada['id']}: ator {t['ator']}")
+        if t["canal"] not in CANAIS:
+            raise JornadaInconsistente(f"{jornada['id']}: canal {t['canal']}")
+
+
+def _jornadas_declaradas(entrada: dict) -> dict:
+    return {j["id"]: j for j in entrada.get("jornadas", []) if j.get("id")}
+
+
+def _alcancaveis(jornada: dict) -> set:
+    """Estados atingíveis a partir da entrada, seguindo as transições."""
+    saindo: dict[str, list] = {}
+    for t in jornada.get("transicoes", []):
+        saindo.setdefault(t["de"], []).append(t["para"])
+    vistos, fila = {jornada["entrada"]}, [jornada["entrada"]]
+    while fila:
+        atual = fila.pop()
+        for destino in saindo.get(atual, []):
+            if destino not in vistos:
+                vistos.add(destino)
+                fila.append(destino)
+    return vistos
+
+
+def _estado_de_transicao(t: dict, *, superficies: dict, jornada: dict,
+                         fronteiras: set, fabricados: set) -> dict:
+    """Classificação de uma transição. A ordem das checagens é a precedência.
+
+    A jornada **consome** a superfície derivada: nada aqui altera necessidade de
+    dimensão. Ato humano em canal não interativo continua sem tela, como a regra
+    de superfície já decide.
+    """
+    origem = superficies.get(t["uc"])
+    if origem is None:
+        return {"estado": "MISSING_ACTION",
+                "porque": f"nenhum caso de uso responde por {t['uc']}"}
+
+    if t.get("fronteira_externa"):
+        legitima = t["fronteira_externa"] in fronteiras
+        return {"estado": "EXTERNAL_DEPENDENCY", "legitima": legitima,
+                "porque": ("fronteira declarada no release target" if legitima
+                           else "fronteira externa não declarada no release target")}
+
+    if t.get("intervencao") or t["para"] in fabricados:
+        return {"estado": "REQUIRES_TECHNICAL_INTERVENTION",
+                "porque": (t.get("intervencao")
+                           or f"fixture fabrica o estado {t['para']}")}
+
+    if t["canal"] not in origem["canais"]:
+        return {"estado": "MISSING_SURFACE",
+                "porque": f"{t['uc']} não é alcançado por canal {t['canal']}"}
+
+    dimensao = _DIMENSAO_DO_CANAL.get(t["canal"])
+    if dimensao:
+        d = origem["dimensoes"][dimensao]
+        if d["necessidade"] == "REQUIRED" and d["estado"] != "VERIFIED":
+            humano = t["ator"] in _ATORES_HUMANOS
+            return {"estado": "MISSING_SURFACE" if humano
+                    else "MISSING_BACKEND_CONNECTION",
+                    "porque": f"{t['uc']}:{dimensao} está {d['estado']}"}
+
+    for nome in ("DOMAIN", "APPLICATION", "PERSISTENCE"):
+        d = origem["dimensoes"][nome]
+        if d["necessidade"] == "REQUIRED" and d["estado"] != "VERIFIED":
+            return {"estado": "MISSING_BACKEND_CONNECTION",
+                    "porque": f"{t['uc']}:{nome} está {d['estado']}"}
+
+    seguintes = {x["de"] for x in jornada["transicoes"] if x is not t}
+    if t["para"] != jornada["terminal"] and t["para"] not in seguintes:
+        return {"estado": "BROKEN_NAVIGATION",
+                "porque": f"{t['para']} não é entrada de nenhuma transição "
+                          "seguinte nem o estado terminal"}
+    if t["de"] not in _alcancaveis(jornada):
+        return {"estado": "MISSING_STATE_TRANSITION",
+                "porque": f"{t['de']} não é alcançável desde a entrada"}
+
+    return {"estado": "COMPLETE", "porque": "ato conectado e superfície satisfeita"}
+
+
+def derivar_jornadas(entrada: dict, *, estado: dict | None = None) -> list[dict]:
+    """Estado de cada transição de cada jornada declarada."""
+    jornadas = _jornadas_declaradas(entrada)
+    alvo = entrada.get("release_target") or {}
+    fronteiras = {f.get("ref") for f in alvo.get("fronteiras_externas", [])}
+    fabricados = {f.get("estabelece") for f in entrada.get("fixtures", [])}
+    superficies = {s["uc"]: s for s in derivar_superficies(entrada, estado=estado)}
+
+    saida = []
+    for jid in alvo.get("jornadas", sorted(jornadas)):
+        jornada = jornadas[jid]
+        _validar_jornada(jornada)
+        alcancaveis = _alcancaveis(jornada)
+        transicoes = []
+        for t in jornada["transicoes"]:
+            classificacao = _estado_de_transicao(
+                t, superficies=superficies, jornada=jornada,
+                fronteiras=fronteiras, fabricados=fabricados)
+            transicoes.append({
+                "de": t["de"], "ator": t["ator"], "ato": t["ato"],
+                "canal": t["canal"], "uc": t["uc"], "para": t["para"],
+                **classificacao})
+        orfas = sorted({t["de"] for t in jornada["transicoes"]} - alcancaveis)
+        saida.append({
+            "jornada": jid,
+            "entrada": jornada["entrada"], "terminal": jornada["terminal"],
+            "transicoes": transicoes,
+            "orfas": orfas,
+            "terminal_alcancavel": jornada["terminal"] in alcancaveis,
+            "ucs": sorted({t["uc"] for t in jornada["transicoes"]}),
+        })
+    return saida
+
+
+def fecho_do_release(entrada: dict) -> list[str]:
+    """Escopo do release: os casos de uso que as jornadas alcançam.
+
+    Derivado, nunca declarado — escopo escrito à mão seria mapa paralelo.
+    """
+    ucs = set()
+    for j in derivar_jornadas(entrada):
+        ucs |= set(j["ucs"])
+    return sorted(ucs)
+
+
+def avaliar_release(entrada: dict, *, estado: dict | None = None) -> dict:
+    """Prontidão do release — propriedade do produto, não soma de componentes.
+
+    Três camadas simultâneas. Nenhuma delas é inferível pela contagem de casos
+    de uso, e **ausência de declaração não é prova**: sem release target não há
+    o que aprovar, e o motor diz `NOT_DECLARED` em vez de aprovar por vacuidade
+    sobre conjunto vazio, que era o defeito que esta função corrige.
+    """
+    estado = estado or {}
+    alvo = entrada.get("release_target") or {}
+    jornadas_declaradas = _jornadas_declaradas(entrada)
+
+    if not alvo:
+        return {"estado": "NOT_DECLARED", "release": None,
+                "porque": "nenhum release target declarado: sem fronteira não há "
+                          "produto a avaliar, e ausência de declaração não é "
+                          "prontidão",
+                "camadas": {}, "gaps": [], "jornadas": [],
+                "escopo": [], "capabilidades_externas": []}
+
+    _validar_release_target(alvo, jornadas_declaradas)
+    humano = _release_humano(entrada)
+    jornadas = derivar_jornadas(entrada, estado=estado)
+    transicoes = [t for j in jornadas for t in j["transicoes"]]
+
+    if humano and not transicoes:
+        return {"estado": "UNPROVEN", "release": alvo["id"],
+                "porque": "release humano sem transição declarada: não há "
+                          "jornada a provar",
+                "camadas": {}, "gaps": [], "jornadas": jornadas,
+                "escopo": [], "capabilidades_externas": []}
+
+    # ── camada de componente: só o escopo do release ────────────────────────
+    escopo = fecho_do_release(entrada)
+    limite = _indice_de_gate("HOMOLOGATION_READY")
+    gaps = []
+    for s in derivar_superficies(entrada, estado=estado):
+        if s["uc"] not in escopo:
+            continue                      # fora do release não bloqueia o release
+        for nome in s["faltando"]:
+            d = s["dimensoes"][nome]
+            if _indice_de_gate(d["lifecycle"]) > limite:
+                continue
+            gaps.append({"tipo": "COMPONENTE", "uc": s["uc"], "dimensao": nome,
+                         "estado": d["estado"], "porque": d["porque"]})
+    componente_ok = not gaps
+
+    # ── camada de jornada ───────────────────────────────────────────────────
+    externas, jornada_gaps = [], []
+    for j in jornadas:
+        if j["orfas"]:
+            jornada_gaps.append({"tipo": "JORNADA", "jornada": j["jornada"],
+                                 "estado": "MISSING_STATE_TRANSITION",
+                                 "porque": f"transição órfã em {j['orfas']}"})
+        if not j["terminal_alcancavel"]:
+            jornada_gaps.append({"tipo": "JORNADA", "jornada": j["jornada"],
+                                 "estado": "BROKEN_NAVIGATION",
+                                 "porque": f"terminal {j['terminal']} não é "
+                                           "alcançável desde a entrada"})
+        for t in j["transicoes"]:
+            if t["estado"] == "COMPLETE":
+                continue
+            if t["estado"] == "EXTERNAL_DEPENDENCY":
+                externas.append({"jornada": j["jornada"], "uc": t["uc"],
+                                 "capacidade": "PARTIAL",
+                                 "legitima": t.get("legitima", False)})
+                if t.get("legitima"):
+                    continue           # fronteira honesta não é lacuna
+            jornada_gaps.append({"tipo": "JORNADA", "jornada": j["jornada"],
+                                 "uc": t["uc"], "ato": t["ato"],
+                                 "estado": t["estado"], "porque": t["porque"]})
+    jornada_ok = (not jornada_gaps) if humano else None
+
+    # ── camada de alcance ───────────────────────────────────────────────────
+    alcance = {p: estado.get(f"{alvo['id']}:{p}", "MISSING")
+               for p in PROVAS_DE_ALCANCE}
+    ambiente_ok = alcance["ambiente"] == "VERIFIED"
+    alcance_ok = all(v == "VERIFIED" for v in alcance.values())
+
+    gaps += jornada_gaps
+    gaps += [{"tipo": "ALCANCE", "prova": p, "estado": v}
+             for p, v in sorted(alcance.items()) if v != "VERIFIED"]
+
+    if not componente_ok or jornada_ok is False:
+        final = "NOT_INTEGRATED"
+    elif not ambiente_ok:
+        final = "INTEGRATED"
+    elif not alcance_ok:
+        final = "DEPLOYABLE"
+    else:
+        final = "HOMOLOGATION_READY"
+
+    return {
+        "estado": final, "release": alvo["id"], "humano": humano,
+        "camadas": {"componente": componente_ok, "jornada": jornada_ok,
+                    "alcance": alcance},
+        "jornadas": jornadas, "escopo": escopo, "gaps": gaps,
+        "capabilidades_externas": externas,
+        "porque": ("três camadas provadas" if final == "HOMOLOGATION_READY"
+                   else f"{len(gaps)} lacuna(s)"),
+    }
+
+
+def delta_de_jornadas(anterior: dict, atual: dict) -> dict:
+    """Jornadas que um delta de casos de uso alcança. Nada mais é reavaliado."""
+    def indice(entrada):
+        return {j["jornada"]: tuple(j["ucs"]) for j in derivar_jornadas(entrada)}
+
+    a, b = indice(anterior), indice(atual)
+    mudadas = sorted(j for j in set(a) & set(b) if a[j] != b[j])
+    delta_uc = delta_de_superficies(anterior, atual)
+    tocadas = {j for j, ucs in b.items()
+               if set(ucs) & set(delta_uc["ADDED"] + delta_uc["CHANGED"]
+                                 + delta_uc["REMOVED"])}
+    return {"ADICIONADAS": sorted(set(b) - set(a)),
+            "REMOVIDAS": sorted(set(a) - set(b)),
+            "AFETADAS": sorted(set(mudadas) | tocadas),
+            "vazio": not (set(a) ^ set(b)) and not mudadas and not tocadas}

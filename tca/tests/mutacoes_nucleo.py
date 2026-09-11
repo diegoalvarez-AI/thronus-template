@@ -23,6 +23,7 @@ SUITE_BOOT = "tca/tests/test_bootstrap.py"
 SUITE_ENT = "tca/tests/test_entrega.py"
 SUITE_ID = "tca/tests/test_identidade.py"
 SUITE_SUP = "tca/tests/test_superficie_assinada.py"
+SUITE_JOR = "tca/tests/test_jornada.py"
 LIFECYCLE = "tca/lifecycle.json"
 
 MUTACOES = [
@@ -69,6 +70,54 @@ MUTACOES = [
     ("M11", "constraint deixa de bloquear capability declarada",
      NUCLEO, '        if nome in proibidas:\n            raise ArquiteturaInconsistente(',
      '        if False:\n            raise ArquiteturaInconsistente('),
+
+    ("J01", "release sem target passa a ser tratado como pronto",
+     NUCLEO, '        return {"estado": "NOT_DECLARED", "release": None,',
+     '        return {"estado": "HOMOLOGATION_READY", "release": None,'),
+
+    ("J02", "release humano sem transicao deixa de ser UNPROVEN",
+     NUCLEO, '    if humano and not transicoes:', '    if False:'),
+
+    ("J03", "detector devolve jornada sempre completa",
+     NUCLEO, '    origem = superficies.get(t["uc"])',
+     '    return {"estado": "COMPLETE", "porque": "sempre"}\n    origem = superficies.get(t["uc"])'),
+
+    ("J04", "terminal inalcancavel deixa de bloquear",
+     NUCLEO, '        if not j["terminal_alcancavel"]:', '        if False:'),
+
+    ("J05", "transicao orfa deixa de ser detectada",
+     NUCLEO, '        if j["orfas"]:', '        if False:'),
+
+    ("J06", "superficie ausente deixa de bloquear a transicao",
+     NUCLEO, '            return {"estado": "MISSING_SURFACE" if humano',
+     '            return {"estado": "COMPLETE" if humano'),
+
+    ("J07", "fronteira externa nao declarada passa por legitima",
+     NUCLEO, '        legitima = t["fronteira_externa"] in fronteiras',
+     '        legitima = True'),
+
+    ("J08", "capacidade externa e promovida junto com o release",
+     NUCLEO, '"capacidade": "PARTIAL",', '"capacidade": "COMPLETE",'),
+
+    ("J09", "fixture que fabrica resultado deixa de ser intervencao",
+     NUCLEO, '    if t.get("intervencao") or t["para"] in fabricados:',
+     '    if t.get("intervencao"):'),
+
+    ("J10", "escopo volta a ser todos os casos de uso",
+     NUCLEO, '        if s["uc"] not in escopo:\n            continue',
+     '        if False:\n            continue'),
+
+    ("J11", "alcance deixa de ser exigido para homologacao",
+     NUCLEO, '    alcance_ok = all(v == "VERIFIED" for v in alcance.values())',
+     '    alcance_ok = True'),
+
+    ("J12", "jornada passa a exigir UI em canal nao interativo",
+     NUCLEO, '_DIMENSAO_DO_CANAL = {"web": "UI", "api": "API"}',
+     '_DIMENSAO_DO_CANAL = {"web": "UI", "api": "UI"}'),
+
+    ("J13", "delta de jornada passa a marcar toda jornada como afetada",
+     NUCLEO, '    tocadas = {j for j, ucs in b.items()\n               if set(ucs) & set(delta_uc["ADDED"] + delta_uc["CHANGED"]\n                                 + delta_uc["REMOVED"])}',
+     '    tocadas = set(b)'),
 
     ("S1", "retira UI de ator humano em canal interativo",
      NUCLEO, '        "UI": (interativo, "gente opera por canal interativo" if interativo',
@@ -260,7 +309,8 @@ MUTACOES = [
 
 def rodar() -> int:
     """As duas suítes: mutação no núcleo pode aparecer só no bootstrap."""
-    for suite in (SUITE, SUITE_BOOT, SUITE_ENT, SUITE_ID, SUITE_SUP):
+    for suite in (SUITE, SUITE_BOOT, SUITE_ENT, SUITE_ID, SUITE_SUP,
+                  SUITE_JOR):
         codigo = subprocess.run([sys.executable, suite], cwd=RAIZ,
                                 capture_output=True, text=True).returncode
         if codigo != 0:

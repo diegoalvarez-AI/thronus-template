@@ -69,7 +69,8 @@
     "environment_segregation",
     "synthetic_verification_data",
     "controlled_destructive_testing",
-    "evidence_repository_hygiene"
+    "evidence_repository_hygiene",
+    "journey_integrity_if_human_release"
   ],
   "obrigacoes_transversais": {}
 }

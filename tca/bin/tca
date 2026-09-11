@@ -852,6 +852,36 @@ def _imprimir_mudanca(mudanca: dict, limite: int = 12) -> None:
                           f"… e mais {len(itens) - limite}")
 
 
+def cmd_release(args) -> int:
+    """Prontidão do release — separada da prontidão dos componentes."""
+    raiz = achar_raiz(Path.cwd())
+    nucleo = _nucleo()
+    entrada = _entrada_arquitetural(raiz)
+    estado = ler_json(raiz / P_ENTREGA_ESTADO).get("dimensoes", {}) \
+        if (raiz / P_ENTREGA_ESTADO).exists() else {}
+    r = nucleo.avaliar_release(entrada, estado=estado)
+
+    if r["release"]:
+        print(f"       release {r['release']} · escopo {len(r['escopo'])} caso(s) de uso")
+        for j in r["jornadas"]:
+            completas = sum(1 for t in j["transicoes"] if t["estado"] == "COMPLETE")
+            print(f"       jornada {j['jornada']}: {completas}/{len(j['transicoes'])} "
+                  f"transição(ões) completa(s) · terminal "
+                  f"{'alcançável' if j['terminal_alcancavel'] else 'INALCANÇÁVEL'}")
+    for g in r["gaps"][:15]:
+        alvo = g.get("uc") or g.get("jornada") or g.get("prova", "")
+        print(f"       {g['tipo']:11} {alvo:12} {g.get('estado', '')} — {g.get('porque', '')}")
+    if len(r["gaps"]) > 15:
+        print(f"       … e mais {len(r['gaps']) - 15}")
+    for c in r["capabilidades_externas"]:
+        print(f"       EXTERNA     {c['uc']:12} {c['capacidade']} · "
+              f"fronteira {'declarada' if c['legitima'] else 'NÃO DECLARADA'}")
+
+    pronto = r["estado"] == "HOMOLOGATION_READY"
+    print(f"{'OK' if pronto else 'AGUARDANDO':<6} release — {r['estado']} · {r['porque']}")
+    return 0 if pronto or not args.strict else 1
+
+
 def cmd_identidade(args) -> int:
     """Atestado de identidade do canon.
 
@@ -2799,6 +2829,10 @@ def _parser() -> argparse.ArgumentParser:
     k = sub.add_parser("canon", help="integridade do conteúdo metodológico")
     k.add_argument("--write", action="store_true", help="regenera CANON.sha256 a partir do repositório")
     k.set_defaults(fn=cmd_canon)
+
+    rl = sub.add_parser("release", help="prontidão do release, não dos componentes")
+    rl.add_argument("--strict", action="store_true")
+    rl.set_defaults(fn=cmd_release)
 
     idd = sub.add_parser("identidade", help="atestado de identidade do canon")
     idd.add_argument("--write", action="store_true")

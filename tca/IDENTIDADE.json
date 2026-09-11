@@ -1,12 +1,12 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.18.0",
-  "canon_sha256": "876b85dfbe735b39f944448022ca7fcb081a50c659ec614d2d714a3fbc8c930f",
-  "compatibilidade": "ADITIVA",
-  "porque": "MS-PJI-0: a identidade semantica passa a cobrir o subsistema de entrega. PROJECT_EPSILON exercita humano, worker, job, M2M e a variacao discriminante; as arquiteturas de referencia entram no canon. Retirar UI de ator humano deixa de ser medido NEUTRA e passa a QUEBRA. Nenhuma obrigacao existente muda de gate nem desaparece.",
+  "versao": "2.19.2",
+  "canon_sha256": "e8ac213b21d65843452912bbc34d517500fe417ec7380cf73869684c996a1357",
+  "compatibilidade": "NEUTRA",
+  "porque": "Dois testes novos isolam a checagem de terminal inalcancavel e o mapa canal-dimensao, que ate entao eram redundantes e sobreviviam a mutacao. Nenhuma obrigacao derivada muda.",
   "cobertura_do_catalogo": {
-    "obrigacoes_declaradas": 63,
-    "obrigacoes_derivaveis": 63,
+    "obrigacoes_declaradas": 69,
+    "obrigacoes_derivaveis": 69,
     "inalcancaveis": []
   },
   "assinaturas": {
@@ -149,6 +149,12 @@
         "fila.politica_de_retentativa_efetiva@DEVELOPMENT_READY",
         "interface.sete_estados@DEVELOPMENT_READY",
         "interface.zero_mensagem_tecnica@DEVELOPMENT_READY",
+        "jornada.declarada@DEVELOPMENT_READY",
+        "jornada.sem_intervencao_tecnica@HOMOLOGATION_READY",
+        "jornada.terminal_alcancavel@HOMOLOGATION_READY",
+        "jornada.transicoes_conectadas@HOMOLOGATION_READY",
+        "release.entry_point_acessivel@HOMOLOGATION_READY",
+        "release.fronteira_externa_declarada@HOMOLOGATION_READY",
         "reversibilidade.marcador_execucao_unica@DEVELOPMENT_READY",
         "reversibilidade.migracao_com_down_testado@DEVELOPMENT_READY",
         "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
@@ -200,7 +206,7 @@
         "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
         "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
       ],
-      "digest": "fc535a25e25984b1d44a13ba95c1f112d052c2e50cd550f0092d3f4f6d0e61c6"
+      "digest": "a3a38f2ff43a0a9e57c4fd36ab3fb792362b5c0b3ccd4f5264ba2700703a4650"
     },
     "gamma": {
       "obrigacoes": [

@@ -58,7 +58,8 @@
     "secret_not_in_evidence",
     "least_privilege",
     "private_by_default",
-    "evidence_repository_hygiene"
+    "evidence_repository_hygiene",
+    "journey_integrity_if_human_release"
   ],
   "obrigacoes_transversais": {}
 }

@@ -92,7 +92,8 @@
     "audit_immutability_if_required",
     "synthetic_verification_data",
     "controlled_destructive_testing",
-    "evidence_repository_hygiene"
+    "evidence_repository_hygiene",
+    "journey_integrity_if_human_release"
   ],
   "obrigacoes_transversais": {
     "controle_de_acesso.autenticacao_forte": {

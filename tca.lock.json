@@ -1,9 +1,9 @@
 {
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
-    "versao": "2.18.0",
-    "ref": "11f76b927f045c6ffbc7ed32b81d252d713fc454",
-    "canon_sha256": "876b85dfbe735b39f944448022ca7fcb081a50c659ec614d2d714a3fbc8c930f",
+    "versao": "2.19.2",
+    "ref": "21593d00bcdcfe33f979384d60c4624a20eec455",
+    "canon_sha256": "e8ac213b21d65843452912bbc34d517500fe417ec7380cf73869684c996a1357",
     "assinaturas": {
       "alpha": {
         "obrigacoes": [
@@ -144,6 +144,12 @@
           "fila.politica_de_retentativa_efetiva@DEVELOPMENT_READY",
           "interface.sete_estados@DEVELOPMENT_READY",
           "interface.zero_mensagem_tecnica@DEVELOPMENT_READY",
+          "jornada.declarada@DEVELOPMENT_READY",
+          "jornada.sem_intervencao_tecnica@HOMOLOGATION_READY",
+          "jornada.terminal_alcancavel@HOMOLOGATION_READY",
+          "jornada.transicoes_conectadas@HOMOLOGATION_READY",
+          "release.entry_point_acessivel@HOMOLOGATION_READY",
+          "release.fronteira_externa_declarada@HOMOLOGATION_READY",
           "reversibilidade.marcador_execucao_unica@DEVELOPMENT_READY",
           "reversibilidade.migracao_com_down_testado@DEVELOPMENT_READY",
           "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
@@ -195,7 +201,7 @@
           "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
           "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
         ],
-        "digest": "fc535a25e25984b1d44a13ba95c1f112d052c2e50cd550f0092d3f4f6d0e61c6"
+        "digest": "a3a38f2ff43a0a9e57c4fd36ab3fb792362b5c0b3ccd4f5264ba2700703a4650"
       },
       "gamma": {
         "obrigacoes": [

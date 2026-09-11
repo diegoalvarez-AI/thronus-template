@@ -66,6 +66,84 @@
     "veredito": "REPROVOU"
   },
   {
+    "mutacao": "J01",
+    "descricao": "release sem target passa a ser tratado como pronto",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J02",
+    "descricao": "release humano sem transicao deixa de ser UNPROVEN",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J03",
+    "descricao": "detector devolve jornada sempre completa",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J04",
+    "descricao": "terminal inalcancavel deixa de bloquear",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J05",
+    "descricao": "transicao orfa deixa de ser detectada",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J06",
+    "descricao": "superficie ausente deixa de bloquear a transicao",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J07",
+    "descricao": "fronteira externa nao declarada passa por legitima",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J08",
+    "descricao": "capacidade externa e promovida junto com o release",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J09",
+    "descricao": "fixture que fabrica resultado deixa de ser intervencao",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J10",
+    "descricao": "escopo volta a ser todos os casos de uso",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J11",
+    "descricao": "alcance deixa de ser exigido para homologacao",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J12",
+    "descricao": "jornada passa a exigir UI em canal nao interativo",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "J13",
+    "descricao": "delta de jornada passa a marcar toda jornada como afetada",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
     "mutacao": "S1",
     "descricao": "retira UI de ator humano em canal interativo",
     "arquivo": "tca/nucleo.py",

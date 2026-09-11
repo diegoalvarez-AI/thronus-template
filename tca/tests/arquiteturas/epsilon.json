@@ -4,26 +4,70 @@
   "descricao": "Cenários de superfície. Existe para que o motor de entrega entre na identidade semântica do canon: cada caso de uso isola uma classe de ator e canal, e mudar a regra de superfície precisa mover a assinatura.",
   "perfil": "standard",
   "capabilities": [
-    {"capability": "relational_database", "source_ref": "ADR-E01"},
-    {"capability": "queue_or_broker", "source_ref": "ADR-E02"},
-    {"capability": "identity", "source_ref": "ADR-E03"},
-    {"capability": "audit", "source_ref": "ADR-E04"},
-    {"capability": "frontend_runtime", "source_ref": "ADR-E05"},
-    {"capability": "integration_transport", "source_ref": "ADR-E06"}
+    {
+      "capability": "relational_database",
+      "source_ref": "ADR-E01"
+    },
+    {
+      "capability": "queue_or_broker",
+      "source_ref": "ADR-E02"
+    },
+    {
+      "capability": "identity",
+      "source_ref": "ADR-E03"
+    },
+    {
+      "capability": "audit",
+      "source_ref": "ADR-E04"
+    },
+    {
+      "capability": "frontend_runtime",
+      "source_ref": "ADR-E05"
+    },
+    {
+      "capability": "integration_transport",
+      "source_ref": "ADR-E06"
+    }
   ],
   "bindings": [
-    {"capability": "relational_database", "implementacao": "banco-relacional",
-     "config": {}, "source_ref": "ADR-E01"},
-    {"capability": "queue_or_broker", "implementacao": "broker-de-mensagem",
-     "config": {}, "source_ref": "ADR-E02"},
-    {"capability": "identity", "implementacao": "provedor-de-identidade",
-     "config": {}, "source_ref": "ADR-E03"},
-    {"capability": "audit", "implementacao": "trilha-append-only",
-     "config": {}, "source_ref": "ADR-E04"},
-    {"capability": "frontend_runtime", "implementacao": "runtime-de-interface",
-     "config": {}, "source_ref": "ADR-E05"},
-    {"capability": "integration_transport", "implementacao": "adaptador-manual",
-     "config": {"capacidade_comprovada": false}, "source_ref": "ADR-E06"}
+    {
+      "capability": "relational_database",
+      "implementacao": "banco-relacional",
+      "config": {},
+      "source_ref": "ADR-E01"
+    },
+    {
+      "capability": "queue_or_broker",
+      "implementacao": "broker-de-mensagem",
+      "config": {},
+      "source_ref": "ADR-E02"
+    },
+    {
+      "capability": "identity",
+      "implementacao": "provedor-de-identidade",
+      "config": {},
+      "source_ref": "ADR-E03"
+    },
+    {
+      "capability": "audit",
+      "implementacao": "trilha-append-only",
+      "config": {},
+      "source_ref": "ADR-E04"
+    },
+    {
+      "capability": "frontend_runtime",
+      "implementacao": "runtime-de-interface",
+      "config": {},
+      "source_ref": "ADR-E05"
+    },
+    {
+      "capability": "integration_transport",
+      "implementacao": "adaptador-manual",
+      "config": {
+        "capacidade_comprovada": false
+      },
+      "source_ref": "ADR-E06"
+    }
   ],
   "constraints": [],
   "requisitos": [],
@@ -32,8 +76,12 @@
       "id": "UC-H01",
       "titulo": "HUMANO — gente operando por canal interativo",
       "source_ref": "ADR-E05",
-      "atores": ["humano_interno"],
-      "canais": ["web"],
+      "atores": [
+        "humano_interno"
+      ],
+      "canais": [
+        "web"
+      ],
       "muta_estado": true,
       "persiste": true,
       "protegido": true
@@ -42,8 +90,13 @@
       "id": "UC-W01",
       "titulo": "WORKER — processo assíncrono, nenhum ator humano",
       "source_ref": "ADR-E02",
-      "atores": ["processo_interno"],
-      "canais": ["fila", "interno"],
+      "atores": [
+        "processo_interno"
+      ],
+      "canais": [
+        "fila",
+        "interno"
+      ],
       "muta_estado": true,
       "persiste": true,
       "protegido": false
@@ -52,8 +105,12 @@
       "id": "UC-J01",
       "titulo": "JOB — agendado, existe no release e não ganha tela por isso",
       "source_ref": "ADR-E01",
-      "atores": ["agendador"],
-      "canais": ["lote"],
+      "atores": [
+        "agendador"
+      ],
+      "canais": [
+        "lote"
+      ],
       "muta_estado": false,
       "persiste": true,
       "protegido": false
@@ -62,8 +119,12 @@
       "id": "UC-M01",
       "titulo": "M2M — integração máquina a máquina atravessando fronteira externa",
       "source_ref": "ADR-E06",
-      "atores": ["sistema_externo"],
-      "canais": ["api"],
+      "atores": [
+        "sistema_externo"
+      ],
+      "canais": [
+        "api"
+      ],
       "muta_estado": true,
       "persiste": true,
       "protegido": true,
@@ -73,11 +134,71 @@
       "id": "UC-V01",
       "titulo": "VARIAÇÃO — ator humano em canal não interativo: a regra atual não exige tela, e é aqui que uma mudança de regra aparece",
       "source_ref": "ADR-E03",
-      "atores": ["humano_externo"],
-      "canais": ["api"],
+      "atores": [
+        "humano_externo"
+      ],
+      "canais": [
+        "api"
+      ],
       "muta_estado": false,
       "persiste": false,
       "protegido": true
+    }
+  ],
+  "release_target": {
+    "id": "RT-E01",
+    "objetivo_ref": "ADR-E05",
+    "atores": [
+      "humano_interno"
+    ],
+    "entry_point": {
+      "canal": "web",
+      "ref": "ADR-E05"
+    },
+    "jornadas": [
+      "J-E01"
+    ],
+    "fronteiras_externas": [
+      {
+        "ref": "FRONTEIRA-E06",
+        "terminal_honesto": "ENTREGA_PREPARADA",
+        "fallback": "exportacao estruturada",
+        "source_ref": "ADR-E06"
+      }
+    ]
+  },
+  "jornadas": [
+    {
+      "id": "J-E01",
+      "entrada": "INICIO",
+      "terminal": "CONCLUIDO",
+      "transicoes": [
+        {
+          "de": "INICIO",
+          "ator": "humano_interno",
+          "ato": "abrir",
+          "canal": "web",
+          "uc": "UC-H01",
+          "para": "ABERTO"
+        },
+        {
+          "de": "ABERTO",
+          "ator": "processo_interno",
+          "ato": "processar",
+          "canal": "fila",
+          "uc": "UC-W01",
+          "para": "PREPARADO"
+        },
+        {
+          "de": "PREPARADO",
+          "ator": "sistema_externo",
+          "ato": "entregar",
+          "canal": "api",
+          "uc": "UC-M01",
+          "para": "CONCLUIDO",
+          "fronteira_externa": "FRONTEIRA-E06"
+        }
+      ]
     }
   ]
 }
