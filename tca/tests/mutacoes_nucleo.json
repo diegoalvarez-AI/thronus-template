@@ -228,6 +228,66 @@
     "veredito": "REPROVOU"
   },
   {
+    "mutacao": "I01",
+    "descricao": "gate da obrigacao sai da assinatura: adiar deixa de ser mudanca",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I02",
+    "descricao": "remocao de obrigacao passa a ser classificada como acrescimo",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I03",
+    "descricao": "acrescimo de obrigacao passa por neutro",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I04",
+    "descricao": "bump de patch passa a bastar para mudanca aditiva",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I05",
+    "descricao": "versao parada passa a contar como bump",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I06",
+    "descricao": "canon divergente do atestado deixa de reprovar",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I07",
+    "descricao": "obrigacao mudada sem atestado deixa de reprovar",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I08",
+    "descricao": "lock sem assinatura passa a ser reportado como OK",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I09",
+    "descricao": "obrigacao declarada e inalcancavel deixa de ser detectada",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
+    "mutacao": "I10",
+    "descricao": "capability sem arquitetura de referencia deixa de ser detectada",
+    "arquivo": "tca/nucleo.py",
+    "veredito": "REPROVOU"
+  },
+  {
     "mutacao": "—",
     "descricao": "suíte restaurada",
     "veredito": "VERDE"

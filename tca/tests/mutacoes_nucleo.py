@@ -21,6 +21,7 @@ EXECUTORES = "tca/executores.py"
 SUITE = "tca/tests/test_nucleo.py"
 SUITE_BOOT = "tca/tests/test_bootstrap.py"
 SUITE_ENT = "tca/tests/test_entrega.py"
+SUITE_ID = "tca/tests/test_identidade.py"
 LIFECYCLE = "tca/lifecycle.json"
 
 MUTACOES = [
@@ -173,12 +174,52 @@ MUTACOES = [
     ("E15", "adiamento de dimensão é aceito sem validar o gate",
      NUCLEO, '        if gate not in GATES:\n            raise ArquiteturaInconsistente(',
      '        if False:\n            raise ArquiteturaInconsistente('),
+
+    ("I01", "gate da obrigacao sai da assinatura: adiar deixa de ser mudanca",
+     NUCLEO, '    itens = sorted((o["id"], o["lifecycle"]) for o in obrigacoes)',
+     '    itens = sorted((o["id"], "") for o in obrigacoes)'),
+
+    ("I02", "remocao de obrigacao passa a ser classificada como acrescimo",
+     NUCLEO, '    efeito = ("QUEBRA" if houve_remocao else',
+     '    efeito = ("ADITIVA" if houve_remocao else'),
+
+    ("I03", "acrescimo de obrigacao passa por neutro",
+     NUCLEO, '              "ADITIVA" if houve_adicao else "NEUTRA")',
+     '              "NEUTRA" if houve_adicao else "NEUTRA")'),
+
+    ("I04", "bump de patch passa a bastar para mudanca aditiva",
+     NUCLEO, '_BUMP_MINIMO = {"NEUTRA": "patch", "ADITIVA": "minor", "QUEBRA": "minor"}',
+     '_BUMP_MINIMO = {"NEUTRA": "patch", "ADITIVA": "patch", "QUEBRA": "patch"}'),
+
+    ("I05", "versao parada passa a contar como bump",
+     NUCLEO, '    if b <= a:\n        return False',
+     '    if b < a:\n        return False'),
+
+    ("I06", "canon divergente do atestado deixa de reprovar",
+     NUCLEO, '    if not canon_bate:\n        falhas.append("CANON_SEM_ATESTADO")',
+     '    if not True:\n        falhas.append("CANON_SEM_ATESTADO")'),
+
+    ("I07", "obrigacao mudada sem atestado deixa de reprovar",
+     NUCLEO, '    if mudanca["efeito"] != "NEUTRA":\n        falhas.append("OBRIGACOES_MUDARAM_SEM_ATESTADO")',
+     '    if False:\n        falhas.append("OBRIGACOES_MUDARAM_SEM_ATESTADO")'),
+
+    ("I08", "lock sem assinatura passa a ser reportado como OK",
+     NUCLEO, '        return {"estado": "INDETERMINADO",',
+     '        return {"estado": "OK",'),
+
+    ("I09", "obrigacao declarada e inalcancavel deixa de ser detectada",
+     NUCLEO, '        "inalcancaveis": sorted(declaradas - derivadas),',
+     '        "inalcancaveis": [],'),
+
+    ("I10", "capability sem arquitetura de referencia deixa de ser detectada",
+     NUCLEO, '        "capabilities_sem_arquitetura_de_referencia": sorted(todas - exercidas),',
+     '        "capabilities_sem_arquitetura_de_referencia": [],'),
 ]
 
 
 def rodar() -> int:
     """As duas suítes: mutação no núcleo pode aparecer só no bootstrap."""
-    for suite in (SUITE, SUITE_BOOT, SUITE_ENT):
+    for suite in (SUITE, SUITE_BOOT, SUITE_ENT, SUITE_ID):
         codigo = subprocess.run([sys.executable, suite], cwd=RAIZ,
                                 capture_output=True, text=True).returncode
         if codigo != 0:

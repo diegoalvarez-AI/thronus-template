@@ -831,6 +831,116 @@ def _agents_esperado(raiz: Path) -> str:
             + prj.read_text(encoding="utf-8").lstrip())
 
 
+def cmd_identidade(args) -> int:
+    """Atestado de identidade do canon.
+
+    Versão é rótulo; canon é conteúdo. Sem ligar os dois, dois catálogos
+    diferentes usam o mesmo número e quem declara conformidade não pode ser
+    contestado nem confirmado.
+    """
+    nucleo = _nucleo()
+
+    versao = versao_pacote()
+    digest = sha256(CANON)
+    assinaturas = nucleo.assinaturas_de_referencia()
+    cobertura = nucleo.cobertura_do_catalogo()
+
+    if args.write:
+        if args.compatibilidade not in nucleo.COMPATIBILIDADES:
+            raise TcaError(
+                "declare --compatibilidade "
+                f"({'|'.join(nucleo.COMPATIBILIDADES)}): efeito sobre projeto "
+                "já derivado não se presume")
+        if not (args.porque or "").strip():
+            raise TcaError("declare --porque: atestado sem justificativa é carimbo")
+
+        anterior = {}
+        if nucleo.IDENTIDADE.exists():
+            atestado = nucleo.identidade()
+            anterior = atestado.get("assinaturas", {})
+            mudanca = nucleo.classificar_compatibilidade(anterior, assinaturas)
+            if mudanca["efeito"] != "NEUTRA" and not nucleo.bump_suficiente(
+                    str(atestado.get("versao")), versao, mudanca["bump_minimo"]):
+                raise TcaError(
+                    f"mudança {mudanca['efeito']} exige bump {mudanca['bump_minimo']}: "
+                    f"{atestado.get('versao')} → {versao} não basta")
+            if mudanca["efeito"] != args.compatibilidade:
+                raise TcaError(
+                    f"efeito medido é {mudanca['efeito']}, declarado "
+                    f"{args.compatibilidade}: o atestado não descreve a mudança")
+
+        nucleo.IDENTIDADE.write_text(json.dumps({
+            "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e "
+                     "parte do documento que assina.",
+            "versao": versao,
+            "canon_sha256": digest,
+            "compatibilidade": args.compatibilidade,
+            "porque": args.porque.strip(),
+            "cobertura_do_catalogo": {
+                "obrigacoes_declaradas": cobertura["obrigacoes_declaradas"],
+                "obrigacoes_derivaveis": cobertura["obrigacoes_derivaveis"],
+                "inalcancaveis": cobertura["inalcancaveis"]},
+            "assinaturas": assinaturas,
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"OK     identidade escrita — {versao} · canon {digest[:12]}… · "
+              f"{args.compatibilidade}")
+        return 0
+
+    try:
+        resultado = nucleo.verificar_identidade(
+            canon_digest=digest, versao=versao, assinaturas=assinaturas)
+    except nucleo.IdentidadeInconsistente as erro:
+        raise TcaError(f"{erro}. Rode: tca identidade --write "
+                       "--compatibilidade … --porque …") from erro
+    for falha in resultado["falhas"]:
+        print(f"FALHA  {falha}", file=sys.stderr)
+    mudanca = resultado["mudanca"]
+    for nome, d in sorted(mudanca["detalhe"].items()):
+        for o in d["removidas"]:
+            print(f"       {nome}: − {o}")
+        for o in d["adicionadas"]:
+            print(f"       {nome}: + {o}")
+    if cobertura["inalcancaveis"]:
+        print(f"AVISO  obrigação declarada e inalcançável: "
+              f"{', '.join(cobertura['inalcancaveis'])}")
+    estado = resultado["estado"]
+    print(f"{'OK' if estado == 'OK' else 'FALHA':<6} identidade do canon — "
+          f"{versao} · canon {digest[:12]}… · efeito {mudanca['efeito']}")
+    return 0 if estado == "OK" else 1
+
+
+def cmd_deriva(args) -> int:
+    """O que mudou na metodologia sob os pés deste projeto."""
+    nucleo = _nucleo()
+
+    try:
+        raiz = achar_raiz(Path.cwd())
+    except TcaError:
+        raiz = PKG_DIR.parent
+    lock_path = raiz / P_LOCK
+    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.exists() else {}
+    if not lock:
+        raise TcaError(f"{P_LOCK} ausente: sem procedência não há deriva a medir")
+
+    r = nucleo.deriva_de_canon(
+        lock, canon_digest=sha256(CANON), versao=versao_pacote())
+
+    print(f"       canon fixado    {str(r['canon_fixado'])[:12]}…")
+    print(f"       canon instalado {str(r['canon_instalado'])[:12]}…")
+    print(f"       versão          {r['versao_fixada']} → {r['versao_instalada']}")
+    if r["estado"] == "INDETERMINADO":
+        print(f"AVISO  deriva indeterminada — {r['porque']}")
+        return 0
+    for nome, d in sorted(r["mudanca"]["detalhe"].items()):
+        for o in d["removidas"]:
+            print(f"       {nome}: − {o}")
+        for o in d["adicionadas"]:
+            print(f"       {nome}: + {o}")
+    print(f"{'OK' if r['estado'] == 'OK' else 'AVISO':<6} deriva de canon — "
+          f"{r['estado']}")
+    return 0
+
+
 def cmd_agents(args) -> int:
     """Gera o AGENTS.md a partir da metodologia canônica e da parte do projeto."""
     # Funciona no template (que não tem payload_index) e no projeto derivado.
@@ -890,6 +1000,10 @@ def cmd_lock(args) -> int:
                 "versao": versao_pacote(),
                 "ref": ref,
                 "canon_sha256": sha256(CANON),
+                # Assinatura das obrigações derivadas: hash diferente diz que
+                # algo mudou; a assinatura diz **o quê**, e se quebra o que o
+                # projeto já declarou.
+                "assinaturas": _nucleo().assinaturas_de_referencia(),
                 "instalado_em": hoje(),
             }
         }
@@ -2665,6 +2779,15 @@ def _parser() -> argparse.ArgumentParser:
     k = sub.add_parser("canon", help="integridade do conteúdo metodológico")
     k.add_argument("--write", action="store_true", help="regenera CANON.sha256 a partir do repositório")
     k.set_defaults(fn=cmd_canon)
+
+    idd = sub.add_parser("identidade", help="atestado de identidade do canon")
+    idd.add_argument("--write", action="store_true")
+    idd.add_argument("--compatibilidade", choices=("NEUTRA", "ADITIVA", "QUEBRA"))
+    idd.add_argument("--porque", default="")
+    idd.set_defaults(fn=cmd_identidade)
+
+    dv = sub.add_parser("deriva", help="o que mudou no canon sob este projeto")
+    dv.set_defaults(fn=cmd_deriva)
 
     g = sub.add_parser("agents", help="gera/verifica o AGENTS.md")
     g.add_argument("--write", action="store_true", help="regenera o AGENTS.md a partir das fontes")

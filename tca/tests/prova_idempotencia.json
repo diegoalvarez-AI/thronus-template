@@ -45,6 +45,27 @@
       "sem_obrigacao_duplicada": true
     },
     {
+      "projeto": "PROJECT_DELTA",
+      "perfil": "enterprise",
+      "versao_de_arquitetura": "57c8a255546c2dbb",
+      "capabilities": 8,
+      "constraints": 0,
+      "obrigacoes": 31,
+      "obrigacoes_por_origem": {
+        "CAPABILITY_DERIVED": 19,
+        "POLICY_DERIVED": 10,
+        "PROFILE_DERIVED": 2
+      },
+      "idempotencia_metodologica": true,
+      "idempotencia_de_arquitetura": true,
+      "acoes_na_segunda_execucao_do_setup": [
+        "NO_CHANGE"
+      ],
+      "idempotencia_de_setup": true,
+      "estado_convergido": true,
+      "sem_obrigacao_duplicada": true
+    },
+    {
       "projeto": "PROJECT_GAMMA",
       "perfil": "standard",
       "versao_de_arquitetura": "358bc1080c0c817f",

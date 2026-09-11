@@ -1,0 +1,37 @@
+{
+  "schema": "tca/architecture-input/1",
+  "projeto": "PROJECT_DELTA",
+  "descricao": "Plataforma multi-serviço com estado durável, malha e borda de rede: exercita as capabilities que nenhuma outra arquitetura de referência alcançava, e sem as quais as obrigações delas nunca passavam por prova.",
+  "perfil": "enterprise",
+  "capabilities": [
+    {"capability": "document_database", "source_ref": "ADR-D01"},
+    {"capability": "backup", "source_ref": "ADR-D02"},
+    {"capability": "deployment_runtime", "source_ref": "ADR-D03"},
+    {"capability": "network_boundary", "source_ref": "ADR-D04"},
+    {"capability": "service_mesh", "source_ref": "ADR-D05"},
+    {"capability": "identity", "source_ref": "ADR-D06"},
+    {"capability": "observability", "source_ref": "ADR-D07"},
+    {"capability": "secret_management", "source_ref": "ADR-D08"}
+  ],
+  "bindings": [
+    {"capability": "document_database", "implementacao": "banco-de-documento",
+     "config": {"duravel": true}, "source_ref": "ADR-D01"},
+    {"capability": "backup", "implementacao": "copia-agendada-com-restauracao",
+     "config": {"restauracao_ensaiada": true}, "source_ref": "ADR-D02"},
+    {"capability": "deployment_runtime", "implementacao": "runtime-de-container",
+     "config": {"artefato_versionado": true}, "source_ref": "ADR-D03"},
+    {"capability": "network_boundary", "implementacao": "borda-com-terminacao-tls",
+     "config": {"tls": true}, "source_ref": "ADR-D04"},
+    {"capability": "service_mesh", "implementacao": "malha-com-mtls",
+     "config": {"mtls": true}, "source_ref": "ADR-D05"},
+    {"capability": "identity", "implementacao": "provedor-de-identidade",
+     "config": {}, "source_ref": "ADR-D06"},
+    {"capability": "observability", "implementacao": "coletor-estruturado",
+     "config": {}, "source_ref": "ADR-D07"},
+    {"capability": "secret_management", "implementacao": "cofre-gerenciado",
+     "config": {}, "source_ref": "ADR-D08"}
+  ],
+  "constraints": [],
+  "requisitos": [],
+  "casos_de_uso": []
+}

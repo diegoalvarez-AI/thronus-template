@@ -301,3 +301,66 @@ Os requisitos de superfície entram no plano de setup: superfície ausente é it
 de backlog, não descoberta na véspera da homologação.
 
 Comando: `tca entrega [--gate]`.
+
+---
+
+## 13. Identidade do canon
+
+Versão é rótulo. Canon é conteúdo. Enquanto os dois não estiverem amarrados, dois catálogos
+diferentes usam o mesmo número — e foi o que aconteceu: `2.16.1` nomeava ao mesmo tempo o
+canon do template e o que o projeto derivado tinha instalado, com hashes distintos. Quem
+declarasse conformidade com "TCA 2.16.1" fazia afirmação que ninguém podia contestar nem
+confirmar.
+
+**A superfície observável do canon são as obrigações que ele deriva.** Dois canons são
+equivalentes, para quem consome a metodologia, quando derivam a mesma obrigação da mesma
+arquitetura. Por isso a identidade não é o hash do conteúdo: é o hash do conteúdo **mais a
+assinatura das obrigações** derivadas das arquiteturas de referência.
+
+O atestado vive em `tca/IDENTIDADE.json` e fica **fora** do canon — assinatura não é parte do
+documento que assina.
+
+**Efeito de uma mudança de canon** sobre projeto já derivado, medido e não declarado:
+
+| Efeito | Quando | Bump mínimo |
+|---|---|---|
+| `NEUTRA` | canon mudou, obrigação derivada não | patch |
+| `ADITIVA` | obrigação nova aparece | minor |
+| `QUEBRA` | obrigação some **ou muda de gate** | minor |
+
+Adiar uma obrigação muda o contrato tanto quanto removê-la: o projeto que declarou
+conformidade contava com ela naquele portão. Por isso o gate entra na assinatura.
+
+O portão reprova quando o canon muda sem atestado, quando a obrigação muda sem atestado,
+quando o rótulo não se move o bastante para o efeito medido, e quando o efeito declarado não
+é o efeito medido. Violação é `SEV-038`.
+
+**Regra declarada e inalcançável.** Obrigação que nenhuma arquitetura consegue derivar nunca
+passou por prova nenhuma. `tca identidade` acusa, e toda capability do catálogo precisa de
+arquitetura de referência que a exercite. Violação é `SEV-039`.
+
+**Deriva no projeto derivado.** `tca deriva` compara o que o projeto fixou com o que está
+instalado e nomeia a obrigação que entrou ou saiu. Lock antigo, sem assinatura, degrada para
+`INDETERMINADO` — nunca para `OK`: deriva detectável com efeito desconhecido não é ausência
+de deriva.
+
+---
+
+## 14. Controle negativo da verificação
+
+O registro de severidade cobria dois estados de uma verificação e faltava o terceiro:
+
+| | |
+|---|---|
+| `SEV-034` | obrigação **sem** verificação declarada |
+| `SEV-035` | verificação declarada e **reprovando** |
+| `SEV-040` | verificação declarada, **aprovando e sem significado** |
+
+Sonda que nunca foi vista reprovando não é evidência. Vale nos dois sentidos: aprovar o que
+está errado e reprovar o que está certo são a mesma falha de instrumento — um gerador de
+carga que conta `422` como erro reprova produto por comportamento correto.
+
+A regra alcança a própria metodologia. Na primeira versão, os testes de cobertura do catálogo
+afirmavam lista vazia e **sobreviveram** à mutação que zera a lista: a mutação satisfazia a
+asserção. Cada detector aqui tem controle positivo — entrada sabidamente ruim sobre a qual
+ele tem de acusar.

@@ -171,3 +171,6 @@ jobs:
               || { echo "::error::commit fora do padrão Conventional Commits: $msg"; fail=1; }
           done < <(git log --format=%s "$base..$head")
           exit $fail
+
+      - name: Identidade do canon
+        run: python3 tca/bin/tca identidade

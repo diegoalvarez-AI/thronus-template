@@ -79,12 +79,13 @@ def prova(nome):
 
 
 def main() -> int:
-    provas = [prova(n) for n in ("alpha", "beta", "gamma")]
+    # Deriva do diretório: arquitetura nova entra na prova sem edição aqui.
+    nomes = sorted(p.stem for p in ARQS.glob("*.json"))
+    provas = [prova(n) for n in nomes]
 
     # payloads distintos por arquitetura — agnosticismo demonstrado, não afirmado
-    conjuntos = [frozenset(o["id"] for o in derivar(entrada(n)))
-                 for n in ("alpha", "beta", "gamma")]
-    distintos = len(set(conjuntos)) == 3
+    conjuntos = [frozenset(o["id"] for o in derivar(entrada(n))) for n in nomes]
+    distintos = len(set(conjuntos)) == len(nomes)
 
     # delta localizado: troca de um binding afeta só a capability trocada
     b = entrada("beta")

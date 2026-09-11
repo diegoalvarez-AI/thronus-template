@@ -302,6 +302,30 @@
       "severidade": "bloqueante",
       "origem": "ARQUITETURA — EVIDENCE_REPOSITORY_HYGIENE",
       "detectado_por": "tca/bin/higiene_de_evidencia.py (pre-commit e CI)"
+    },
+    {
+      "id": "SEV-038",
+      "violacao": "Canon alterado sem atestado de identidade",
+      "criterio": "processo",
+      "severidade": "bloqueante",
+      "origem": "Dois canons distintos sob o mesmo rótulo de versão tornam a declaração de conformidade infalsificável",
+      "detectado_por": "tca identidade"
+    },
+    {
+      "id": "SEV-039",
+      "violacao": "Obrigação declarada no catálogo e inalcançável por qualquer arquitetura",
+      "criterio": "processo",
+      "severidade": "bloqueante",
+      "origem": "Regra que nenhuma arquitetura deriva nunca passou por prova",
+      "detectado_por": "tca identidade"
+    },
+    {
+      "id": "SEV-040",
+      "violacao": "Verificação que fecha obrigação sem controle negativo registrado",
+      "criterio": "evidencia",
+      "severidade": "bloqueante",
+      "origem": "SEV-034 cobre ausência de verificação e SEV-035 cobre verificação reprovando; falta o terceiro estado — verificação aprovando sem significado",
+      "detectado_por": "verificação de mutação da suíte"
     }
   ],
   "_classes": {

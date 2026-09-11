@@ -955,3 +955,214 @@ def avaliar_homologacao(entrada: dict, *, estado: dict | None = None) -> dict:
         "casos_de_uso_nao_entregues": sorted(
             {g["uc"] for g in gaps}),
     }
+
+
+# ── Identidade do canon ──────────────────────────────────────────────────────
+#: Atestado sobre o canon. Fica **fora** do canon: assinatura não é parte do
+#: documento que assina, senão assinar mudaria o que foi assinado.
+IDENTIDADE = PKG_DIR / "IDENTIDADE.json"
+ARQUITETURAS_DE_REFERENCIA = PKG_DIR / "tests" / "arquiteturas"
+
+#: Efeito de uma mudança de canon sobre projeto já derivado.
+COMPATIBILIDADES = ("NEUTRA", "ADITIVA", "QUEBRA")
+
+#: Bump mínimo de versão que cada efeito exige. Canon que muda sem mover a
+#: versão faz dois canons distintos usarem o mesmo rótulo — foi assim que
+#: `2.16.1` passou a nomear dois catálogos diferentes.
+_BUMP_MINIMO = {"NEUTRA": "patch", "ADITIVA": "minor", "QUEBRA": "minor"}
+
+
+class IdentidadeInconsistente(Exception):
+    """Canon e atestado discordam."""
+
+
+def _digest(payload) -> str:
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+
+
+def assinatura_de_obrigacoes(entrada: dict, *, catalogo_=None, politicas_=None) -> dict:
+    """Obrigações derivadas de uma arquitetura, em forma comparável.
+
+    É a superfície observável do canon: dois canons são equivalentes para quem
+    consome a metodologia quando derivam a mesma obrigação da mesma arquitetura.
+    O lifecycle entra na assinatura porque adiar uma obrigação muda o contrato
+    tanto quanto removê-la.
+    """
+    obrigacoes = derivar_obrigacoes(
+        entrada,
+        catalogo=catalogo_ if catalogo_ is not None else catalogo(),
+        politicas=politicas_ if politicas_ is not None else politicas(),
+        perfil_cfg=perfil(entrada["perfil"]))
+    itens = sorted((o["id"], o["lifecycle"]) for o in obrigacoes)
+    return {"obrigacoes": [f"{i}@{g}" for i, g in itens],
+            "digest": _digest(itens)}
+
+
+def arquiteturas_de_referencia() -> dict:
+    """As arquiteturas sintéticas que fixam o comportamento do canon."""
+    if not ARQUITETURAS_DE_REFERENCIA.is_dir():
+        return {}
+    return {p.stem: _json(p)
+            for p in sorted(ARQUITETURAS_DE_REFERENCIA.glob("*.json"))}
+
+
+def assinaturas_de_referencia(*, catalogo_=None, politicas_=None) -> dict:
+    return {nome: assinatura_de_obrigacoes(e, catalogo_=catalogo_,
+                                           politicas_=politicas_)
+            for nome, e in arquiteturas_de_referencia().items()}
+
+
+def classificar_compatibilidade(antes: dict, depois: dict) -> dict:
+    """Efeito da mudança de canon sobre quem já derivou.
+
+    Obrigação que some ou muda de gate quebra projeto derivado: ele passa a
+    declarar conformidade com contrato que não existe mais. Obrigação nova só
+    acrescenta trabalho.
+    """
+    detalhe, houve_remocao, houve_adicao = {}, False, False
+    for nome in sorted(set(antes) | set(depois)):
+        a = set((antes.get(nome) or {}).get("obrigacoes", []))
+        b = set((depois.get(nome) or {}).get("obrigacoes", []))
+        removidas, adicionadas = sorted(a - b), sorted(b - a)
+        if removidas or adicionadas:
+            detalhe[nome] = {"removidas": removidas, "adicionadas": adicionadas}
+        houve_remocao = houve_remocao or bool(removidas)
+        houve_adicao = houve_adicao or bool(adicionadas)
+
+    efeito = ("QUEBRA" if houve_remocao else
+              "ADITIVA" if houve_adicao else "NEUTRA")
+    return {"efeito": efeito, "detalhe": detalhe,
+            "bump_minimo": _BUMP_MINIMO[efeito]}
+
+
+def _versao_em_partes(versao: str) -> tuple:
+    try:
+        partes = tuple(int(x) for x in str(versao).strip().split("."))
+    except ValueError as erro:
+        raise IdentidadeInconsistente(f"versão não semântica: {versao}") from erro
+    if len(partes) != 3:
+        raise IdentidadeInconsistente(f"versão não semântica: {versao}")
+    return partes
+
+
+def bump_suficiente(anterior: str, atual: str, minimo: str) -> bool:
+    """O rótulo se moveu o bastante para o efeito declarado?"""
+    a, b = _versao_em_partes(anterior), _versao_em_partes(atual)
+    if b <= a:
+        return False
+    if minimo == "patch":
+        return True
+    if minimo == "minor":
+        return b[:2] > a[:2]
+    return b[0] > a[0]
+
+
+def identidade() -> dict:
+    if not IDENTIDADE.exists():
+        raise IdentidadeInconsistente(
+            "IDENTIDADE.json ausente: o canon não tem atestado de versão")
+    return _sem_notas(_json(IDENTIDADE))
+
+
+def verificar_identidade(*, canon_digest: str, versao: str,
+                         atestado: dict | None = None,
+                         assinaturas: dict | None = None) -> dict:
+    """O atestado descreve o canon que está no disco?
+
+    Três perguntas independentes: o canon mudou desde o atestado; as obrigações
+    derivadas mudaram; e o rótulo de versão se moveu o bastante para o efeito.
+    """
+    atestado = atestado if atestado is not None else identidade()
+    atuais = assinaturas if assinaturas is not None else assinaturas_de_referencia()
+    atestadas = atestado.get("assinaturas", {})
+
+    mudanca = classificar_compatibilidade(atestadas, atuais)
+    canon_bate = atestado.get("canon_sha256") == canon_digest
+    versao_bate = str(atestado.get("versao")) == str(versao)
+
+    falhas = []
+    if not canon_bate:
+        falhas.append("CANON_SEM_ATESTADO")
+    if not versao_bate:
+        falhas.append("VERSAO_DIVERGE_DO_ATESTADO")
+    if mudanca["efeito"] != "NEUTRA":
+        falhas.append("OBRIGACOES_MUDARAM_SEM_ATESTADO")
+    declarado = atestado.get("compatibilidade")
+    if declarado not in COMPATIBILIDADES:
+        falhas.append("COMPATIBILIDADE_NAO_DECLARADA")
+
+    return {"estado": "OK" if not falhas else "DIVERGENTE",
+            "falhas": falhas, "mudanca": mudanca,
+            "canon_atestado": atestado.get("canon_sha256"),
+            "canon_real": canon_digest,
+            "versao_atestada": atestado.get("versao"), "versao_real": versao}
+
+
+def cobertura_do_catalogo(*, catalogo_=None, politicas_=None) -> dict:
+    """Obrigação do catálogo que nenhuma arquitetura consegue derivar.
+
+    Regra declarada e inalcançável é regra nunca provada. Se uma capability
+    entra no catálogo sem que nenhuma arquitetura a exercite, a obrigação dela
+    nunca passou por prova nenhuma.
+    """
+    cat = catalogo_ if catalogo_ is not None else catalogo()
+    pol = politicas_ if politicas_ is not None else politicas()
+    todas = {c for c in cat if not c.startswith("_")}
+    total = {"projeto": "COBERTURA_DO_CATALOGO", "perfil": "enterprise",
+             "capabilities": [{"capability": c,
+                               "source_ref": "tca/capabilities.json#" + c}
+                              for c in sorted(todas)],
+             "constraints": [], "bindings": [],
+             "requisitos": [], "casos_de_uso": []}
+    derivadas = {o["id"] for o in derivar_obrigacoes(
+        total, catalogo=cat, politicas=pol, perfil_cfg=perfil("enterprise"))}
+
+    declaradas = set()
+    for nome in todas:
+        declaradas |= set((cat[nome].get("obrigacoes") or {}))
+    for nome, p in pol.items():
+        if nome.startswith("_"):
+            continue
+        declaradas |= set((p.get("obrigacoes") or {}))
+
+    exercidas = set()
+    for e in arquiteturas_de_referencia().values():
+        exercidas |= {c["capability"] for c in e.get("capabilities", [])}
+
+    return {
+        "obrigacoes_declaradas": len(declaradas),
+        "obrigacoes_derivaveis": len(declaradas & derivadas),
+        "inalcancaveis": sorted(declaradas - derivadas),
+        "capabilities_sem_arquitetura_de_referencia": sorted(todas - exercidas),
+    }
+
+
+def deriva_de_canon(lock: dict, *, canon_digest: str, versao: str,
+                    assinaturas: dict | None = None) -> dict:
+    """O que mudou na metodologia sob os pés de um projeto já derivado.
+
+    Hash diferente diz que algo mudou. O projeto precisa saber **o quê**: qual
+    obrigação entrou, qual saiu, e se isso quebra o que ele já declarou.
+    """
+    fixado = (lock or {}).get("tca", {})
+    atuais = assinaturas if assinaturas is not None else assinaturas_de_referencia()
+    antes = fixado.get("assinaturas")
+
+    if antes is None:
+        return {"estado": "INDETERMINADO",
+                "porque": "o lock não fixou assinatura de obrigações: a deriva "
+                          "é detectável, o efeito dela não",
+                "canon_fixado": fixado.get("canon_sha256"),
+                "canon_instalado": canon_digest,
+                "canon_mudou": fixado.get("canon_sha256") != canon_digest,
+                "versao_fixada": fixado.get("versao"), "versao_instalada": versao}
+
+    mudanca = classificar_compatibilidade(antes, atuais)
+    return {"estado": "OK" if mudanca["efeito"] == "NEUTRA" else mudanca["efeito"],
+            "canon_fixado": fixado.get("canon_sha256"),
+            "canon_instalado": canon_digest,
+            "canon_mudou": fixado.get("canon_sha256") != canon_digest,
+            "versao_fixada": fixado.get("versao"), "versao_instalada": versao,
+            "mudanca": mudanca}
