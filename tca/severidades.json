@@ -148,8 +148,9 @@
       "violacao": "Operação irreversível sem confirmação humana explícita",
       "criterio": "reversibilidade",
       "severidade": "bloqueante",
-      "origem": "profiles/agentes.json — invariante crítico",
-      "detectado_por": null
+      "origem": "tca/ARQUITETURA.md secao 3bis — obrigacao agente.confirmacao_de_acao_irreversivel",
+      "detectado_por": "tca produto --verificar",
+      "_nota": "Era bloqueante sem detector desde que nasceu: invariante em prosa no perfil, que nenhuma verificacao colhia. A obrigacao da capability agent_runtime lhe da o detector."
     },
     {
       "id": "SEV-019",

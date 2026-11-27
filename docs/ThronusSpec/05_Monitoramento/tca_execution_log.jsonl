@@ -161,3 +161,5 @@
 {"ts": "2026-11-27T22:39:07+00:00", "comando": "doctor", "resultado": "ok", "tca_versao": "2.19.4", "tca_manifesto": "5dfdf5631c21", "detalhes": {"identicos": 35, "divergentes": 0, "ausentes": 0, "extras": 0, "overrides": 0, "canon_regenerado": false, "strict": true}}
 {"ts": "2026-11-27T23:32:02+00:00", "comando": "verify", "resultado": "ok", "tca_versao": "2.19.4", "tca_manifesto": "5dfdf5631c21", "detalhes": {"archives": 1, "falhas": 0, "avisos": 1, "strict": false}}
 {"ts": "2026-11-27T23:32:02+00:00", "comando": "doctor", "resultado": "ok", "tca_versao": "2.19.4", "tca_manifesto": "5dfdf5631c21", "detalhes": {"identicos": 35, "divergentes": 0, "ausentes": 0, "extras": 0, "overrides": 0, "canon_regenerado": false, "strict": true}}
+{"ts": "2026-11-27T23:55:33+00:00", "comando": "verify", "resultado": "ok", "tca_versao": "2.20.0", "tca_manifesto": "6ccd1eb7d7c7", "detalhes": {"archives": 1, "falhas": 0, "avisos": 1, "strict": false}}
+{"ts": "2026-11-27T23:55:42+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.20.0", "tca_manifesto": "6ccd1eb7d7c7", "detalhes": {"testes_agora": 147, "testes_antes": null, "falhas": 0, "avisos": 1}}

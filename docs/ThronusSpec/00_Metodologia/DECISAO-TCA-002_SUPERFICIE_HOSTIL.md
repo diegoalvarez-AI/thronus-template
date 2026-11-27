@@ -85,6 +85,35 @@ comandos de shell") são declaradas **obrigatórias** e nada no canon declara o
 que as limita. A metodologia exige dar disco e shell a um agente e não pede
 nenhuma fronteira em troca.
 
+## 4-bis. Emenda de 27/11/2026 — quatro das seis lacunas fecharam
+
+A §4 abaixo é o registro do primeiro levantamento. Esta emenda registra o
+segundo, feito no mesmo dia, depois que o responsável pediu que as lacunas
+fossem fechadas antes de qualquer obrigação ser escrita.
+
+| lacuna | estado |
+|---|---|
+| **MITRE ATLAS** | **FECHADA.** Clonado `mitre-atlas/atlas-data` e lido localmente: ATLAS **2026.11**, modificado em 27/11/2026 — 16 táticas, 235 técnicas (157 com plataforma `Agentic AI`), 44 mitigações |
+| **OWASP LLM01 Prompt Injection** | **SUBSTITUÍDA.** A página segue em 404, e o terreno passou a ter fonte lida: `AML.T0051` com as subtécnicas direta, indireta e disparada, maturidade `Realized`, mais o ASI01 Agent Goal Hijack |
+| **Procedência de código gerado por IA** | **FECHADA.** ASI05 *Unexpected Code Execution* dá os controles nomeados, e ASI04 dá os de ferramenta e dependência. No ATLAS, `AML.T0017.001` *Autonomous Exploit Development* nomeia a ameaça com maturidade `Realized` |
+| **Práticas de dependência do OpenSSF** | **FECHADA, com achado negativo.** O OSPS Baseline 2026.08.28 declara `QA-02.01`, `QA-02.02`, `DO-06.01`, `BR-05.01`, `BR-06.01`, `DO-03.01`, `DO-03.02`, `VM-04.02`, `VM-05.01` a `VM-05.03` — e **não tem requisito de fixação de versão nem de verificação de assinatura de dependência**. O que mais se aproxima é o *cooldown* do Concise Guide, item 8 |
+| **NIST SP 800-218A** | **ABERTA.** O PDF usa fonte com codificação própria; um extrator escrito com `zlib` recuperou a capa e nada do corpo. Instalar biblioteca de PDF foi recusado pelo ambiente. Seguem confirmadas só as quatro famílias — PO, PS, PW, RV |
+| **ISO/IEC 42001** | **ABERTA, estruturalmente.** Norma paga; `iso.org` devolve 403. Não é obstáculo técnico a vencer, é acesso a comprar |
+
+**Consequência imediata.** O que a §4 declarava como política nossa sem fonte
+— tratar resultado de ferramenta como dado não confiável — **ganhou fonte**:
+`AML.M0030` "Restrict AI Agent Tool Invocation on Untrusted Data" e `AML.M0033`
+"Input and Output Validation for AI Agent Components". A ressalva sobre o MCP
+continua inteira: a especificação dele não afirma isso, e a obrigação não se
+atribui a ela.
+
+**As duas lacunas abertas deixaram de bloquear.** A SP 800-218A trata de quem
+**desenvolve modelo**; o que o pedido pergunta — código escrito por IA — está
+coberto pelo ASI05. A ISO 42001 é sistema de gestão: enquadra governança, não
+reduz superfície.
+
+---
+
 ## 4. O que a pesquisa NÃO estabeleceu
 
 Estas lacunas ficam declaradas. **Nenhuma obrigação do canon pode citar fonte

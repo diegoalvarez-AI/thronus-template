@@ -1,6 +1,5 @@
 {
   "_nota": "Catalogo abstrato. Cada capability declara as obrigacoes que ela implica e em que gate cada uma passa a valer. Tecnologia concreta nunca aparece aqui: ela entra pelo ImplementationBinding do projeto.",
-
   "relational_database": {
     "descricao": "Estado transacional com esquema e integridade referencial.",
     "obrigacoes": {
@@ -142,6 +141,21 @@
     "descricao": "Malha de servico entre processos.",
     "obrigacoes": {
       "malha.politica_de_trafego_declarada": "PRE_DEPLOY_READY"
+    }
+  },
+  "agent_runtime": {
+    "descricao": "Agente que age: escolhe e invoca ferramenta, e a acao tem efeito fora dele.",
+    "_fonte": "OWASP Top 10 for Agentic Applications 2026 (ASI01, ASI02, ASI03, ASI04, ASI05) e LLM06:2025 Excessive Agency; MITRE ATLAS 2026.11 (taticas, tecnicas com plataforma Agentic AI, e mitigacoes AML.M0024 a AML.M0043).",
+    "obrigacoes": {
+      "agente.ferramenta_declarada_e_minima": "DEVELOPMENT_READY",
+      "agente.confirmacao_de_acao_irreversivel": "DEVELOPMENT_READY",
+      "agente.autorizacao_no_destino": "DEVELOPMENT_READY",
+      "agente.identidade_propria_com_prazo": "DEVELOPMENT_READY",
+      "agente.resultado_de_ferramenta_nao_confiavel": "DEVELOPMENT_READY",
+      "agente.geracao_separada_da_execucao": "DEVELOPMENT_READY",
+      "agente.trilha_da_acao": "DEVELOPMENT_READY",
+      "agente.sandbox_com_egresso_declarado": "PRE_DEPLOY_READY",
+      "agente.teto_de_uso_com_corte": "PRE_DEPLOY_READY"
     }
   }
 }

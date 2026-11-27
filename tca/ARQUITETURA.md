@@ -75,7 +75,91 @@ de tudo da seção 2:
   e hash. Prompt em banco ou embutido em código de aplicação não é versionado — é perdido.
 - **Registro de custo por operação**, para que o orçamento seja verificável e não estimado.
 - O agente **nunca executa ação irreversível sem confirmação humana explícita**, e nunca
-  finge ser humano quando questionado diretamente.
+  finge ser humano quando questionado diretamente. Isto deixou de ser só esta frase: é a
+  obrigação `agente.confirmacao_de_acao_irreversivel` da seção 3-bis, e é o que finalmente
+  dá detector à SEV-018.
+
+---
+
+## 3-bis. Agente que age — a dependência que decide
+
+Seção 3 trata o modelo como dependência com preço. Esta trata do que acontece quando a
+saída do modelo **vira ação**: um agente escolhe a ferramenta, monta os argumentos e o
+efeito acontece fora dele.
+
+A diferença não é de grau. Uma chamada de modelo que erra devolve texto errado; uma ação
+de agente que erra apaga registro, transfere valor ou publica o que não devia. E o atacante
+mudou de lugar: o conteúdo que o agente lê — página, documento, resultado de ferramenta,
+memória de conversa — passou a ser o vetor. O MITRE ATLAS 2026.11 nomeia isso com
+maturidade `Realized`, não hipotética: `AML.T0051` injeção de prompt direta e indireta,
+`AML.T0110` envenenamento de ferramenta de agente, `AML.T0086` exfiltração por invocação
+de ferramenta, `AML.T0101` destruição de dado por invocação de ferramenta, `AML.T0017.001`
+desenvolvimento autônomo de exploit.
+
+**Fontes desta seção.** OWASP *Top 10 for Agentic Applications 2026* — ASI01 Agent Goal
+Hijack, ASI02 Tool Misuse and Exploitation, ASI03 Identity and Privilege Abuse, ASI04
+Agentic Supply Chain Vulnerabilities, ASI05 Unexpected Code Execution — e LLM06:2025
+Excessive Agency. MITRE ATLAS 2026.11, mitigações `AML.M0024` a `AML.M0043`. Cada obrigação
+abaixo cita a sua.
+
+As nove obrigações da capability `agent_runtime`:
+
+- **Ferramenta declarada e mínima** — `agente.ferramenta_declarada_e_minima`. Toda ferramenta que o agente pode chamar está numa
+  lista versionada, e nenhuma é de propósito aberto — shell, busca arbitrária de URL,
+  avaliação dinâmica. Ferramenta genérica é privilégio ilimitado com nome de função.
+  *LLM06 "Minimize extensions" e "Avoid open-ended extensions"; ASI02 "Least Agency and
+  Least Privilege for Tools"; ATLAS `AML.M0028`.*
+
+- **Confirmação para ação irreversível** — `agente.confirmacao_de_acao_irreversivel` —
+  com prévia do que vai acontecer. Prévia importa
+  tanto quanto a confirmação: aprovar sem ver o que se aprova é carimbo.
+  *LLM06 "Require user approval"; ASI02 "Action-Level Authentication and Approval";
+  ATLAS `AML.M0029`.*
+
+- **Autorização no destino** — `agente.autorizacao_no_destino`. Quem decide se a ação é permitida é o sistema que a executa,
+  contra política, nunca o modelo que a propôs. O modelo pede; o destino decide.
+  *LLM06 "Complete mediation"; ASI03 "Mandate Per-Action Authorization".*
+
+- **Identidade própria, com escopo e prazo** — `agente.identidade_propria_com_prazo`. O agente não age com credencial de pessoa.
+  Tem identidade não-humana, escopada à tarefa, que expira.
+  *ASI03 "Enforce Task-Scoped, Time-Bound Permissions" e "Isolate Agent Identities";
+  ATLAS `AML.M0026` e `AML.M0027`.*
+
+- **Resultado de ferramenta é dado não confiável** —
+  `agente.resultado_de_ferramenta_nao_confiavel`. Validado contra esquema, e nunca
+  interpretado como instrução. **Esta obrigação é política nossa**: a especificação do MCP
+  declara não confiáveis a descrição e a anotação da ferramenta, e não o resultado — que
+  segue para o modelo sem exigência nenhuma. A fonte da obrigação é o ATLAS.
+  *ATLAS `AML.M0030` "Restrict AI Agent Tool Invocation on Untrusted Data" e `AML.M0033`
+  "Input and Output Validation for AI Agent Components"; ASI01, tratar entrada em
+  linguagem natural como não confiável.*
+
+- **Geração separada da execução** — `agente.geracao_separada_da_execucao`. Código que o agente produz não roda no mesmo passo em
+  que é produzido: há portão de validação entre os dois, e nenhuma avaliação dinâmica em
+  produção.
+  *ASI05 "Architecture and Design — separate code generation from execution with validation
+  gates" e "Ban eval in Production Agents".*
+
+- **Trilha da ação** — `agente.trilha_da_acao`. Toda invocação fica registrada com parâmetros e desfecho, em trilha
+  que o agente não altera, com detecção de desvio declarada. Registrar a chamada ao modelo
+  e não a ação é registrar a intenção e perder o efeito.
+  *ASI02 "Logging, Monitoring, and Drift Detection"; ATLAS `AML.M0024` e `AML.M0038`.*
+
+- **Sandbox com egresso declarado** — `agente.sandbox_com_egresso_declarado`. Execução de ferramenta e de código em ambiente
+  isolado, sem privilégio de administrador, com sistema de arquivos restrito e lista de
+  destinos de saída permitidos.
+  *ASI02 "Execution Sandboxes and Egress Controls"; ASI05 "Execution Environment
+  Security"; ATLAS `AML.M0032`.*
+
+- **Teto de uso com corte** — `agente.teto_de_uso_com_corte`. Limite por ferramenta e por sessão, com corte explícito e
+  degradação declarada ao atingi-lo. Complementa o teto de chamadas da seção 3: ali o
+  limite é da conversa com o modelo, aqui é do efeito no mundo.
+  *ASI02 "Adaptive Tool Budgeting"; ATLAS `AML.M0036`.*
+
+**O que esta seção não decide.** Procedência de ferramenta e de dependência que o agente
+consome — assinatura, atestação, fixação por hash — pertence à cadeia de construção e tem
+fonte própria (ASI04, SLSA, OSPS Baseline). Entra quando o eixo B entrar, e não aqui, para
+que a fronteira da capability não vire depósito.
 
 ---
 

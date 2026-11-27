@@ -1,0 +1,140 @@
+{
+  "schema": "tca/architecture-input/1",
+  "projeto": "PROJECT_ZETA",
+  "descricao": "Agente autonomo que age por ferramenta: recebe demanda por canal interativo, consulta base propria, chama ferramenta com efeito externo e escala para humano quando a acao e irreversivel.",
+  "_por_que_existe": "O perfil `agentes` nao tinha arquitetura de referencia. Capability declarada que nenhuma arquitetura deriva e regra que assinatura nenhuma protege — SEV-039. Esta arquitetura existe para que as obrigacoes de `agent_runtime` entrem na assinatura de identidade e passem por prova.",
+  "perfil": "agentes",
+  "capabilities": [
+    {
+      "capability": "agent_runtime",
+      "source_ref": "ADR-Z01"
+    },
+    {
+      "capability": "ai_gateway",
+      "source_ref": "ADR-Z02"
+    },
+    {
+      "capability": "identity",
+      "source_ref": "ADR-Z03"
+    },
+    {
+      "capability": "audit",
+      "source_ref": "ADR-Z04"
+    },
+    {
+      "capability": "observability",
+      "source_ref": "ADR-Z05"
+    },
+    {
+      "capability": "secret_management",
+      "source_ref": "ADR-Z06"
+    },
+    {
+      "capability": "integration_transport",
+      "source_ref": "ADR-Z07"
+    }
+  ],
+  "bindings": [
+    {
+      "capability": "agent_runtime",
+      "implementacao": "agente-com-ferramenta-declarada",
+      "config": {
+        "ferramentas_em_allowlist": true,
+        "ferramenta_aberta": false,
+        "confirmacao_para_acao_irreversivel": true,
+        "sandbox": true,
+        "egresso_em_allowlist": true
+      },
+      "source_ref": "ADR-Z01"
+    },
+    {
+      "capability": "ai_gateway",
+      "implementacao": "provedor-de-modelo-externo",
+      "config": {
+        "teto_declarado": true
+      },
+      "source_ref": "ADR-Z02"
+    },
+    {
+      "capability": "identity",
+      "implementacao": "identidade-nao-humana-por-agente",
+      "config": {
+        "credencial_com_prazo": true,
+        "credencial_de_humano_reaproveitada": false
+      },
+      "source_ref": "ADR-Z03"
+    },
+    {
+      "capability": "audit",
+      "implementacao": "trilha-append-only",
+      "source_ref": "ADR-Z04"
+    },
+    {
+      "capability": "observability",
+      "implementacao": "log-estruturado",
+      "source_ref": "ADR-Z05"
+    },
+    {
+      "capability": "secret_management",
+      "implementacao": "injecao-por-ambiente",
+      "source_ref": "ADR-Z06"
+    },
+    {
+      "capability": "integration_transport",
+      "implementacao": "cliente-http-com-timeout",
+      "source_ref": "ADR-Z07"
+    }
+  ],
+  "constraints": [],
+  "requisitos": [
+    {
+      "id": "RNF-Z-SEC-001",
+      "texto": "Nenhuma acao irreversivel do agente ocorre sem confirmacao humana explicita, com previa do que vai acontecer.",
+      "obrigacoes": [
+        "agente.confirmacao_de_acao_irreversivel"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-SEC-001"
+    },
+    {
+      "id": "RNF-Z-SEC-002",
+      "texto": "Conteudo que volta de ferramenta e dado nao confiavel: e validado contra esquema e nunca interpretado como instrucao.",
+      "obrigacoes": [
+        "agente.resultado_de_ferramenta_nao_confiavel"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-SEC-002"
+    },
+    {
+      "id": "RNF-Z-SEC-003",
+      "texto": "O agente age com identidade propria, escopada a tarefa e com prazo, nunca com credencial de pessoa.",
+      "obrigacoes": [
+        "agente.identidade_propria_com_prazo"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-SEC-003"
+    },
+    {
+      "id": "RNF-Z-OBS-001",
+      "texto": "Toda invocacao de ferramenta fica registrada com parametros e desfecho, em trilha que o proprio agente nao altera.",
+      "obrigacoes": [
+        "agente.trilha_da_acao"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-OBS-001"
+    },
+    {
+      "id": "RNF-Z-SEC-004",
+      "texto": "O agente nao executa codigo no mesmo passo em que o gera: geracao e execucao sao etapas separadas, com portao de validacao entre elas, e nenhuma avaliacao dinamica em producao.",
+      "obrigacoes": [
+        "agente.geracao_separada_da_execucao"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-SEC-004"
+    },
+    {
+      "id": "RNF-Z-SEC-005",
+      "texto": "Nenhuma ferramenta de proposito aberto — shell, busca arbitraria de URL, avaliacao dinamica de expressao — e exposta ao agente em producao.",
+      "obrigacoes": [
+        "agente.ferramenta_declarada_e_minima"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-SEC-005"
+    }
+  ],
+  "_nota_constraints": "Vazio de proposito. `constraints` exclui capability do escopo, com kind e proveniencia — nao e lugar de regra textual. As duas regras que estavam aqui viraram requisito, que aponta obrigacao."
+}
