@@ -1,0 +1,200 @@
+# DECISAO-TCA-002 — Superfície hostil: abrir três eixos, com fonte
+
+**Data:** 2026-11-27
+**Status:** vigente
+**Relação com a DECISAO-TCA-001:** altera o critério de saída e abre exceção
+nominal ao congelamento. Não a revoga.
+**Natureza:** registro de governança. Não altera canon, não move versão, não
+acrescenta obrigação por si — autoriza que sejam acrescentadas.
+
+---
+
+## 1. A decisão
+
+Três eixos saem do congelamento da `DECISAO-TCA-001` e entram como trabalho
+autorizado:
+
+| eixo | o que entra |
+|---|---|
+| **A · Runtime de agente** | capability nova, com fronteira de ação, identidade própria, credencial efêmera, sandbox com egresso declarado, trilha da ação e validação da saída do planejador |
+| **B · Cadeia de construção** | procedência de artefato de build e inventário de IA — modelo, dado, prompt e agente |
+| **C · Harness como superfície** | o Contrato de Harness passa a declarar e verificar o que o harness alcança, em vez de só exigir que ele alcance |
+
+Mais quatro pares ausentes no vocabulário existente: cifra em repouso,
+rotação e escopo de credencial, canal de saída declarado, e o detector que a
+SEV-018 nunca teve.
+
+**É acréscimo, e está sendo autorizado como acréscimo.** Não vou chamar isto
+de correção para caber na brecha que a 001 deixou aberta para correções.
+
+## 2. Por que a 001 não responde mais sozinha
+
+A 001 foi escrita em 11/09/2026 contra um risco real: oito mudanças
+estruturais num dia deslocaram o centro de gravidade da metodologia de
+pipeline e portões para motor de derivação, sem decisão. O congelamento
+estava certo e continua certo **para aquele risco**.
+
+Ele não cobre este: a 001 pergunta se o motor deve ser o centro. Os três
+eixos acima não são sobre o motor ser o centro — são sobre superfície de
+vulnerabilidade que o canon não nomeia. Deixá-los congelados até a pergunta
+do motor se resolver é pagar risco de segurança para financiar uma decisão de
+arquitetura metodológica.
+
+O que mudou desde 11/09, e que a 001 não podia saber:
+
+1. O ambiente passou a ser atacado com assistência de IA, e o volume de
+   código escrito por IA cresceu. A superfície de revisão mudou de tamanho.
+2. Existe agora vocabulário público e citável para agente que usa ferramenta —
+   o que em setembro ainda não daria obrigação verificável sem invenção.
+
+## 3. O que a pesquisa estabeleceu — e o que sustenta cada eixo
+
+Levantamento de 27/11/2026, cinco frentes, sete fontes lidas.
+
+**Eixo A — sustentado.** O OWASP publica o *Top 10 for Agentic Applications
+2026* (ASI01 a ASI10) e o *Top 10 for LLM Applications 2025*. Foram lidas por
+inteiro as páginas de **LLM06 Excessive Agency**, **ASI02 Tool Misuse and
+Exploitation** e **ASI03 Identity and Privilege Abuse**. Delas vêm, nomeados
+pela fonte: ferramenta mínima e sem ferramenta aberta; aprovação humana com
+pré-visualização para ação destrutiva; mediação completa — autorização no
+destino, não no modelo; sandbox com allowlist de egresso; camada de política
+que trata a saída do planejador como não confiável; teto de uso por
+ferramenta; credencial efêmera vinculada à sessão; nome de ferramenta
+qualificado com versão fixa, falhando fechado em ambiguidade; log imutável de
+invocação com parâmetros e detecção de desvio; identidade não-humana por
+agente, com escopo de tarefa e prazo.
+
+A especificação do **MCP** (2025-06-18) acrescenta controles normativos
+`MUST`: validação de audiência do token, proibição de repasse de token,
+parâmetro `resource` (RFC 8707), validação de esquema de URL com recusa de
+`javascript:`, `data:`, `file:`, proibição de abrir URL por shell, ID de
+sessão não determinístico, PKCE, e consentimento explícito antes de executar
+servidor local configurado por um clique.
+
+**Eixo B — sustentado em parte.** O **SLSA** define a trilha de build em
+níveis: L1 proveniência existe e identifica a saída por digest; L2
+proveniência assinada por plataforma hospedada; L3 plataforma endurecida com
+build isolado e chave inacessível aos passos do usuário. O **perfil de IA do
+SPDX** define o inventário de IA cobrindo modelo, dado de treino, dado de
+produção, **prompt** e **agente** — e, para o agente, as ferramentas e APIs
+que ele pode chamar e os prompts que o governam.
+
+**Eixo C — não precisa de fonte externa.** É contrato próprio da TCA. Hoje
+`CAP-FS` ("ler e escrever arquivos do repositório") e `CAP-SHELL` ("executar
+comandos de shell") são declaradas **obrigatórias** e nada no canon declara o
+que as limita. A metodologia exige dar disco e shell a um agente e não pede
+nenhuma fronteira em troca.
+
+## 4. O que a pesquisa NÃO estabeleceu
+
+Estas lacunas ficam declaradas. **Nenhuma obrigação do canon pode citar fonte
+desta lista até que ela seja lida** — a mesma regra da seção 10 da
+metodologia, aplicada a fonte em vez de cifra.
+
+| lacuna | por que falhou | o que a desbloqueia |
+|---|---|---|
+| **NIST SP 800-218A** — práticas de desenvolvimento seguro para IA generativa | a página do CSRC devolve só moldura; o PDF veio com fonte de codificação própria e não foi extraível nesta máquina | obter o texto por outro meio. Só as quatro famílias — PO, PS, PW, RV — e seus nomes estão confirmados |
+| **MITRE ATLAS** — táticas e técnicas | o site é renderizado por JavaScript; o YAML autoritativo tem 1,22 MB e o GitHub não o renderiza | clonar `mitre-atlas/atlas-data` e ler `dist/v6/` localmente. Confirmado só o formato de ID e que o campo `platforms` inclui "Agentic AI" |
+| **ISO/IEC 42001** | `iso.org` devolveu 403 | outra via de acesso à norma |
+| **OWASP LLM01 Prompt Injection** — controles | a página de detalhe devolveu 404 | outra URL da mesma fonte |
+| **Práticas de dependência do OpenSSF** — pin, assinatura, revisão de atualização | as páginas de projeto voltaram vazias | ler o OSPS Baseline |
+| **Procedência de código gerado por IA** | nenhuma fonte lida trata disso | é o eixo mais importante do pedido e o de sustentação mais fraca. Ver §7 |
+
+**Resultado de ferramenta como dado não confiável:** a especificação do MCP
+**não** afirma isso. Ela trata descrição e anotação de ferramenta como não
+confiáveis, e o resultado segue direto para o modelo sem exigência de
+tratamento. Se o canon exigir, é **política própria do produto**, e não se
+atribui à especificação.
+
+## 5. Regulatório: o que está em vigor, e de quem
+
+**União Europeia.** Aplicação e fiscalização do AI Act desde 02/08/2026,
+incluindo as obrigações de transparência do art. 50. Obrigações de quem
+desenvolve sistema de alto risco: gestão de risco por todo o ciclo,
+governança de dado, documentação técnica, registro automático de eventos,
+instruções de uso, projeto que permita supervisão humana, precisão e robustez
+e cibersegurança, sistema de gestão de qualidade, avaliação de conformidade e
+registro em banco de dados da UE. Alto risco do Anexo III: 02/12/2027.
+
+**Brasil.** Não há obrigação de IA em vigor. O PL 2338/2023 foi aprovado pelo
+Senado e remetido à Câmara em 17/03/2025; a página do Senado registra
+"Tramitação encerrada · Destino: À Câmara dos Deputados". Não houve sanção. A
+situação na Câmara não foi verificada, e o texto do projeto não foi lido.
+Nenhum regulamento da ANPD sobre IA foi encontrado nas páginas acessíveis — a
+página de documentos devolveu 401, então a ausência não é conclusiva.
+
+**Consequência para o canon:** obrigação regulatória de IA entra como
+**aplicável quando o cliente estiver no escopo**, nunca como padrão universal.
+Tratar o PL 2338 como vigente seria afirmar lei que não existe.
+
+## 6. O que sai do congelamento, e o que continua
+
+**Sai:** os eixos A, B e C, e os quatro pares da §1.
+
+**Continua congelado:** tudo o mais da 001 — conceito novo, capability nova,
+política nova, estado novo, camada nova e dimensão nova que não pertençam a
+estes três eixos. Em particular, continua congelada a promoção do motor de
+derivação a centro da metodologia.
+
+**Continua permitido, como na 001:** correção de duplicação comprovada,
+correção de defeito com evidência, aplicação do que já existe a contexto
+novo, e medição.
+
+Toda mudança de canon continua passando pelo portão de identidade, que mede o
+efeito em vez de aceitá-lo declarado. Um eixo autorizado não é um eixo
+dispensado de atestado.
+
+## 7. Critério de saída, reescrito
+
+A 001 exigia o motor pegando classe real de erro em dois contextos
+independentes, e previa `thronus-os` e `QualiEdu` como esses contextos. Isso
+muda por dois motivos: retrofit mede custo de adoção de legado, não custo do
+método; e o canon contra o qual se mediria está em revisão.
+
+**Novo veículo:** os contextos passam a ser os projetos que começarem a
+partir desta decisão, que declaram arquitetura no início — a condição
+desenhada. A medição sai como subproduto, não como campanha.
+
+**A pergunta do motor permanece aberta e com o mesmo critério:** consolidar
+passa a ser suportado se, em pelo menos dois contextos independentes, o motor
+pegar classe real de erro que portão de processo não pegaria, com custo de
+declaração proporcional. Conter como camada complementar passa a ser a
+conclusão se o ganho aparecer quase todo sobre estrutura específica de um
+projeto, ou se o custo de declaração dominar o benefício.
+
+**O dado que corta contra o motor continua valendo** e precisa continuar
+sendo colhido: três dos oito piores defeitos do ciclo de setembro vieram de
+verificação contra infraestrutura real, nenhum do motor. O eixo A é, em boa
+parte, verificação de campo — sandbox que recusa egresso, token que expira,
+destino que nega. Se o ganho dos três eixos aparecer predominantemente ali,
+isso é evidência a favor da verificação de campo, não do motor, e precisa ser
+registrado como tal.
+
+**Por eixo, o que encerra:**
+
+- **A** encerra quando a SEV-018 tiver detector e um agente de referência
+  reprovar por cada obrigação nova, com controle negativo.
+- **B** encerra quando um projeto produzir proveniência verificável e
+  inventário de IA que nomeie as ferramentas de cada agente.
+- **C** encerra quando o Contrato de Harness declarar fronteira verificável e
+  o `tca doctor` reprovar harness sem fronteira declarada.
+
+## 8. O que esta decisão não decide
+
+- **Não decide a procedência de código gerado por IA.** É o que motivou o
+  pedido, e é a lacuna de pior sustentação: nenhuma das fontes lidas trata do
+  assunto. Fica como pergunta aberta, com o NIST SP 800-218A e o ATLAS como
+  fontes a obter. Inventar obrigação aqui seria exatamente o que a seção 10 da
+  metodologia proíbe, um nível acima — regra sem fonte em vez de cifra sem
+  fonte.
+- **Não decide FinOps nem TCO.** O canon tem registro de custo e orçamento de
+  chamadas de modelo, e nada de custo de infraestrutura ou custo por fase em
+  dinheiro. É lacuna real e é de outra natureza: não reduz superfície de
+  vulnerabilidade. Fica fora destes eixos, com decisão própria.
+- **Não decide a ordem de execução dos três eixos.** Decisão de agenda, do
+  responsável do produto.
+
+---
+
+**Assinatura:** pendente — portão `governance`, signatário conforme
+`tca.signatarios.json`.
