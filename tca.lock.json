@@ -1,9 +1,9 @@
 {
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
-    "versao": "2.19.4",
-    "ref": "9c93f4431ebedc34457c816bd5784a4a4014929b",
-    "canon_sha256": "a60fff026745f5ea3fbd57eb4e1d001c760127d406cfdc676651650ed4619d20",
+    "versao": "2.20.0",
+    "ref": "752cb91a102ca5b2d52f955526202f1cad6da865",
+    "canon_sha256": "af2783f14dc30bfe4749fde8b414ea014ca30f838403888b3babdb0ea06925fd",
     "assinaturas": {
       "alpha": {
         "obrigacoes": [
@@ -231,6 +231,48 @@
         ],
         "superficies": [],
         "digest": "fd97b73bcb7ef5000caf4dfe5cd70c19dff10f56d89a2f88f88647b98454377d"
+      },
+      "zeta": {
+        "obrigacoes": [
+          "agente.autorizacao_no_destino@DEVELOPMENT_READY",
+          "agente.confirmacao_de_acao_irreversivel@DEVELOPMENT_READY",
+          "agente.ferramenta_declarada_e_minima@DEVELOPMENT_READY",
+          "agente.geracao_separada_da_execucao@DEVELOPMENT_READY",
+          "agente.identidade_propria_com_prazo@DEVELOPMENT_READY",
+          "agente.resultado_de_ferramenta_nao_confiavel@DEVELOPMENT_READY",
+          "agente.sandbox_com_egresso_declarado@PRE_DEPLOY_READY",
+          "agente.teto_de_uso_com_corte@PRE_DEPLOY_READY",
+          "agente.trilha_da_acao@DEVELOPMENT_READY",
+          "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
+          "controle_de_acesso.concessao_de_papel_auditada@PRE_DEPLOY_READY",
+          "controle_de_acesso.negacao_por_padrao@DEVELOPMENT_READY",
+          "controle_de_acesso.rbac@DEVELOPMENT_READY",
+          "controle_de_acesso.sessao_expirada_recusada@DEVELOPMENT_READY",
+          "controle_de_acesso.teste_negativo_obrigatorio@DEVELOPMENT_READY",
+          "dependencia_externa.chave_de_idempotencia@DEVELOPMENT_READY",
+          "dependencia_externa.circuit_breaker@PRE_DEPLOY_READY",
+          "dependencia_externa.retry@DEVELOPMENT_READY",
+          "dependencia_externa.teste_de_falha_de_dependencia@PRE_DEPLOY_READY",
+          "dependencia_externa.timeout_obrigatorio@DEVELOPMENT_READY",
+          "evidencia.dado_sintetico@ENVIRONMENT_BASELINE_READY",
+          "evidencia.higiene_do_repositorio@ENVIRONMENT_BASELINE_READY",
+          "modelo_de_linguagem.fallback_sem_modelo@DEVELOPMENT_READY",
+          "modelo_de_linguagem.orcamento_de_chamadas@PRE_DEPLOY_READY",
+          "modelo_de_linguagem.prompt_versionado_com_ancora@DEVELOPMENT_READY",
+          "modelo_de_linguagem.registro_de_custo@DEVELOPMENT_READY",
+          "observabilidade.correlation_id@DEVELOPMENT_READY",
+          "observabilidade.health@ENVIRONMENT_BASELINE_READY",
+          "observabilidade.log_estruturado@DEVELOPMENT_READY",
+          "observabilidade.metricas_taxa_erro_duracao@PRE_DEPLOY_READY",
+          "observabilidade.ms_id_no_release@DEVELOPMENT_READY",
+          "operacao.escalonamento_humano_declarado@DEVELOPMENT_READY",
+          "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
+          "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
+          "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+          "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY"
+        ],
+        "superficies": [],
+        "digest": "9ff897a881838f7e08af06d42c9da167a1e9aac8042bf9f602909fda6fbb09e8"
       }
     },
     "instalado_em": "2026-11-27"
