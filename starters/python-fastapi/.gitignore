@@ -1,0 +1,14 @@
+# Artefato de build do starter Python. Fica aqui, e não na raiz: a raiz do
+# template é agnóstica de stack, e regra de linguagem vive onde a linguagem
+# vive — o mesmo lugar que `tca/.gitignore` já ocupa para o pacote da TCA.
+#
+# Entra junto com o do starter Django, e não depois: é a mesma linguagem e o
+# mesmo artefato. O defeito apareceu lá; esperar que apareça aqui também para
+# então corrigir seria tratar como coincidência o que é classe.
+
+# Bytecode.
+__pycache__/
+*.py[cod]
+
+# Cache do runner, quando o projeto derivado adotar pytest.
+.pytest_cache/

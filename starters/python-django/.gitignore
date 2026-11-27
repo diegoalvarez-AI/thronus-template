@@ -1,0 +1,13 @@
+# Artefato de build do starter Python. Fica aqui, e não na raiz: a raiz do
+# template é agnóstica de stack, e regra de linguagem vive onde a linguagem
+# vive — o mesmo lugar que `tca/.gitignore` já ocupa para o pacote da TCA.
+#
+# Cada regra abaixo cobre algo que este starter comprovadamente produz.
+# Lista que cresce por conveniência deixa de ser regra e passa a ser hábito.
+
+# Bytecode. Dois destes chegaram ao índice do template por falta desta linha.
+__pycache__/
+*.py[cod]
+
+# Cache do runner declarado em `pytest.ini`.
+.pytest_cache/
