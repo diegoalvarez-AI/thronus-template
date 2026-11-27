@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.19.3",
-  "canon_sha256": "a04df7646b963e43967fd400ff1a9297f266c4c6e80d3f12134d5048ad035b18",
+  "versao": "2.19.4",
+  "canon_sha256": "a60fff026745f5ea3fbd57eb4e1d001c760127d406cfdc676651650ed4619d20",
   "compatibilidade": "NEUTRA",
-  "porque": "Aresta de fronteira externa deixa de contar como aresta interna no calculo de alcancabilidade. Terminal que so um sistema externo produz nao pode aparecer alcancavel — era a mesma afirmacao vacuosa da PJI, um nivel abaixo. Nenhuma obrigacao nem superficie derivada muda.",
+  "porque": "Secao 10 - procedencia de cifras em artefato de saida. Numero em artefato destinado a decisao de terceiro e apurado de uma fonte, nunca digitado. Entram cinco obrigacoes, emissor que confere a si mesmo na emissao, conferidor que le o artefato emitido e laudo de procedencia ao lado do documento. Efeito NEUTRA: nenhuma obrigacao ou superficie derivada muda. A ligacao ao catalogo de obrigacoes e a severidade correspondente ficam adiadas pelo congelamento da DECISAO-TCA-001.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 69,
     "obrigacoes_derivaveis": 69,

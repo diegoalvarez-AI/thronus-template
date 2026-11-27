@@ -298,6 +298,7 @@ Serviços de aplicação dependem de interfaces/contratos (em `application/ports
 - **Independência de harness**: nenhum artefato cita ferramenta de harness pelo nome — apenas as capacidades do Contrato de Harness (seção 0).
 - **Substrato antes da funcionalidade**: as obrigações de `tca/ARQUITETURA.md` aplicáveis ao perfil são instaladas na MS-000, não acrescentadas depois. Acrescentar controle de acesso ou observabilidade depois de vinte Micro Specs é a refatoração cara que o método existe para evitar.
 - **Conteúdo gerado não se edita**: arquivo com marcador de geração é reescrito na próxima execução do comando que o produz.
+- **Cifra não se digita**: número em artefato destinado a decisão de terceiro é apurado de uma fonte, nunca escrito à mão no texto. Ver seção 10.
 
 ## 8. Convenção de testes
 
@@ -320,3 +321,67 @@ Após o ADR aprovado em [ESTADO_ARCHITECTURE]:
 O script copia `starters/<stack>/` sobre a raiz, renomeia os diretórios do pacote e
 resolve os placeholders. Antes disso a raiz é deliberadamente agnóstica: sem dependências,
 sem runner de testes, sem `.env`.
+
+## 10. Procedência de cifras em artefato de saída
+
+**Artefato de saída** é todo documento que deixa o projeto para alguém decidir sobre
+ele: parecer, relatório, nota técnica, sumário executivo, apresentação. O que vale
+aqui não vale para rascunho de trabalho.
+
+A regra é uma: **número em artefato de saída não se digita — se apura.**
+
+O defeito que ela impede não é raro nem evidente. Um número digitado à mão no meio de
+uma frase é indistinguível, na revisão, de um número apurado: os dois são texto. Ele
+não acompanha a regeração do artefato, então envelhece calado. E quando está errado,
+erra exatamente no ponto em que o documento deveria sustentar — porque é ali que o
+leitor vai ancorar a decisão. O caso que originou esta seção: um documento destinado a
+um colegiado afirmou um percentual que ninguém havia medido, montado por analogia com
+outro indicador do mesmo item.
+
+### As cinco obrigações
+
+1. **Toda cifra passa por um registro que exige valor e fonte juntos.** A fonte
+   descreve de onde o valor saiu — arquivo, campo, contagem, consulta. Ela vai para o
+   laudo, não para o código: o objetivo é que a cifra seja auditável sem ler o
+   programa que a produziu.
+
+2. **Arredondamento é explícito.** Valor fracionário sem casas declaradas é recusado.
+   Não existe padrão silencioso: arredondar sem pedido muda o número que o leitor vai
+   citar adiante, e a diferença só aparece quando alguém confere.
+
+3. **Exceção se declara com motivo.** Número de artigo de lei, data, ordinal de seção,
+   formato de papel e identificador de versão não vêm de apuração — e por isso mesmo
+   entram numa lista explícita, cada um com a razão. Lista de exceções sem motivo
+   cresce por conveniência até cobrir tudo.
+
+4. **Texto copiado de artefato se cita, não se parafraseia.** Ao descrever o conteúdo
+   de um artefato, reproduza o trecho e registre a fonte da citação. A paráfrase é
+   onde o número muda de valor sem que ninguém perceba.
+
+5. **Número extraído de texto formatado é número sem procedência.** Função que apura
+   devolve o valor; a frase legível é montada depois, por quem exibe. Devolver só a
+   frase obriga quem precisa do número a arrancá-lo da string — e aí a procedência se
+   perdeu.
+
+### Como se verifica
+
+Dois mecanismos, e os dois são necessários:
+
+- **O emissor confere a si mesmo e aborta.** Antes de dar o documento por pronto, ele
+  varre o próprio texto, extrai todas as cifras e recusa terminar se alguma não tiver
+  procedência. Falhar na emissão custa um minuto; falhar depois do envio custa o
+  documento.
+
+- **Um conferidor lê o artefato EMITIDO, não o código.** É a única leitura que serve:
+  no código, cifra digitada e cifra apurada são ambas texto. O conferidor compara os
+  números do documento com o laudo gravado ao lado dele e aponta o que sobrar. Vale o
+  contrato de conferidor da seção de portões: corpus declarado, três resultados e
+  controle negativo que semeia o defeito real — um número digitado à mão — e exige que
+  seja pego.
+
+### O laudo
+
+O emissor grava, ao lado do artefato, um laudo com duas listas: as cifras apuradas,
+cada uma com sua fonte, e as exceções, cada uma com seu motivo. O laudo é o que
+permite a quem recebe o documento conferir qualquer número sem pedir explicação a
+quem o produziu — e é o que torna a regra verificável em vez de declaratória.
