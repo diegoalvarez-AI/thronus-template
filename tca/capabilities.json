@@ -100,7 +100,7 @@
   },
   "backup": {
     "descricao": "Estado recuperavel apos perda.",
-    "_fonte": "ARQUITETURA.md secao 1-bis declara que recuperacao tem fonte propria e seccao propria, ainda em DIVIDA-TCA-003; a cifra em repouso dessa capability vem da secao 1-bis. Copia periodica e RTO medido ficam ancorados na politica restore_verification_if_required, porque copia que ninguem restaurou nao e copia, e arquivo.",
+    "_fonte": "ARQUITETURA.md secao 7-bis — recuperacao: periodicidade e janela de retencao declaradas, e RTO medido em ensaio e nao estimado em reuniao. A cifra em repouso desta capability vem da secao 1-bis. Precedente medido: o par snapshot/restore do QualiEdu, pre-condicao de deploy naquele projeto justamente porque a copia so vale depois de restaurada.",
     "obrigacoes": {
       "recuperacao.copia_periodica": "PRE_DEPLOY_READY",
       "recuperacao.rto_medido": "PRE_DEPLOY_READY",

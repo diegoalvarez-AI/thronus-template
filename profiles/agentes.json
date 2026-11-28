@@ -86,7 +86,9 @@
     "synthetic_verification_data",
     "evidence_repository_hygiene",
     "journey_integrity_if_human_release",
-    "layer_contract"
+    "layer_contract",
+    "backup_if_required",
+    "restore_verification_if_required"
   ],
   "obrigacoes_transversais": {
     "operacao.escalonamento_humano_declarado": {

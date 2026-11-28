@@ -160,12 +160,22 @@ class ProsaECatalogoLigados(unittest.TestCase):
             self.assertTrue(curto in ARQUITETURA,
                             f"{nome} voltou a ficar sem prosa")
 
-    #: Obrigações cujo identificador ainda não aparece na prosa, medidas em
-    #: 28/11/2026. A catraca: pode encolher sem atrito, não pode crescer.
-    #: Ver `DIVIDA-TCA-003`. Em boa parte dos casos o conceito ESTÁ descrito —
-    #: timeout, retry e correlation id estão nas seções 2 e 4 — e o que falta
-    #: é o vínculo com o identificador. Em `recuperacao.*` falta a prosa.
-    SEM_VINCULO = 56
+    #: Obrigações cujo identificador ainda não aparece na prosa. A catraca:
+    #: pode encolher sem atrito, não pode crescer. Ver `DIVIDA-TCA-003`.
+    #: Em boa parte dos casos o conceito ESTÁ descrito — timeout, retry e
+    #: correlation id estão nas seções 2 e 4 — e falta só o vínculo.
+    #:   28/11  56 — medida inicial
+    #:   28/11  55 — a seção 7-bis descreve recuperação
+    #:
+    #: **Limitação declarada desta medida.** Ela confere a PRESENÇA do
+    #: identificador no documento, não que ele esteja descrito. A seção 1-bis
+    #: nomeava as três de `recuperacao.*` só para dizer que NÃO as cobria, e
+    #: essa menção de adiamento contava como vínculo — por isso escrever a
+    #: seção inteira derrubou a conta em um, e não em quatro. A catraca serve
+    #: ao que foi feita para servir, impedir obrigação nova de nascer sem
+    #: prosa; como medida de cobertura ela superestima. `test_recuperacao.py`
+    #: mostra a forma mais forte: procurar o identificador DENTRO da seção.
+    SEM_VINCULO = 55
 
     def test_o_vinculo_que_falta_nao_cresce(self):
         todas = todas_as_obrigacoes()

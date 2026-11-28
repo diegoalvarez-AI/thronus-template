@@ -2,7 +2,7 @@
 
 **Registrada em:** canon `2.22.0`
 **Descoberta por:** a varredura escrita para os três pares restantes da `DECISAO-TCA-002`
-**Estado:** aberta, com catraca em `tca/tests/test_segredo_e_rede.py`
+**Estado:** parcialmente paga — a seção de recuperação saiu no canon `2.24.0`; o vínculo entre prosa e catálogo segue aberto, com catraca
 **Não é pré-condição de:** nada da `DECISAO-TCA-002` — os quatro pares fecharam
 
 ## O achado
@@ -41,19 +41,46 @@ O custo disso é real mas limitado: quem lê o `ARQUITETURA.md` entende a obriga
 recebe o achado do `tca produto` tem de adivinhar qual parágrafo a descreve. A correção é
 mecânica — citar o identificador ao lado do nome corrente — e não muda nenhuma regra.
 
-### Conceito ausente — `recuperacao.*`
+### Conceito ausente — `recuperacao.*` · **pago em 2.24.0**
 
-Três obrigações não têm prosa nenhuma: `recuperacao.copia_periodica`,
+Três obrigações não tinham prosa nenhuma: `recuperacao.copia_periodica`,
 `recuperacao.copia_verificada` e `recuperacao.rto_medido`. A seção 1-bis as deixou de fora
 deliberadamente, e disse por quê: *"não entra de carona: tem fonte própria e merece seção
-própria."*
+própria."* `escalabilidade.ensaio_de_restauracao` está na mesma família e caiu na mesma
+seção.
 
-Cópia que ninguém restaurou não é cópia, é arquivo; e RTO declarado sem ensaio é número que
-se descobre errado no pior dia possível. Isso pede seção, com a fonte que a sustenta — não
-um identificador acrescentado a um parágrafo que fala de outra coisa.
+Saiu a **seção 7-bis**, vizinha da reversibilidade pelo par que as duas formam —
+reversibilidade desfaz o que foi aplicado de propósito, recuperação desfaz o que aconteceu
+sem querer.
 
-`escalabilidade.ensaio_de_restauracao` está na mesma família e cai na mesma seção quando ela
-for escrita.
+**E ao escrevê-la apareceu o defeito que a ausência de prosa escondia.** As duas obrigações
+que dão sentido às outras duas — cópia verificada e ensaio de restauração — eram listadas
+**só pelo perfil `enterprise`**. Projeto `standard` que declarava `backup` recebia *faça
+cópia periódica* e *declare o RTO*, e nada que exigisse verificar a cópia ou ensaiar a
+restauração. O catálogo entregava, para tudo abaixo de `enterprise`, exatamente a
+configuração que a seção existe para condenar.
+
+O filtro de perfil não acrescentava discriminação ali: as duas políticas já valem
+`aplica_se: {capability: backup}`, e é a capability que decide quem as recebe. A lista do
+perfil só **subtraía** a regra de quem tem backup e não é `enterprise`. Passaram a valer em
+`micro`, `agentes` e `standard`.
+
+**Uma lacuna de medição, encontrada no mesmo passo.** Nenhuma arquitetura de referência era
+`standard` **com** `backup`, e a identidade mede efeito através das seis referências: a
+mudança acima mediria `NEUTRA` sendo `ADITIVA` no campo. A `SEV-039` guarda obrigação
+inalcançável, não combinação não exercida. `PROJECT_EPSILON` passou a declarar `backup`,
+com o motivo escrito no próprio arquivo.
+
+**Ausência de verificação aqui é residual, não bloqueante**, e a seção diz por quê: a seção 8
+afirma que o contrato de camadas **é** verificado mecanicamente, e ficar sem verificação ali
+contradiz o canon (`SEV-046`). Aqui o canon enuncia a exigência pela primeira vez, e marcá-la
+obrigatória estenderia a afirmação além do que ela diz — o mesmo raciocínio já registrado no
+verbete da `SEV-019`.
+
+**O que ficou declaradamente de fora:** RPO, porque é consequência da periodicidade e dois
+números que podem divergir sem que nada acuse são pior que um; e recuperação
+geograficamente separada, porque é decisão de arquitetura com custo real e a TCA não
+dimensiona custo de infraestrutura de projeto nenhum.
 
 ## A catraca
 
@@ -61,8 +88,21 @@ A dívida é de recuperação, não de reincidência. `test_o_vinculo_que_falta_
 o número medido como teto:
 
 ```python
-SEM_VINCULO = 56
+SEM_VINCULO = 55   # era 56 antes da seção 7-bis
 ```
+
+**E aqui há uma limitação que o pagamento da recuperação expôs.** Escrever uma seção inteira,
+com quatro obrigações descritas, derrubou a conta em **um**. O motivo: a varredura confere a
+**presença** do identificador no documento, não que ele esteja descrito — e a seção 1-bis
+*nomeava* as três de `recuperacao.*` justamente para dizer que **não** as cobria. Menção de
+adiamento contava como vínculo.
+
+A catraca continua servindo ao que foi feita para servir: impedir que obrigação nova nasça
+sem prosa. Como medida de cobertura, ela **superestima**, e isso fica declarado em vez de
+inferido. A forma mais forte está em `test_recuperacao.py`: procurar o identificador **dentro
+da seção** que deve descrevê-lo, com controle negativo que prova que o recorte discrimina.
+Generalizar essa forma para as 55 restantes exige mapear obrigação → seção, que é o trabalho
+que esta dívida ainda carrega.
 
 Pode encolher sem atrito nenhum; não pode crescer. **Obrigação nova nasce com a prosa que a
 nomeia** — foi assim que as quatro desta MicroSpec entraram, e é o que a trava
@@ -85,6 +125,13 @@ Dois motivos, e o segundo é o que decide.
    descrita que ninguém confere — a `SEV-034`, que é justamente o defeito gêmeo deste. As
    duas se pagam juntas, com a `DIVIDA-TCA-002`, onde a mesma pergunta já está aberta para
    os sete bloqueantes mecânicos.
+
+   > **Emenda de 28/11/2026.** A `DIVIDA-TCA-002` foi paga, e com ela a resposta a este
+   > ponto: a cadeia de recuperação até o portão **já funcionava** pelo caminho genérico —
+   > `SEV-034` quando falta verificação declarada, `SEV-035` quando a declarada reprova,
+   > colhidas por `tca produto`. O que faltava não era mecanismo, era a prosa que diz o que
+   > verificar. Foi o mesmo diagnóstico da `SEV-019`: campo nulo porque ninguém conferiu, não
+   > porque faltasse maquinaria.
 
 Enquanto isso, a declaração é honesta: a seção 1-bis diz em texto o que não cobre, e aponta
 para cá.

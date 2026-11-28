@@ -27,6 +27,10 @@
     {
       "capability": "integration_transport",
       "source_ref": "ADR-E06"
+    },
+    {
+      "capability": "backup",
+      "source_ref": "ADR-E07"
     }
   ],
   "bindings": [
@@ -67,6 +71,12 @@
         "capacidade_comprovada": false
       },
       "source_ref": "ADR-E06"
+    },
+    {
+      "capability": "backup",
+      "implementacao": "copia-periodica-com-retencao",
+      "config": {},
+      "source_ref": "ADR-E07"
     }
   ],
   "constraints": [],
@@ -200,5 +210,6 @@
         }
       ]
     }
-  ]
+  ],
+  "_porque_backup": "Nenhuma arquitetura de referencia era standard COM backup, e isso tornava invisivel a mudanca que atinge projeto standard real: a identidade mede efeito atraves das seis referencias, e combinacao perfil x capability que nenhuma exerce produz NEUTRA para mudanca que e ADITIVA no campo. A SEV-039 guarda obrigacao inalcancavel, nao combinacao nao exercida — e a lacuna apareceu ao escrever a secao de recuperacao, quando as duas politicas sairam de enterprise-only."
 }

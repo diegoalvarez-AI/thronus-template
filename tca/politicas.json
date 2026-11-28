@@ -62,7 +62,7 @@
   },
   "backup_if_required": {
     "descricao": "Onde ha estado durabel declarado, ha copia.",
-    "_fonte": "ARQUITETURA.md secao 1-bis declara recuperacao como seccao propria pendente (DIVIDA-TCA-003). O nucleo desta politica e que copia verificada e diferente de copia feita: copia que ninguem restaurou e arquivo, nao copia.",
+    "_fonte": "ARQUITETURA.md secao 7-bis — copia que ninguem restaurou nao e copia, e arquivo. Backup que roda e reporta sucesso prova que a escrita terminou, e nao prova que o conteudo e restauravel, que o esquema confere, nem que a chave de cifra ainda existe.",
     "obrigacoes": {
       "recuperacao.copia_verificada": "PRE_DEPLOY_READY"
     },
@@ -72,7 +72,7 @@
   },
   "restore_verification_if_required": {
     "descricao": "Copia que nunca foi restaurada nao e copia.",
-    "_fonte": "ARQUITETURA.md secao 6 — teste de carga com volume realista antes do go-live, aplicado a restauracao: 'funciona com 50 registros' e 'funciona com 40 mil' sao sistemas diferentes, e isso vale para o ensaio de restauracao tanto quanto para a leitura.",
+    "_fonte": "ARQUITETURA.md secao 7-bis, com a secao 6: o ensaio acontece com volume realista, porque 'funciona com 50 registros' e 'funciona com 40 mil' sao sistemas diferentes, e restauracao e onde o volume muda a ordem de grandeza do tempo. E por isso que a obrigacao vive no dominio escalabilidade — o que se mede e a escala, e e a escala que invalida o RTO.",
     "obrigacoes": {
       "escalabilidade.ensaio_de_restauracao": "PRE_DEPLOY_READY"
     },

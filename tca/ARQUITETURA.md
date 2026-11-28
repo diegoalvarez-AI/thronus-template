@@ -103,9 +103,10 @@ se dimensiona antes de prometer, em vez de entrar como obrigação universal.
   especificação do MCP, seção SSRF.*
 
 **O que esta seção não cobre.** Recuperação — `recuperacao.copia_periodica`,
-`recuperacao.copia_verificada` e `recuperacao.rto_medido` — também existe no catálogo sem
-prosa aqui, e não entra de carona: tem fonte própria e merece seção própria. Fica em
-`DIVIDA-TCA-003`, junto do vínculo que falta entre prosa e catálogo.
+`recuperacao.copia_verificada` e `recuperacao.rto_medido` — também existia no catálogo sem
+prosa aqui, e não entrou de carona: tem fonte própria e merecia seção própria. **Ganhou a
+dela na seção 7-bis**, e foi ao escrevê-la que apareceu o defeito que a ausência de prosa
+escondia. O que resta da `DIVIDA-TCA-003` é só o vínculo entre prosa e catálogo.
 
 ---
 
@@ -365,6 +366,83 @@ limiar que produz exceção em quase todos. Fica como pergunta aberta, com fonte
 - **Operação destrutiva atrás de marcador de execução única**, nunca de parâmetro de
   configuração: configuração se altera por engano; marcador, não.
 - **Feature flag** para Micro Spec de raio alto.
+
+---
+
+## 7-bis. Recuperação
+
+Quatro obrigações de recuperação existiam no catálogo e **nenhuma era descrita aqui**. A
+seção 1-bis as deixou de fora de propósito, dizendo que têm fonte própria e merecem seção
+própria — e a `DIVIDA-TCA-003` registrou a pendência em vez de resolvê-la de carona.
+
+Ao escrever esta seção apareceu o defeito maior, que a ausência de prosa escondia: as duas
+obrigações que **dão sentido** às outras duas eram listadas **só pelo perfil `enterprise`**.
+Um projeto `standard` que declarava `backup` recebia *faça cópia periódica* e *declare o
+RTO*, e não recebia nada que exigisse a cópia verificada nem o ensaio de restauração. O
+catálogo entregava, para tudo abaixo de `enterprise`, exatamente a configuração que esta
+seção existe para condenar: cópia que ninguém restaurou.
+
+O filtro de perfil não acrescentava discriminação nenhuma ali. As duas políticas já valem
+`aplica_se: {capability: backup}` — projeto sem backup não as recebe, e é a capability que
+decide. O que a lista do perfil fazia era **subtrair** a regra de quem tem backup e não é
+`enterprise`. As duas passaram a valer em `micro`, `agentes` e `standard`.
+
+### As quatro obrigações
+
+- **Cópia periódica** — `recuperacao.copia_periodica`. Periodicidade e janela de retenção
+  declaradas, não herdadas do padrão da ferramenta. Retenção que ninguém escolheu é retenção
+  que se descobre no dia do incidente, e normalmente é mais curta do que o necessário.
+- **Cópia verificada** — `recuperacao.copia_verificada`. **Cópia que ninguém restaurou não é
+  cópia, é arquivo.** Backup que roda e reporta sucesso prova que o processo de escrita
+  terminou — e não prova que o conteúdo é restaurável, que o esquema confere, nem que a
+  chave de cifra ainda existe. Verificar é restaurar e conferir o restaurado.
+- **RTO medido** — `recuperacao.rto_medido`. O tempo objetivo de recuperação é **medido em
+  ensaio**, não estimado em reunião. RTO declarado sem ensaio é número que se descobre errado
+  no pior dia possível, e é pior que nenhum número: compromete terceiro com uma promessa que
+  ninguém cronometrou.
+- **Ensaio de restauração** — `escalabilidade.ensaio_de_restauracao`. O ensaio acontece com
+  volume realista, pelo mesmo argumento da seção 6: *"funciona com 50 registros"* e
+  *"funciona com 40 mil"* são sistemas diferentes, e restauração é justamente onde o volume
+  muda a ordem de grandeza do tempo. Por isso ele vive no domínio `escalabilidade` e não em
+  `recuperacao` — o que se mede ali é a escala, e é a escala que invalida o RTO.
+
+As quatro valem em `PRE_DEPLOY_READY`: recuperação é condição para expor a alguém que não
+seja o time, e não para começar a construir.
+
+*Fonte: seção 6 deste documento, de onde vem a exigência de volume realista antes do
+go-live, e seção 7, com a qual recuperação faz par — reversibilidade desfaz o que foi
+aplicado de propósito, recuperação desfaz o que aconteceu sem querer. O precedente medido é
+o par snapshot/restore do QualiEdu, pré-condição de deploy naquele projeto justamente porque
+a cópia só vale depois de restaurada.*
+
+### Por que a ausência de verificação aqui é residual, e não bloqueante
+
+As três obrigações de camadas da seção 8 carregam `_verificacao_obrigatoria`: ficar sem
+verificação declarada é `SEV-046`, bloqueante. **Estas quatro não.** A distinção não é de
+importância, é de o que o canon afirma.
+
+A seção 8 não diz que o contrato de camadas *deve* ser verificado: diz que **é** verificado
+mecanicamente, em oposição explícita a confiar na revisão. Ausência de verificação ali
+contradiz o próprio canon. Aqui o canon está enunciando a exigência pela primeira vez, e
+marcá-la obrigatória seria estender a afirmação além do que ela diz — o mesmo raciocínio
+registrado no verbete da `SEV-019`.
+
+Na prática: obrigação de recuperação sem verificação declarada é `SEV-034`, pendência que
+exige **responsável nomeado** para permitir `CONDICIONADO`. Verificação declarada e
+reprovando é `SEV-035`, bloqueante. A cadeia até o portão é a mesma de qualquer obrigação do
+produto, colhida por `tca produto`.
+
+### O que esta seção não cobre
+
+Não há obrigação de **RPO** — ponto objetivo de recuperação, o quanto de dado se aceita
+perder. Ele não entra por omissão nem por esquecimento: RPO é consequência da periodicidade
+declarada na primeira obrigação, e acrescentá-lo como obrigação separada criaria dois números
+que podem divergir sem que nada acuse. Fica registrado aqui para que a ausência seja leitura,
+não descuido.
+
+Não há obrigação de recuperação **geograficamente separada**. Essa é decisão de arquitetura
+com custo real, e a TCA não dimensiona custo de infraestrutura de projeto nenhum — o lugar
+dela é o ADR, respondendo a estas quatro.
 
 ---
 
