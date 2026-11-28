@@ -105,5 +105,7 @@
       "lifecycle": "PRE_DEPLOY_READY",
       "transversal_porque": "aceite por signatario nomeado e regra de governanca do ANCORA. Independe inteiramente da stack: um site estatico critico exige o mesmo que um sistema distribuido."
     }
-  }
+  },
+  "portao_por_ms": true,
+  "_portao_por_ms": "Fechar Micro Spec exige portao fechado para aquela MS, com signatario. Vem da secao 1 da METODOLOGIA, que declara gate humano 'unico antes de escrever codigo em todo perfil' — e nada conferia. O campo existe para que a regra NAO seja retroativa: projeto que vendorizou uma TCA anterior nao tem este campo nos seus profiles, e nao e reprovado por contrato que nao existia quando comecou. E o mesmo mecanismo de _perfil_exige_fundacao."
 }

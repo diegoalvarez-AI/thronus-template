@@ -95,5 +95,7 @@
       "lifecycle": "DEVELOPMENT_READY",
       "transversal_porque": "quando o sistema decide sozinho, tem de existir caminho declarado para a pessoa assumir. Vale com ou sem banco, fila ou interface: e regra sobre autoridade, nao sobre tecnologia."
     }
-  }
+  },
+  "portao_por_ms": true,
+  "_portao_por_ms": "Fechar Micro Spec exige portao fechado para aquela MS, com signatario. Vem da secao 1 da METODOLOGIA, que declara gate humano 'unico antes de escrever codigo em todo perfil' — e nada conferia. O campo existe para que a regra NAO seja retroativa: projeto que vendorizou uma TCA anterior nao tem este campo nos seus profiles, e nao e reprovado por contrato que nao existia quando comecou. E o mesmo mecanismo de _perfil_exige_fundacao."
 }

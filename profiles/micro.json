@@ -64,5 +64,7 @@
     "backup_if_required",
     "restore_verification_if_required"
   ],
-  "obrigacoes_transversais": {}
+  "obrigacoes_transversais": {},
+  "portao_por_ms": true,
+  "_portao_por_ms": "Fechar Micro Spec exige portao fechado para aquela MS, com signatario. Vem da secao 1 da METODOLOGIA, que declara gate humano 'unico antes de escrever codigo em todo perfil' — e nada conferia. O campo existe para que a regra NAO seja retroativa: projeto que vendorizou uma TCA anterior nao tem este campo nos seus profiles, e nao e reprovado por contrato que nao existia quando comecou. E o mesmo mecanismo de _perfil_exige_fundacao."
 }

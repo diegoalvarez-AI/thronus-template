@@ -222,12 +222,27 @@ class ONaoInstrumentadoEncolheu(unittest.TestCase):
         self.assertNotIn("ms_estacionadas e tempo_de_fila", fonte,
                          "a nota de não instrumentado voltou")
 
-    def test_controle_negativo_a_lista_ainda_existe_e_tem_itens(self):
-        """Se ela tivesse sido esvaziada, o teste acima passaria por remoção
-        da honestidade, não por instrumentação."""
+    def test_controle_negativo_a_honestidade_nao_foi_removida(self):
+        """Se a lista tivesse sido esvaziada, o teste acima passaria por
+        remoção da honestidade e não por instrumentação.
+
+        Realvejado quando a lista estática ficou vazia de propósito: as lacunas
+        passaram a ser **derivadas**, cada uma pelo seu medidor, com a contagem
+        que a entrada fixa não tinha. O que se cobra agora é que a derivação
+        produza lacuna quando ela existe — presença de item numa lista escrita
+        à mão não prova nada, como a DIVIDA-TCA-004 mediu em `detectado_por`.
+        """
         fonte = (RAIZ / "tca/bin/tca").read_text(encoding="utf-8")
-        self.assertIn("token_por_ms — o harness não expõe consumo", fonte)
         self.assertIn('"nao_instrumentado"', fonte)
+        self.assertIn("_aplicar(", fonte)
+        vazio = pathlib.Path(tempfile.mkdtemp())
+        try:
+            lacunas = [cli._tempo_de_fila(vazio), cli._ms_estacionadas(vazio),
+                       cli._token_por_ms(vazio)]
+            self.assertTrue(all("_lacuna" in d for d in lacunas),
+                            "medidor sem dado tem de devolver lacuna, não vazio")
+        finally:
+            shutil.rmtree(vazio, ignore_errors=True)
 
 
 if __name__ == "__main__":

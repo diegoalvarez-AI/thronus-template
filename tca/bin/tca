@@ -771,6 +771,14 @@ def cmd_close_ms(args) -> int:
     }
     if args.testes is not None:
         registro["testes"] = args.testes
+    # Consumo declarado, não inferido. `token_por_ms` ficava como lacuna com a
+    # justificativa de que "o harness não expõe consumo ao processo" — e isso é
+    # verdade para o PROCESSO, não para quem conduz: o número está na tela de
+    # quem executou. Ler arquivo de harness quebraria a independência que a
+    # seção 0 declara; declarar o número não quebra nada, e é o mesmo contrato
+    # do `--testes`, que ninguém chama de inferência.
+    if args.tokens is not None:
+        registro["tokens"] = args.tokens
     escrever_json(arq_path, registro)
 
     # 2. índice — só os campos que o contrato possui; o resto é preservado
@@ -792,7 +800,7 @@ def cmd_close_ms(args) -> int:
             "ms": ms,
             "titulo": titulo,
             "data_conclusao": hoje(),
-            "testes": args.testes,
+            "testes": args.testes, "tokens": args.tokens,
         })
     escrever_json(logs_path, logs)
 
@@ -812,6 +820,57 @@ def cmd_close_ms(args) -> int:
     if args.testes is None:
         print("AVISO  total_testes não informado (--testes N). Campo mantido como estava.")
     return 0
+
+
+def _perfil_exige_portao_por_ms(raiz: Path, estado: dict) -> bool:
+    """O perfil declara que fechar Micro Spec exige portão assinado para ela.
+
+    A seção 1 da METODOLOGIA declara gate humano *"único antes de escrever
+    código em todo perfil"*, e nada conferia: `close-ms` olhava o formato do
+    ID, a idempotência e a reabertura, e portão nenhum. No histórico medido,
+    23 portões foram avaliados e nunca fechados por nome, e as 22 Micro Specs
+    fecharam de todo modo.
+
+    O campo existe para que a regra **não seja retroativa**. Projeto que
+    vendorizou uma TCA anterior não tem `portao_por_ms` nos seus `profiles/`,
+    e não é reprovado por contrato que não existia quando começou — é o mesmo
+    mecanismo de `_perfil_exige_fundacao`, e o precedente dela é o motivo de
+    este não ser inventado aqui.
+    """
+    perfil = estado.get("perfil")
+    if not perfil or str(perfil).startswith("{{"):
+        return False
+    pf = raiz / "profiles" / f"{perfil}.json"
+    if not pf.is_file():
+        return False
+    try:
+        return bool(ler_json(pf).get("portao_por_ms"))
+    except TcaError:
+        return False
+
+
+def _ms_sem_portao_assinado(raiz: Path, fechadas: set[str]) -> list[str]:
+    """Micro Spec fechada sem portão fechado e assinado para ela.
+
+    Fechado é `ATENDIDO` ou `CONDICIONADO` — pendência acompanhada com
+    responsável nomeado fecha o portão, e tratá-la como não fechamento
+    apagaria a distinção que o registro de severidade existe para fazer.
+    Assinado porque autorização sem pessoa identificada é a `SEV-032`.
+    """
+    com_portao = set()
+    for linha in (raiz / P_EXEC).read_text(encoding="utf-8").splitlines() \
+            if (raiz / P_EXEC).exists() else []:
+        try:
+            r = json.loads(linha)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if r.get("comando") != "gate":
+            continue
+        d = r.get("detalhes") or {}
+        if (d.get("estado") in ("ATENDIDO", "CONDICIONADO")
+                and (d.get("signatario") or "").strip() and d.get("ms")):
+            com_portao.add(str(d["ms"]).upper())
+    return sorted(m for m in fechadas if m.upper() not in com_portao)
 
 
 def _perfil_exige_fundacao(raiz: Path, estado: dict) -> bool:
@@ -909,6 +968,24 @@ def cmd_verify(args) -> int:
             # aprovação, e aqui também não é silêncio.
             _achado("SEV-006")
             falhas.append(f"{P_AGENTS} não pôde ser conferido contra as fontes: {e}")
+
+    # 7-bis. Micro Spec fechada sem portão assinado para ela.
+    #
+    # A seção 1 declara o gate humano obrigatório e nada conferia. Vive no
+    # `verify` porque é ele que o portão colhe por `--de`: colocar no
+    # `close-ms` faria a declaração voltar a ser inerte, que é o defeito que a
+    # DIVIDA-TCA-004 mediu em dez verbetes.
+    if _perfil_exige_portao_por_ms(raiz, estado):
+        # O archive é `ms007.json`; o registro do portão traz `MS-007`.
+        fechadas = {f"MS-{p.stem[2:]}" for p in arquivos if p.stem.startswith("ms")}
+        sem_portao = _ms_sem_portao_assinado(raiz, fechadas)
+        if sem_portao:
+            _achado("SEV-001")
+            falhas.append(
+                f"{len(sem_portao)} Micro Spec(s) fechada(s) sem portão assinado para "
+                f"ela: {', '.join(sem_portao[:6])}"
+                + (f" … e mais {len(sem_portao) - 6}" if len(sem_portao) > 6 else "")
+                + ". Feche com `tca gate --portao <nome> --ms <MS-ID> --assinar <nome>`.")
 
     # 7. MS-000 Fundação precede qualquer funcionalidade.
     #
@@ -2442,6 +2519,7 @@ def cmd_gate(args) -> int:
         conteudo = _git(raiz, "rev-parse", "HEAD") or "sem-ref"
         registrar_execucao(raiz, "gate", estado.lower(), {
             "portao": args.portao, "achados": achados, "estado": estado,
+            "ms": (args.ms or "").strip().upper() or None,
             "classe": classe, "signatario": args.assinar, "ref_aprovada": conteudo,
             "bloqueantes": len(bloqueantes), "residuais": len(residuais_ok)})
     except TcaError:
@@ -2652,6 +2730,40 @@ def _ms_estacionadas(raiz: Path) -> dict:
             "cobertura": f"{mais_velha}, desde a última marcação. Limiar de "
                          "'estacionada' é política e se declara"}
     return saida
+
+
+def _token_por_ms(raiz: Path) -> dict:
+    """Consumo por Micro Spec, dos archives que o declararam.
+
+    Era lacuna com a justificativa de que "o harness não expõe consumo ao
+    processo". Verdade — ao processo. Não a quem conduz: o número aparece para
+    quem executou, e a TCA já tem o contrato para isso. `--testes` também não é
+    inferido de lugar nenhum, e ninguém chama aquilo de adivinhação.
+
+    O que **não** se faz aqui é ler arquivo de harness. A seção 0 declara
+    independência de harness, e um medidor que depende do formato interno de um
+    produto específico quebra a portabilidade que o resto do método sustenta.
+    """
+    arch = raiz / P_ARCHIVE
+    if not arch.is_dir():
+        return {"_lacuna": "sem diretório de archive — consumo por MS não derivável"}
+    valores, total = [], 0
+    for arq in sorted(arch.glob("*.json")):
+        try:
+            d = json.loads(arq.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        total += 1
+        if isinstance(d.get("tokens"), int):
+            valores.append(d["tokens"])
+    if not total:
+        return {"_lacuna": "nenhuma MS fechada — consumo por MS não derivável"}
+    if not valores:
+        return {"_lacuna": f"token_por_ms — nenhuma das {total} MS fechadas declarou "
+                           "consumo. Declare com `tca close-ms <MS> --tokens <N>`"}
+    return {"token_por_ms_mediana": {
+        "valor": int(_mediana(valores)), "origem": "declarado:fechamento",
+        "cobertura": f"{len(valores)}/{total} MS declararam"}}
 
 
 def _retorno_pos_entrega(raiz: Path) -> dict:
@@ -3323,7 +3435,6 @@ def cmd_metrics(args) -> int:
                    "ate": datas[-1][:10] if datas else None},
         "indicadores": indicadores,
         "nao_instrumentado": [
-            "token_por_ms — o harness não expõe consumo ao processo",
         ],
     }
     if args.suite_segundos is not None:
@@ -3355,6 +3466,7 @@ def cmd_metrics(args) -> int:
     _aplicar(_custo_por_fase(raiz))
     _aplicar(_tempo_de_fila(raiz))
     _aplicar(_retorno_pos_entrega(raiz))
+    _aplicar(_token_por_ms(raiz))
     _aplicar(_ms_estacionadas(raiz))
     if args.medir_loop:
         total_t = registro["indicadores"].get("suite_testes", {}).get("valor")
@@ -3661,6 +3773,9 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("ms_id", help="identificador, formato MS-NNN")
     c.add_argument("--titulo", help="título da MS; se omitido, lido do activeContext")
     c.add_argument("--testes", type=int, help="total de testes da suíte após a MS")
+    c.add_argument("--tokens", type=int, help="consumo de token desta MS. A TCA não lê "
+                   "arquivo de harness nenhum: quem sabe o número o declara, como já "
+                   "acontece com --testes")
     c.add_argument("--dry-run", action="store_true", help="mostra o que faria, sem escrever")
     c.add_argument("--refazer", action="store_true",
                    help="reescreve o archive após rollback COMMIT → GREEN, quando o "
@@ -3689,6 +3804,9 @@ def _parser() -> argparse.ArgumentParser:
     gt.add_argument("--achados", help="identificadores separados por vírgula")
     gt.add_argument("--de", help="executa verificações e colhe os achados: "
                                  "diff,trace,selfcheck,doctor")
+    gt.add_argument("--ms", help="Micro Spec que este portão fecha. Sem isto o registro "
+                    "não se liga a MS nenhuma, e 'qual portão fechou a MS-007' fica "
+                    "sem resposta")
     gt.add_argument("--classe", help="fix | feat | tecnico — nem toda mudança é "
                                      "mudança de requisito")
     gt.add_argument("--assinar", help="nome de quem assina; conferido contra "

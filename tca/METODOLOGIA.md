@@ -259,6 +259,59 @@ produzir medida, porque fase sem um teste, uma verificação ou um diff não dei
 trabalho. É o mesmo critério que a derivação usa; a diferença é que agora ele chega **no
 momento da marcação**, e não três meses depois num painel com zero no lugar da lacuna.
 
+### Fechar Micro Spec exige portão assinado para ela
+
+A seção 1 declara o gate humano *"único antes de escrever código em todo perfil"*, e **nada
+conferia**. `close-ms` olhava o formato do ID, a idempotência e a reabertura — portão nenhum.
+No histórico medido, **23 portões foram avaliados e nunca fechados por nome**, e as 22 Micro
+Specs fecharam de todo modo. O ritual existia e não estava em uso.
+
+O portão agora se liga à Micro Spec:
+
+```bash
+tca gate --portao <nome> --ms MS-NNN --assinar <nome>
+```
+
+Sem `--ms`, o registro não se liga a Micro Spec nenhuma, e a pergunta *qual portão fechou a
+MS-007* fica sem resposta — foi por isso que as duas listas nunca puderam ser cruzadas.
+
+`tca verify` reprova Micro Spec fechada sem portão fechado **e assinado** para ela, emitindo
+a `SEV-001`. Fechado é `ATENDIDO` ou `CONDICIONADO`: pendência acompanhada com responsável
+nomeado fecha o portão, e tratar o `CONDICIONADO` como não fechamento apagaria a distinção
+que o registro de severidade existe para fazer.
+
+**A regra não é retroativa, e isso é por construção.** Ela só vale onde o perfil declara
+`portao_por_ms`, e projeto que vendorizou uma TCA anterior não tem esse campo nos seus
+`profiles/`. É o mesmo mecanismo da MS-000 Fundação, cujo precedente está registrado: *projeto
+criado antes do contrato não é reprovado retroativamente por uma obrigação que não existia
+quando ele começou.* Ao atualizar a TCA, o projeto adota o contrato e a regra passa a valer —
+que é o momento certo.
+
+A verificação vive no `verify` e não no `close-ms` por um motivo que a `DIVIDA-TCA-004`
+ensinou: `verify` é colhido pelo portão em `--de`, e `close-ms` não. Detector em comando que
+o portão não executa é declaração inerte.
+
+### Custo por Micro Spec
+
+`token_por_ms` era lacuna com a justificativa de que *"o harness não expõe consumo ao
+processo"*. É verdade — ao **processo**. Não a quem conduz: o número aparece na tela de quem
+executou.
+
+O consumo passou a ser **declarado no fechamento**, pelo mesmo contrato do total de testes:
+
+```bash
+tca close-ms MS-NNN --testes <N> --tokens <N>
+```
+
+E o que deliberadamente **não** se faz é ler arquivo de harness. A seção 0 declara
+independência de harness, e um medidor que depende do formato interno de um produto
+específico quebra a portabilidade que o resto do método sustenta. Declarar o número não
+quebra nada — `--testes` também não é inferido de lugar nenhum, e ninguém chama aquilo de
+adivinhação.
+
+Sem declaração o indicador segue lacuna, agora com a contagem: *"nenhuma das N MS fechadas
+declarou consumo"*. É a diferença entre não saber e não ter perguntado.
+
 ### O caminho de volta: entregue, usado, e não atendeu
 
 Esta é a descontinuidade que o método não cobria, e a que mais custa: a Micro Spec fecha, é
@@ -395,7 +448,7 @@ O conjunto colhível é declarado e fechado:
 | `trace` | `SEV-014` |
 | `selfcheck` | `SEV-001` `SEV-002` `SEV-010` `SEV-011` `SEV-012` `SEV-044` `SEV-045` |
 | `doctor` | `SEV-003` `SEV-004` `SEV-005` |
-| `verify` | `SEV-006` `SEV-013` `SEV-036` |
+| `verify` | `SEV-001` `SEV-006` `SEV-013` `SEV-036` |
 | `produto` | `SEV-034` `SEV-035` `SEV-036` `SEV-046` `SEV-047`, e as cadeias de obrigação |
 | `identidade` | `SEV-038` `SEV-039` |
 | `release` | `SEV-041` `SEV-042` `SEV-043` |
