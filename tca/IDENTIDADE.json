@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.20.0",
-  "canon_sha256": "af2783f14dc30bfe4749fde8b414ea014ca30f838403888b3babdb0ea06925fd",
-  "compatibilidade": "ADITIVA",
-  "porque": "Eixo A da DECISAO-TCA-002: capability agent_runtime com nove obrigacoes para agente que age por ferramenta, e a arquitetura de referencia PROJECT_ZETA que as deriva. Fontes lidas: OWASP Top 10 for Agentic Applications 2026 (ASI01, ASI02, ASI03, ASI04, ASI05) e LLM06:2025; MITRE ATLAS 2026.11, mitigacoes AML.M0024 a AML.M0043. A SEV-018 deixa de ser bloqueante sem detector. Efeito ADITIVA: 27 obrigacoes entram pela arquitetura nova, nenhuma sai e nenhuma muda de gate.",
+  "versao": "2.20.1",
+  "canon_sha256": "5b2064ffcc6b1f2e4e66fb5c67962176a2daafef434d27b883685ad08c048054",
+  "compatibilidade": "NEUTRA",
+  "porque": "Bloqueante de julgamento exige signatario nomeado. Bloqueante que nenhuma verificacao colhe nunca aparece como achado, e o portao fecha como se a condicao estivesse satisfeita: dez dos trinta e quatro nao tinham detector. Sete sao mecanicamente detectaveis e ficam como divida com catraca; tres nunca serao e passam a exigir signatario, em simetria com a pendencia residual que exige responsavel. Reusa a SEV-032, sem severidade nova. A exigencia e do fechamento de portao nomeado, nao de toda invocacao. Efeito NEUTRA: nenhuma obrigacao derivada muda.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 78,
     "obrigacoes_derivaveis": 78,

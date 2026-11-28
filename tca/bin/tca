@@ -1754,6 +1754,23 @@ def _autorizados(raiz: Path, portao: str | None) -> list[str] | None:
     return d.get("padrao", [])
 
 
+def _julgamento_pendente(reg: dict) -> list:
+    """Bloqueantes que dependem de julgamento humano, em ordem.
+
+    Bloqueante que nenhuma verificação colhe não bloqueia nada: ele nunca
+    aparece como achado e o portão fecha sem ninguém ter olhado. A simetria com
+    a pendência residual é exata — residual exige responsável nomeado,
+    julgamento exige signatário nomeado. O que se atesta é que se avaliou, não
+    que se encontrou.
+
+    A exigência vale ao **fechar** um portão nomeado, e não em toda invocação:
+    `tca gate` sem `--portao` é avaliação, e cobrar assinatura ali faria da
+    regra um incômodo de rotina — que é o começo do portão que ninguém
+    respeita. Fechamento é o momento em que a autorização importa.
+    """
+    return sorted(i for i, s in reg.items() if s.get("exige_signatario"))
+
+
 def cmd_gate(args) -> int:
     """Estado do portão sob a regra de não compensação.
 
@@ -1839,10 +1856,16 @@ def cmd_gate(args) -> int:
             bloqueantes.append("SEV-033")
             print(f"BLOQUEIA   SEV-033  {args.assinar!r} não autorizado para "
                   f"{args.portao or 'padrão'} — autorizados: {', '.join(autoriz) or 'nenhum'}")
-    elif args.exigir_assinatura:
+    elif args.exigir_assinatura or (args.portao and _julgamento_pendente(reg)):
         _achado("SEV-032")
         bloqueantes.append("SEV-032")
-        print("BLOQUEIA   SEV-032  portão sem signatário identificado")
+        de_julgamento = _julgamento_pendente(reg)
+        if de_julgamento and not args.exigir_assinatura:
+            print("BLOQUEIA   SEV-032  portão sem signatário identificado — "
+                  f"{', '.join(de_julgamento)} dependem de julgamento e "
+                  "nenhuma verificação as colhe")
+        else:
+            print("BLOQUEIA   SEV-032  portão sem signatário identificado")
 
     if bloqueantes or residuais_sem_dono:
         estado = "NAO_ATENDIDO"

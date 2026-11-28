@@ -2,7 +2,7 @@
   "_nota": "Registro canônico de severidade. Conteúdo metodológico: alterá-lo muda o resultado que o método produz, e por isso entra no CANON.sha256.",
   "_porque": "A severidade de uma violação é consulta, não julgamento. Critério avaliado por julgamento carrega o viés de quem conduz a avaliação — que o ÂNCORA §2.4 quer restringir, e que é mais forte ainda quando quem avalia tem interesse na aprovação.",
   "_severidades": {
-    "bloqueante": "Condição necessária. Não admite compensação por desempenho em outro critério. Portão fica NÃO ATENDIDO.",
+    "bloqueante": "Condição necessária. Não admite compensação por desempenho em outro critério. Portão fica NÃO ATENDIDO. Quando a detecção depende de julgamento humano — `deteccao: julgamento` — não há verificação que a colha: ela exige signatário nomeado que atestou tê-la avaliado, e sem assinatura o portão não fecha.",
     "residual": "Pendência residual. Permite portão CONDICIONADO apenas com responsável nomeado; sem responsável, bloqueia.",
     "informativo": "Registrado, não afeta o estado do portão."
   },
@@ -13,7 +13,8 @@
       "criterio": "portao-operante",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 5 — invariante 'portão executado'",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-002",
@@ -21,7 +22,8 @@
       "criterio": "proveniencia",
       "severidade": "bloqueante",
       "origem": "ÂNCORA §2.6 — exigência de proveniência",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-003",
@@ -29,7 +31,8 @@
       "criterio": "proveniencia",
       "severidade": "bloqueante",
       "origem": "ÂNCORA §2.6 — verificação de integridade",
-      "detectado_por": "tca doctor"
+      "detectado_por": "tca doctor",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-004",
@@ -37,7 +40,8 @@
       "criterio": "proveniencia",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 5 — ausência explícita",
-      "detectado_por": "tca doctor --strict"
+      "detectado_por": "tca doctor --strict",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-005",
@@ -45,7 +49,8 @@
       "criterio": "responsabilidade",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 1 — responsabilidade nomeada; papel genérico não satisfaz",
-      "detectado_por": "tca doctor"
+      "detectado_por": "tca doctor",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-006",
@@ -53,7 +58,8 @@
       "criterio": "estado-derivado",
       "severidade": "bloqueante",
       "origem": "METODOLOGIA §7 — conteúdo gerado não se edita",
-      "detectado_por": "tca agents · tca manifest"
+      "detectado_por": "tca agents · tca manifest",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-007",
@@ -61,7 +67,8 @@
       "criterio": "snapshot-diff",
       "severidade": "bloqueante",
       "origem": "Levantamento de cobertura §7.2 — portões unidirecionais",
-      "detectado_por": "tca diff"
+      "detectado_por": "tca diff",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-008",
@@ -69,7 +76,8 @@
       "criterio": "snapshot-diff",
       "severidade": "bloqueante",
       "origem": "evaluatePlanIntegritySkill critério E — snapshot-diff pré-código",
-      "detectado_por": "tca diff"
+      "detectado_por": "tca diff",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-009",
@@ -77,7 +85,8 @@
       "criterio": "snapshot-diff",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 5 — ausência explícita não produz valor padrão",
-      "detectado_por": "tca diff"
+      "detectado_por": "tca diff",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-010",
@@ -85,7 +94,8 @@
       "criterio": "pipeline-de-pe",
       "severidade": "bloqueante",
       "origem": "Levantamento §7.3 — nada valida o ambiente onde a verificação acontece",
-      "detectado_por": "tca selfcheck"
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-011",
@@ -93,7 +103,8 @@
       "criterio": "pipeline-de-pe",
       "severidade": "bloqueante",
       "origem": "Levantamento §6 — CI sem banco por dias",
-      "detectado_por": "tca selfcheck"
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-012",
@@ -101,7 +112,8 @@
       "criterio": "pipeline-de-pe",
       "severidade": "bloqueante",
       "origem": "Levantamento §7.3 — suíte que não executa é indistinguível de suíte que passa",
-      "detectado_por": "tca selfcheck"
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-013",
@@ -109,7 +121,8 @@
       "criterio": "fechamento",
       "severidade": "bloqueante",
       "origem": "Gap documental medido: 37,5% de cobertura de archive na linha de base",
-      "detectado_por": "tca verify · hook commit-msg"
+      "detectado_por": "tca verify · hook commit-msg",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-014",
@@ -117,7 +130,8 @@
       "criterio": "rastreabilidade",
       "severidade": "bloqueante",
       "origem": "E4 — cobertura de requisito no lugar de percentual de linha",
-      "detectado_por": "tca trace --strict"
+      "detectado_por": "tca trace --strict",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-015",
@@ -125,7 +139,8 @@
       "criterio": "isolamento-de-camadas",
       "severidade": "bloqueante",
       "origem": "METODOLOGIA §7 — invariante Port/Adapter",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-016",
@@ -133,7 +148,8 @@
       "criterio": "isolamento-de-camadas",
       "severidade": "bloqueante",
       "origem": "evaluatePlanIntegritySkill critério D",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-017",
@@ -141,7 +157,8 @@
       "criterio": "isolamento-de-camadas",
       "severidade": "bloqueante",
       "origem": "Revelado no thronus-os: sete arquivos tocam banco fora de integration",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-018",
@@ -150,7 +167,8 @@
       "severidade": "bloqueante",
       "origem": "tca/ARQUITETURA.md secao 3bis — obrigacao agente.confirmacao_de_acao_irreversivel",
       "detectado_por": "tca produto --verificar",
-      "_nota": "Era bloqueante sem detector desde que nasceu: invariante em prosa no perfil, que nenhuma verificacao colhia. A obrigacao da capability agent_runtime lhe da o detector."
+      "_nota": "Era bloqueante sem detector desde que nasceu: invariante em prosa no perfil, que nenhuma verificacao colhia. A obrigacao da capability agent_runtime lhe da o detector.",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-019",
@@ -158,7 +176,8 @@
       "criterio": "reversibilidade",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 5 — ação destrutiva",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-020",
@@ -174,7 +193,10 @@
       "criterio": "aderencia-bdd",
       "severidade": "bloqueante",
       "origem": "evaluatePlanIntegritySkill critério A",
-      "detectado_por": null
+      "detectado_por": "tca gate --assinar",
+      "deteccao": "julgamento",
+      "exige_signatario": true,
+      "_por_que_sem_detector": "corresponder cenário a estratégia é leitura de intenção, não comparação de texto"
     },
     {
       "id": "SEV-022",
@@ -182,7 +204,10 @@
       "criterio": "conformidade-de-legado",
       "severidade": "bloqueante",
       "origem": "evaluatePlanIntegritySkill critério C",
-      "detectado_por": null
+      "detectado_por": "tca gate --assinar",
+      "deteccao": "julgamento",
+      "exige_signatario": true,
+      "_por_que_sem_detector": "distinguir reescrita de extensão exige saber o que o contrato promete"
     },
     {
       "id": "SEV-023",
@@ -238,7 +263,8 @@
       "criterio": "classe-de-mudanca",
       "severidade": "bloqueante",
       "origem": "O defeito é a prova de que faltava teste; exigi-lo não adiciona passo, é o RED do ciclo",
-      "detectado_por": null
+      "detectado_por": null,
+      "deteccao": "automatica_pendente"
     },
     {
       "id": "SEV-030",
@@ -254,7 +280,10 @@
       "criterio": "classe-de-mudanca",
       "severidade": "bloqueante",
       "origem": "Implementar contra requisito errado é o erro mais caro; parar é o comportamento correto",
-      "detectado_por": null
+      "detectado_por": "tca gate --assinar",
+      "deteccao": "julgamento",
+      "exige_signatario": true,
+      "_por_que_sem_detector": "nenhuma varredura conhece a realidade de negócio"
     },
     {
       "id": "SEV-032",
@@ -262,7 +291,8 @@
       "criterio": "responsabilidade",
       "severidade": "bloqueante",
       "origem": "ÂNCORA §4.2 — alteração de estado é privativa do signatário designado, pessoa identificada",
-      "detectado_por": "tca gate --assinar"
+      "detectado_por": "tca gate --assinar",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-033",
@@ -270,7 +300,8 @@
       "criterio": "responsabilidade",
       "severidade": "bloqueante",
       "origem": "Autorização é decisão tomada antes; autodesignação no momento da aprovação é o viés que o ÂNCORA §2.4 restringe",
-      "detectado_por": "tca gate --assinar"
+      "detectado_por": "tca gate --assinar",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-034",
@@ -286,7 +317,8 @@
       "criterio": "produto",
       "severidade": "bloqueante",
       "origem": "ARQUITETURA — o produto não entrega sem as propriedades do perfil",
-      "detectado_por": "tca produto --verificar"
+      "detectado_por": "tca produto --verificar",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-036",
@@ -294,7 +326,8 @@
       "criterio": "produto",
       "severidade": "bloqueante",
       "origem": "ARQUITETURA §10 — MS-000 Fundação antes da primeira funcionalidade",
-      "detectado_por": "tca verify"
+      "detectado_por": "tca verify",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-037",
@@ -302,7 +335,8 @@
       "criterio": "processo",
       "severidade": "bloqueante",
       "origem": "ARQUITETURA — EVIDENCE_REPOSITORY_HYGIENE",
-      "detectado_por": "tca/bin/higiene_de_evidencia.py (pre-commit e CI)"
+      "detectado_por": "tca/bin/higiene_de_evidencia.py (pre-commit e CI)",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-038",
@@ -310,7 +344,8 @@
       "criterio": "processo",
       "severidade": "bloqueante",
       "origem": "Dois canons distintos sob o mesmo rótulo de versão tornam a declaração de conformidade infalsificável",
-      "detectado_por": "tca identidade"
+      "detectado_por": "tca identidade",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-039",
@@ -318,7 +353,8 @@
       "criterio": "processo",
       "severidade": "bloqueante",
       "origem": "Regra que nenhuma arquitetura deriva nunca passou por prova",
-      "detectado_por": "tca identidade"
+      "detectado_por": "tca identidade",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-040",
@@ -326,7 +362,8 @@
       "criterio": "evidencia",
       "severidade": "bloqueante",
       "origem": "SEV-034 cobre ausência de verificação e SEV-035 cobre verificação reprovando; falta o terceiro estado — verificação aprovando sem significado",
-      "detectado_por": "verificação de mutação da suíte"
+      "detectado_por": "verificação de mutação da suíte",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-041",
@@ -334,7 +371,8 @@
       "criterio": "produto",
       "severidade": "bloqueante",
       "origem": "TCA_PRODUCT_INTEGRITY_INVARIANT — conjunção sobre conjunto vazio aprovava por vacuidade",
-      "detectado_por": "tca release"
+      "detectado_por": "tca release",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-042",
@@ -342,7 +380,8 @@
       "criterio": "produto",
       "severidade": "bloqueante",
       "origem": "TCA_RELEASE_EXECUTABILITY_INVARIANT",
-      "detectado_por": "tca release"
+      "detectado_por": "tca release",
+      "deteccao": "automatica"
     },
     {
       "id": "SEV-043",
@@ -350,7 +389,8 @@
       "criterio": "produto",
       "severidade": "bloqueante",
       "origem": "TCA_EXTERNAL_BOUNDARY_INVARIANT",
-      "detectado_por": "tca release"
+      "detectado_por": "tca release",
+      "deteccao": "automatica"
     }
   ],
   "_classes": {
@@ -381,5 +421,6 @@
       ],
       "porque": "sem efeito de negócio: refactor, perf, chore, build, ci, docs, test"
     }
-  }
+  },
+  "_regra_do_julgamento": "Bloqueante que nenhuma verificação consegue colher não bloqueia nada: ele nunca aparece como achado, e o portão fecha sem ninguém ter olhado. A simetria com a pendência residual é exata — residual exige responsável nomeado, julgamento exige signatário nomeado. A diferença é o que se atesta: o responsável assume uma pendência que existe; o signatário atesta que avaliou e não encontrou. Escrever detector para estes seria pior que não ter: varredura que não sabe decidir aprova por omissão, que é a SEV-040."
 }

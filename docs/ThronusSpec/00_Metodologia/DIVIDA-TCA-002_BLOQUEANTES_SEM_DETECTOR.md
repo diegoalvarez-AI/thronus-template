@@ -2,7 +2,7 @@
 
 **Registrada em:** canon `2.20.0`
 **Descoberta por:** a varredura escrita para a SEV-018, no eixo A da `DECISAO-TCA-002`
-**Estado:** aberta, com catraca
+**Estado:** parcialmente paga — as três de julgamento foram resolvidas no canon `2.20.1`; as sete mecânicas seguem abertas, com catraca
 **Não é pré-condição de:** nada do eixo A
 
 ## O achado
@@ -47,6 +47,39 @@ detector. Uma das duas afirmações está errada, e é a do registro.
 | `SEV-022` | Reescrita de contrato estável em vez de extensão | distinguir reescrita de extensão exige saber o que o contrato promete |
 | `SEV-031` | Realidade de negócio contradiz o requisito declarado | nenhuma varredura conhece a realidade de negócio |
 
+## Resolvido em 2.20.1 — as três de julgamento
+
+A pergunta da seção seguinte foi decidida pela primeira opção: **bloqueante de
+julgamento exige signatário nomeado.**
+
+O que entrou no canon:
+
+- `METODOLOGIA.md` ganha a quarta propriedade da não compensação e a seção
+  *Bloqueante de julgamento*, com a simetria explícita: residual exige
+  responsável, julgamento exige signatário. O que muda é o que se atesta — o
+  responsável assume uma pendência que existe, o signatário atesta que avaliou
+  e não encontrou.
+- O registro classifica **todo** bloqueante por `deteccao`: `automatica` (24),
+  `automatica_pendente` (7 — o que resta desta dívida) e `julgamento` (3).
+- `SEV-021`, `SEV-022` e `SEV-031` ganham `exige_signatario`.
+- `tca gate` cobra assinatura ao **fechar portão nomeado**, emitindo a
+  `SEV-032`, que já existia. Nenhuma severidade nova foi criada.
+
+**O escopo foi corrigido durante a execução.** A primeira versão cobrava
+assinatura em toda invocação, inclusive numa checagem de rotina. Portão que
+atrapalha o uso comum é o portão que ninguém respeita — o próprio canon diz
+isso sobre limiar único. A exigência vale no fechamento, que é o momento em que
+a autorização importa; `tca gate` sem `--portao` continua sendo avaliação.
+
+**Consequência no CI, que precisa de mão humana.** O workflow fecha o portão
+nomeado — `tca gate --portao governance` — e CI não é pessoa. Automação
+assinando devolveria o buraco que esta regra fechou. O passo precisa virar
+avaliação, sem `--portao`, e o fechamento acontece fora, com signatário
+conferido contra `tca.signatarios.json`. A alteração não foi aplicada aqui:
+afrouxar passo de CI é mudança de supervisão, e é do responsável.
+
+---
+
 ## A pergunta de método que isto abre
 
 O registro de severidade tem uma regra para pendência residual: ela permite `CONDICIONADO`
@@ -62,7 +95,8 @@ bloqueiam nada. Duas saídas possíveis, e nenhuma delas é escrever detector:
    bloqueia é pior que residual honesto, porque dá a impressão de cobertura.
 
 A primeira é mais fiel ao método — o registro já separa autorização de execução, e
-`tca.signatarios.json` já existe. Fica como decisão, não como conclusão.
+`tca.signatarios.json` já existe. **Foi a escolhida**, em 28/11/2026. Ver a seção
+anterior.
 
 ## Por que não foi resolvido aqui
 

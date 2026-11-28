@@ -247,6 +247,52 @@ propriedades, que juntas são a não compensação:
    endereçado, e bloqueia.
 3. Achado fora do registro é **erro**, não julgamento no momento do portão. Declarar a
    linha é decisão de método, tomada antes e por escrito.
+4. Bloqueante cuja detecção **depende de julgamento humano** exige signatário nomeado, e
+   sem assinatura o portão não fecha.
+
+### Bloqueante de julgamento
+
+Havia um buraco na regra 1. Bloqueante que nenhuma verificação consegue colher **nunca
+aparece como achado** — e portão que nunca recebe o achado fecha como se a condição
+estivesse satisfeita. Era bloqueante no papel e nada na prática.
+
+O registro tinha dez bloqueantes sem detector. Sete são mecanicamente detectáveis e a
+ausência de detector ali é dívida — `DIVIDA-TCA-002`. Três não são, e nunca serão:
+
+| | o que ninguém automatiza |
+|---|---|
+| `SEV-021` | corresponder cenário BDD a estratégia técnica é leitura de intenção, não comparação de texto |
+| `SEV-022` | distinguir reescrita de contrato estável de extensão exige saber o que o contrato promete |
+| `SEV-031` | nenhuma varredura conhece a realidade de negócio |
+
+Para esses, escrever detector seria pior que não ter: varredura que não sabe decidir aprova
+por omissão, que é a `SEV-040`.
+
+**A simetria com a pendência residual é exata.** Residual exige **responsável** nomeado;
+julgamento exige **signatário** nomeado. O que muda é o que se atesta: o responsável assume
+uma pendência que existe; o signatário atesta que avaliou e não encontrou.
+
+Na prática: o registro marca a severidade com `deteccao: julgamento` e `exige_signatario`,
+e `tca gate` cobra assinatura **ao fechar portão nomeado** — emitindo a `SEV-032`, que já
+existia para portão sem signatário identificado, agora disparada pelo registro em vez de por
+uma flag. Quem pode assinar continua declarado antes, em `tca.signatarios.json`.
+
+**A exigência é do fechamento, não de toda invocação.** `tca gate` sem `--portao` é
+avaliação, e cobrar assinatura ali faria da regra um incômodo de rotina — que é o começo do
+portão que ninguém respeita, pelo mesmo motivo que limiar único produz exceção declarada em
+quase todo projeto. Fechamento é o momento em que a autorização importa.
+
+**Consequência em automação.** Pipeline que fechava portão nomeado passa a não fechar, e isso
+é a regra funcionando: automação não avalia julgamento. O passo automatizado colhe os achados
+automáticos; o fechamento acontece com pessoa nomeada.
+
+**Classificação de detecção**, obrigatória para todo bloqueante:
+
+| valor | significa |
+|---|---|
+| `automatica` | tem detector declarado e ele colhe o achado |
+| `automatica_pendente` | é detectável e o detector não existe ainda — dívida, com catraca |
+| `julgamento` | não é detectável; exige signatário que atestou ter avaliado |
 
 ### Classe da mudança
 

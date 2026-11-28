@@ -388,7 +388,20 @@ class TestSeveridadeEGate(Base):
         self.assertEqual(tca.main(["sev", "SEV-999"]), 2)
 
     def test_sem_achado_o_portao_esta_atendido(self):
-        self.assertEqual(tca.main(["gate", "--portao", "PLAN"]), 0)
+        """Fechar portão nomeado passou a exigir signatário.
+
+        O teste nasceu quando ausência de achado bastava para ATENDIDO. A
+        regra mudou: SEV-021, SEV-022 e SEV-031 são bloqueantes que dependem
+        de julgamento humano e que nenhuma verificação colhe — portão que
+        fecha sem ninguém assinar fecha sem ninguém ter olhado. O que o teste
+        protege continua sendo o mesmo: sem achado, nada bloqueia além disso.
+        """
+        self.assertEqual(
+            tca.main(["gate", "--portao", "PLAN", "--assinar", "Teste"]), 0)
+
+    def test_portao_nomeado_sem_signatario_nao_fecha(self):
+        """O outro lado da mesma regra, que o teste acima deixaria de cobrir."""
+        self.assertEqual(tca.main(["gate", "--portao", "PLAN"]), 1)
 
     def test_informativo_nao_afeta_o_portao(self):
         self.assertEqual(tca.main(["gate", "--achados", "SEV-025"]), 0)
@@ -527,7 +540,10 @@ class TestSeveridadeEGate(Base):
         self.assertIn("ref_aprovada", reg["detalhes"])
 
     def test_gate_emite_evidencia(self):
-        tca.main(["gate", "--portao", "COMMIT", "--achados", "SEV-025"])
+        # `--assinar` porque fechar portão nomeado passou a exigir signatário;
+        # sem ele o estado seria NAO_ATENDIDO e a evidência mediria outra coisa.
+        tca.main(["gate", "--portao", "COMMIT", "--achados", "SEV-025",
+                  "--assinar", "Teste"])
         reg = json.loads((self.raiz / P_EXEC).read_text(encoding="utf-8").strip().splitlines()[-1])
         self.assertEqual(reg["comando"], "gate")
         self.assertEqual(reg["detalhes"]["estado"], "ATENDIDO")
