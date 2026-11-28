@@ -1487,6 +1487,80 @@ def _mudanca_sem_teste(raiz: Path, cached: bool = False) -> list[str] | None:
     return sorted(tocados)
 
 
+#: Documentos canônicos contra os quais uma âncora interna é resolvida, pelo
+#: nome do arquivo **dentro do pacote**. Âncora que não resolve é referência a
+#: seção inexistente, e isso é pior que ausência de fonte: dá a impressão de
+#: proveniência conferível.
+#:
+#: Resolver contra a raiz do PROJETO seria errado, e o erro não é teórico: a
+#: primeira versão fazia isso e um projeto derivado — que não carrega cópia dos
+#: documentos do canon — recebia 33 bloqueantes falsos. A proveniência do canon
+#: é propriedade do canon, e vive onde o canon vive.
+DOCS_CANONICOS = {"ARQUITETURA.md": "ARQUITETURA.md",
+                  "METODOLOGIA": "METODOLOGIA.md"}
+
+
+def _ancoras_internas(texto: str) -> list[tuple[str, str]]:
+    """Pares (documento, seção) citados numa declaração de proveniência.
+
+    Reconhece a forma que o canon usa — `ARQUITETURA.md secao 1-bis`,
+    `METODOLOGIA secao 7` — e ignora o resto do texto, que é onde vivem as
+    normas externas. Norma externa não se resolve por varredura de arquivo: a
+    conferência dela é leitura humana, e inventar aqui uma validação de nome de
+    norma daria a impressão de conferir o que não se confere.
+    """
+    achados = []
+    for doc in DOCS_CANONICOS:
+        # As quatro grafias aparecem no canon: `secao`, `seção`, `secão`,
+        # `seçao`. Aceitar só a sem acento faria a resolução ignorar calada a
+        # âncora escrita por quem digita acento — e âncora ignorada passa como
+        # se não existisse, que é a aprovação por omissão da SEV-040.
+        for m in re.finditer(
+                re.escape(doc) + r"\s+se[cç][aã]o\s+([0-9]+(?:-bis|-ter)?)", texto):
+            achados.append((doc, m.group(1)))
+    return achados
+
+
+def _conferir_procedencia() -> list[tuple[str, str]]:
+    """Toda entrada normativa do catálogo declara âncora em fonte canônica.
+
+    É a SEV-002, que era bloqueante sem detector. O corpus é declarado e
+    fechado: as capabilities de `capabilities.json` e as políticas de
+    `politicas.json`. São elas que produzem obrigação para o projeto, e
+    obrigação sem proveniência é regra que ninguém pode contestar nem conferir.
+
+    Duas conferências, e a segunda é a que dá dente à primeira:
+
+    1. a entrada declara `_fonte` não vazia;
+    2. toda âncora interna que ela cita **resolve** numa seção que existe.
+
+    Sem a segunda, `_fonte` seria campo de texto livre, e campo de texto livre
+    se preenche com qualquer coisa — foi o que a `DIVIDA-TCA-004` mediu em
+    `detectado_por`, que também era só presença de campo.
+    """
+    n = _nucleo()
+    achados: list[tuple[str, str]] = []
+    cache: dict[str, str] = {}
+    for rotulo, entradas in (("capability", n.catalogo()), ("política", n.politicas())):
+        for nome, entrada in sorted(entradas.items()):
+            fonte = str(entrada.get("_fonte") or "").strip()
+            if not fonte:
+                achados.append(("SEV-002",
+                                f"{rotulo} {nome} não declara âncora em fonte canônica"))
+                continue
+            for doc, secao in _ancoras_internas(fonte):
+                caminho = DOCS_CANONICOS[doc]
+                if caminho not in cache:
+                    arq = n.PKG_DIR / caminho
+                    cache[caminho] = arq.read_text(encoding="utf-8") if arq.exists() else ""
+                if not re.search(rf"^#+\s*{re.escape(secao)}[.\s]", cache[caminho],
+                                 re.MULTILINE):
+                    achados.append(("SEV-002",
+                                    f"{rotulo} {nome} cita {doc} seção {secao}, "
+                                    "que não existe"))
+    return achados
+
+
 def _portoes_fora_de_ordem(raiz: Path, perfil_cfg: dict) -> list[str]:
     """Portão de ciclo de vida exigido pelo perfil, atingido sem registro.
 
@@ -1644,7 +1718,12 @@ def cmd_selfcheck(args) -> int:
         _achado(sev)
         falhas.append(f"{sev}: {motivo}")
 
-    # 5. portão de ciclo de vida exigido pelo perfil, atingido sem registro.
+    # 6. proveniência das entradas normativas do catálogo.
+    for sev, motivo in _conferir_procedencia():
+        _achado(sev)
+        falhas.append(f"{sev}: {motivo}")
+
+    # 7. portão de ciclo de vida exigido pelo perfil, atingido sem registro.
     try:
         _n5, _e5, perfil5, _o5 = _derivar(raiz)
     except TcaError:

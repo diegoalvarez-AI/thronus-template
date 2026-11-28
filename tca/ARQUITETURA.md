@@ -579,7 +579,7 @@ Comando: `tca entrega [--gate]`.
 
 ---
 
-## 13. Identidade do canon
+## 13-bis. Identidade do canon
 
 Versão é rótulo. Canon é conteúdo. Enquanto os dois não estiverem amarrados, dois catálogos
 diferentes usam o mesmo número — e foi o que aconteceu: `2.16.1` nomeava ao mesmo tempo o

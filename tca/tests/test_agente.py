@@ -111,7 +111,13 @@ class DetectorDaSev018(unittest.TestCase):
     #:   2.20.1   7 — as três de julgamento ganham signatário
     #:   2.23.0   3 — as três de camadas e a SEV-019 ganham a cadeia até o portão
     #:   2.23.1   1 — SEV-001 no selfcheck, SEV-029 no `exige` que ninguém lia
-    BASE_SEM_DETECTOR = {"SEV-002"}
+    #:   2.23.2   0 — SEV-002 pela procedência do catálogo. Dívida paga.
+    #:
+    #: Base vazia é o estado em que a catraca deixa de tolerar e passa a exigir:
+    #: qualquer bloqueante sem detector reprova, sem exceção herdada. É também
+    #: onde ela fica mais frágil, porque não mede o que a DIVIDA-TCA-004 mede —
+    #: detector DECLARADO que não compõe portão. As duas travas se somam.
+    BASE_SEM_DETECTOR: set[str] = set()
 
     def test_nenhum_bloqueante_novo_nasce_sem_detector(self):
         """A varredura que generaliza o defeito da SEV-018.

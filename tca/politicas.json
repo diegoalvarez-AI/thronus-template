@@ -2,6 +2,7 @@
   "_nota": "Politicas abstratas. Nenhuma nomeia tecnologia: a arquitetura decide se a politica se aplica, o binding decide como e satisfeita.",
   "least_privilege": {
     "descricao": "Ausencia de regra e negacao. Concessao e explicita e verificavel.",
+    "_fonte": "ARQUITETURA.md secao 1 — controle de acesso em duas camadas; e secao 14, controle negativo da verificacao: concessao se prova por teste que exige a negacao, porque verificacao que so exercita o caminho permitido aprova por omissao (SEV-040).",
     "obrigacoes": {
       "controle_de_acesso.teste_negativo_obrigatorio": "DEVELOPMENT_READY"
     },
@@ -11,6 +12,7 @@
   },
   "secret_not_in_repository": {
     "descricao": "Segredo ativo nao existe no versionamento nem no historico.",
+    "_fonte": "ARQUITETURA.md secao 1-bis, Segredo — segredo ativo nao existe no versionamento nem no historico, porque remover do HEAD nao remove do historico.",
     "obrigacoes": {
       "segredos.ausencia_no_repositorio": "DEVELOPMENT_READY"
     },
@@ -20,6 +22,7 @@
   },
   "secret_not_in_evidence": {
     "descricao": "Artefato de evidencia nao carrega credencial, nem em log bruto.",
+    "_fonte": "ARQUITETURA.md secao 1-bis, Segredo, com a secao 11: evidencia e artefato que se publica, e segredo que entra nela sai do controle de acesso do repositorio.",
     "obrigacoes": {
       "segredos.ausencia_na_evidencia": "ENVIRONMENT_BASELINE_READY"
     },
@@ -29,6 +32,7 @@
   },
   "private_by_default": {
     "descricao": "Objeto nasce inacessivel a quem nao foi autorizado.",
+    "_fonte": "ARQUITETURA.md secao 1 — negacao por padrao aplicada a armazenamento: ausencia de regra e negacao, e objeto publico por padrao inverte isso sem ninguem decidir.",
     "obrigacoes": {
       "storage.privado_por_padrao": "DEVELOPMENT_READY"
     },
@@ -38,6 +42,7 @@
   },
   "encryption_in_transit": {
     "descricao": "Trafego entre fronteiras e cifrado.",
+    "_fonte": "ARQUITETURA.md secao 1-bis, Cifra — o par universal, porque todo projeto tem fronteira; a cifra em repouso depende de haver estado duravel e por isso nasce nas capabilities.",
     "obrigacoes": {
       "seguranca.cifra_em_transito": "PRE_DEPLOY_READY"
     },
@@ -47,6 +52,7 @@
   },
   "environment_segregation": {
     "descricao": "Ambientes nao compartilham recurso critico.",
+    "_fonte": "ARQUITETURA.md secao 7 (reversibilidade) e secao 11: ambiente nao segregado faz ensaio destrutivo e dado real compartilharem destino, e e a condicao em que falha induzida deixa de ser controlada.",
     "obrigacoes": {
       "ambiente.segregacao_declarada": "PRE_DEPLOY_READY"
     },
@@ -56,6 +62,7 @@
   },
   "backup_if_required": {
     "descricao": "Onde ha estado durabel declarado, ha copia.",
+    "_fonte": "ARQUITETURA.md secao 1-bis declara recuperacao como seccao propria pendente (DIVIDA-TCA-003). O nucleo desta politica e que copia verificada e diferente de copia feita: copia que ninguem restaurou e arquivo, nao copia.",
     "obrigacoes": {
       "recuperacao.copia_verificada": "PRE_DEPLOY_READY"
     },
@@ -65,6 +72,7 @@
   },
   "restore_verification_if_required": {
     "descricao": "Copia que nunca foi restaurada nao e copia.",
+    "_fonte": "ARQUITETURA.md secao 6 — teste de carga com volume realista antes do go-live, aplicado a restauracao: 'funciona com 50 registros' e 'funciona com 40 mil' sao sistemas diferentes, e isso vale para o ensaio de restauracao tanto quanto para a leitura.",
     "obrigacoes": {
       "escalabilidade.ensaio_de_restauracao": "PRE_DEPLOY_READY"
     },
@@ -74,6 +82,7 @@
   },
   "audit_immutability_if_required": {
     "descricao": "Trilha registrada nao e alteravel pelos caminhos normais do sistema.",
+    "_fonte": "METODOLOGIA secao 7 — invariante EventoAuditoria append-only: nunca modificar nem deletar registro existente. A politica exige que a imutabilidade seja materializada, e nao apenas afirmada, porque trilha que o proprio sistema pode reescrever nao e trilha.",
     "obrigacoes": {
       "auditoria.imutabilidade_materializada": "PRE_DEPLOY_READY"
     },
@@ -83,6 +92,7 @@
   },
   "synthetic_verification_data": {
     "descricao": "Verificacao usa dado sintetico controlado, nunca dado real de pessoa.",
+    "_fonte": "ARQUITETURA.md secao 14 — controle negativo da verificacao; e a restricao operante em todos os projetos da Thronus: dado de titular real nao entra em evidencia, que e artefato publicavel.",
     "obrigacoes": {
       "evidencia.dado_sintetico": "ENVIRONMENT_BASELINE_READY"
     },
@@ -92,6 +102,7 @@
   },
   "controlled_destructive_testing": {
     "descricao": "Falha induzida tem rollback conhecido e ambiente nao produtivo.",
+    "_fonte": "ARQUITETURA.md secao 7 — operacao destrutiva atras de marcador de execucao unica; e secao 14: falha se induz para provar que a verificacao reprova, e por isso o rollback faz parte da inducao, nao e consequencia esperada dela.",
     "obrigacoes": {
       "evidencia.falha_induzida_com_rollback": "PRE_DEPLOY_READY"
     },
@@ -101,6 +112,7 @@
   },
   "evidence_repository_hygiene": {
     "descricao": "Versionamento guarda manifesto, hash e resultado agregado. Evidencia bruta volumosa vive em artifact storage, referenciada por hash.",
+    "_fonte": "ARQUITETURA.md secao 11 — higiene do repositorio de evidencia, com o precedente medido da SEV-037: 1,2 GB de log no indice porque a guarda dependia de configuracao por maquina. E a mesma razao que a SEV-045 generaliza para fronteira de harness.",
     "obrigacoes": {
       "evidencia.higiene_do_repositorio": "ENVIRONMENT_BASELINE_READY"
     },
@@ -111,6 +123,7 @@
   },
   "journey_integrity_if_human_release": {
     "descricao": "Release destinado a humano precisa de jornada executavel pelas superficies reais, sem intervencao tecnica entre etapas.",
+    "_fonte": "ARQUITETURA.md secao 13 — superficie de entrega: release afirmado sem jornada declarada e prontidao sem percurso, e a SEV-041, SEV-042 e SEV-043 sao os tres estados em que isso reprova.",
     "obrigacoes": {
       "jornada.declarada": "DEVELOPMENT_READY",
       "jornada.transicoes_conectadas": "HOMOLOGATION_READY",

@@ -23,8 +23,9 @@
       "criterio": "proveniencia",
       "severidade": "bloqueante",
       "origem": "ÂNCORA §2.6 — exigência de proveniência",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Corpus declarado e fechado: as capabilities de capabilities.json e as politicas de politicas.json — as entradas que produzem obrigacao para o projeto. Duas conferencias: a entrada declara _fonte nao vazia, e toda ancora interna que ela cita resolve numa secao que existe. A segunda e o que impede _fonte de ser campo de texto livre, que foi o defeito medido em detectado_por (DIVIDA-TCA-004). Fora de escopo, por escrito: norma externa nao se resolve por varredura de arquivo — validar nome de norma daria a impressao de conferir o que nao se confere, e a conferencia dela e leitura humana."
     },
     {
       "id": "SEV-003",

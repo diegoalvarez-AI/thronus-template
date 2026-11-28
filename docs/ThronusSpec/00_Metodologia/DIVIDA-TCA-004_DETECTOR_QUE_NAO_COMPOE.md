@@ -82,8 +82,14 @@ forma e não a coisa aprova por omissão, que é a `SEV-040` aplicada à própri
 `DetectorDeclaradoQueNaoCompoe.test_a_lista_nao_cresce` congela as dez. Pode encolher sem
 atrito; não pode crescer. **Severidade nova declara detector que emite achado**, e a
 varredura tem controle negativo em três frentes: encontra declaração inerte quando existe,
-não acusa a fronteira do harness (que emite por caminho de variável) e não acusa as cadeias
-de obrigação.
+não acusa quem emite por **caminho de variável** e não acusa as cadeias de obrigação.
+
+O caminho de variável merece nota, porque a primeira versão da varredura o tratava com uma
+lista escrita à mão — `SEV-044` e `SEV-045`, as duas da fronteira do harness. No pagamento
+seguinte, quando a `SEV-002` ganhou detector por esse mesmo caminho, a catraca acusou a
+`SEV-002` de inerte. **Lista à mão envelhece**, que é o defeito desta campanha inteira. A
+varredura passou a ler a convenção do código: helper `_conferir_*` devolve pares
+`(severidade, motivo)` e o `selfcheck` os repassa a `_achado`.
 
 ## Quem desbloqueia
 

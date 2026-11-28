@@ -369,9 +369,9 @@ com o produto.
 
 ### Auto-verificação do pipeline
 
-`tca selfcheck` pergunta se a própria verificação está de pé. São seis checagens, e esta
+`tca selfcheck` pergunta se a própria verificação está de pé. São sete checagens, e esta
 lista é conferida contra o código: a seção precisa nomear cada severidade que o comando
-emite, porque prosa que descreve três verificações onde o código faz seis é o defeito que a
+emite, porque prosa que descreve três verificações onde o código faz sete é o defeito que a
 `§11` do `ARQUITETURA.md` carregou por versões.
 
 | | o que confere | achado |
@@ -381,7 +381,8 @@ emite, porque prosa que descreve três verificações onde o código faz seis é
 | 3 | a última execução registrada da suíte não terminou em erro | `SEV-011` |
 | 4 | toda capacidade obrigatória de harness declara a sua fronteira | `SEV-044` |
 | 5 | a fronteira tem ponto de aplicação no repositório, e não só por máquina | `SEV-045` |
-| 6 | portão exigido pelo perfil, devido e sem registro de execução | `SEV-001` |
+| 6 | toda entrada normativa do catálogo declara âncora em fonte canônica | `SEV-002` |
+| 7 | portão exigido pelo perfil, devido e sem registro de execução | `SEV-001` |
 
 Existe porque uma suíte que não executa é indistinguível de uma suíte que passa, para
 quem só lê o resultado agregado.
@@ -395,6 +396,26 @@ O que a torna detectável sem adivinhar fase é a **ordem**: quando o projeto re
 fechado um portão, todos os anteriores que o perfil exige já eram devidos. Projeto que ainda
 não fechou portão nenhum não produz achado — cobrar ali seria transformar portão em incômodo
 de rotina, que é como se perde um portão.
+
+**A sexta fecha a última linha da `DIVIDA-TCA-002`.** A `SEV-002` — conteúdo metodológico
+sem âncora em fonte canônica — era bloqueante que nada colhia, e a medição foi dura: **28 de
+34 entradas do catálogo não declaravam proveniência nenhuma.** Capability e política são o
+que produz obrigação para o projeto, e obrigação sem proveniência é regra que ninguém pode
+contestar nem conferir.
+
+O detector faz **duas** conferências, e a segunda é a que dá dente à primeira: a entrada
+declara `_fonte`, e toda âncora interna que ela cita **resolve numa seção que existe**. Sem
+isso, `_fonte` seria campo de texto livre — e campo de texto livre se preenche com qualquer
+coisa, que foi exatamente o defeito medido em `detectado_por` e registrado na
+`DIVIDA-TCA-004`.
+
+Resolver âncora encontrou um defeito de imediato: o `ARQUITETURA.md` tinha **duas seções
+numeradas 13**, e âncora por número é ambígua quando o número aparece duas vezes. A segunda
+passou a ser `13-bis`.
+
+Norma externa fica declaradamente fora do alcance do detector. Validar nome de norma por
+varredura daria a impressão de conferir o que não se confere; a conferência dela é leitura
+humana, e o que a varredura garante é que a âncora **interna** não aponta para o vazio.
 
 E há um limite de escopo que vale declarar, porque explica a demora. **"Portão" significa
 três coisas no canon**: gate de ciclo de vida (`ARCHITECTURE_READY`), portão de processo

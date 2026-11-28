@@ -2,7 +2,7 @@
 
 **Registrada em:** canon `2.20.0`
 **Descoberta por:** a varredura escrita para a SEV-018, no eixo A da `DECISAO-TCA-002`
-**Estado:** parcialmente paga — as três de julgamento no canon `2.20.1`; quatro das sete mecânicas no `2.23.0`; duas no `2.23.1`. Resta **uma**: a `SEV-002`
+**Estado:** **paga** no canon `2.23.2`. Nenhum bloqueante do registro fica sem detector, e a catraca está em zero — deixou de tolerar exceção herdada e passou a exigir
 **Não é pré-condição de:** nada do eixo A
 
 ## O achado
@@ -178,6 +178,52 @@ Com esta, são **seis instâncias** do mesmo padrão nesta campanha.
 
 ---
 
+## Pago em 2.23.2 — `SEV-002`, e a dívida fecha
+
+*Conteúdo metodológico sem âncora em fonte canônica.* A medição foi a mais dura da campanha:
+**28 de 34 entradas do catálogo não declaravam proveniência nenhuma.** Capability e política
+são o que produz obrigação para o projeto, e o `[ESTADO_ARCHITECTURE]` exige que o ADR
+responda a cada obrigação aplicável — contra uma regra que não dizia de onde veio.
+
+As 28 foram escritas, uma a uma, ancoradas em seção do canon que existe. Onde há norma
+externa já estabelecida neste repositório ela aparece; onde não há, a âncora é a seção do
+`ARQUITETURA.md` que enuncia a regra, ou o precedente medido que a gerou. **Nenhuma fonte foi
+inventada para preencher campo** — que era o risco óbvio de uma tarefa com 28 lacunas e
+pressa.
+
+O detector faz **duas** conferências, e a segunda é a que dá dente à primeira:
+
+1. a entrada declara `_fonte` não vazia;
+2. toda âncora **interna** que ela cita resolve numa seção que existe.
+
+Sem a segunda, `_fonte` seria campo de texto livre — e campo de texto livre se preenche com
+qualquer coisa. Foi exatamente o defeito medido em `detectado_por` e registrado na
+`DIVIDA-TCA-004`: a catraca anterior conferia presença de campo, não existência de detector.
+Repetir isso em `_fonte` seria pagar uma dívida criando a mesma.
+
+**Norma externa fica declaradamente fora do alcance.** Validar nome de norma por varredura
+daria a impressão de conferir o que não se confere; a conferência dela é leitura humana. O
+que a varredura garante é que a âncora interna não aponta para o vazio.
+
+E resolver âncora encontrou defeito no primeiro exercício: o `ARQUITETURA.md` tinha **duas
+seções numeradas 13**. Âncora por número resolve para a primeira e cita a outra sem que
+ninguém perceba. A segunda passou a ser `13-bis`, e há trava contra numeração repetida em
+documento canônico — porque o número é identificador, não enfeite.
+
+Um segundo achado menor, da mesma natureza: a primeira versão da resolução aceitava só
+`secao` sem acento. Âncora escrita `seção` seria **ignorada em silêncio**, e âncora ignorada
+passa como se não existisse. As quatro grafias são aceitas, com controle negativo.
+
+### O estado final da dívida
+
+| | |
+|---|---|
+| bloqueantes sem detector | **0** — eram 10 em `2.20.0` |
+| `deteccao: automatica_pendente` | **0** — eram 7 |
+| catraca | base vazia: qualquer bloqueante sem detector reprova |
+
+---
+
 ## Resolvido em 2.20.1 — as três de julgamento
 
 A pergunta da seção seguinte foi decidida pela primeira opção: **bloqueante de
@@ -251,11 +297,16 @@ e passaria calado — exatamente o estado em que esta dívida foi encontrada.
 | `2.20.1` | 7 — as três de julgamento ganham signatário |
 | `2.23.0` | 3 — as três de camadas e a `SEV-019` ganham cadeia até o portão |
 | `2.23.1` | 1 — `SEV-001` no selfcheck, `SEV-029` no `exige` que ninguém lia |
+| `2.23.2` | 0 — `SEV-002` pela procedência do catálogo. **Paga.** |
 
 ## Quem desbloqueia
 
-A que resta — a `SEV-002` — é trabalho de verificação, sem decisão pendente. As três de julgamento:
-a decisão da seção anterior, do responsável do método — já tomada.
+Ninguém. A dívida está paga: as três de julgamento em `2.20.1`, as sete mecânicas em
+`2.23.0`, `2.23.1` e `2.23.2`.
+
+O que **continua** aberto é a `DIVIDA-TCA-004`, que não é esta dívida e nasceu dela: dez
+severidades declaram detector cujo achado não chega ao portão. Essa depende de decisão do
+responsável, porque pagar significa mudar o que o portão reprova.
 
 **Uma ressalva honesta sobre o que "sem decisão pendente" significou na prática.** Esta dívida
 classificou as sete como trabalho de verificação. Quatro delas não eram: pagar as três de

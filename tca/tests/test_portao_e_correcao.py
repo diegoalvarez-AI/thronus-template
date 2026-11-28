@@ -273,11 +273,16 @@ class ORegistroConfere(unittest.TestCase):
         self.assertIn("SEV-029", classes["tecnico"]["dispensa"])
         self.assertNotIn("SEV-029", classes["feat"].get("exige", []))
 
-    def test_so_a_sev002_segue_sem_detector(self):
-        """A catraca da DIVIDA-TCA-002, do outro lado: o que resta é um."""
+    def test_nenhum_bloqueante_segue_sem_detector(self):
+        """Realvejado em 2.23.2, quando a SEV-002 fechou a DIVIDA-TCA-002.
+
+        Em 2.23.1 este teste afirmava `== {"SEV-002"}`, e estava certo então.
+        Manter o número congelado faria dele um teste da história, não do
+        estado — e teste da história passa a reprovar quando a dívida é paga.
+        """
         orfas = {x["id"] for x in SEVERIDADES["registro"]
                  if x["severidade"] == "bloqueante" and not x.get("detectado_por")}
-        self.assertEqual(orfas, {"SEV-002"})
+        self.assertEqual(orfas, set())
 
 
 class DetectorDeclaradoQueNaoCompoe(unittest.TestCase):
@@ -305,19 +310,36 @@ class DetectorDeclaradoQueNaoCompoe(unittest.TestCase):
         "SEV-038", "SEV-039", "SEV-041", "SEV-042", "SEV-043",
     }
 
-    #: Emitidas por caminho de variável, não por literal. Única via: a fronteira
-    #: do harness, via `_conferir_fronteira`. Declarada para que a varredura não
-    #: acuse detector que existe.
-    POR_VARIAVEL = {"SEV-044", "SEV-045"}
+    #: Severidades emitidas por caminho de **variável**: o `selfcheck` chama
+    #: `_achado(sev)` sobre o que os helpers `_conferir_*` devolvem. A primeira
+    #: versão desta varredura mantinha a lista à mão — e no pagamento seguinte,
+    #: quando a SEV-002 ganhou detector por esse mesmo caminho, a catraca a
+    #: acusou de inerte. Lista à mão envelhece; a convenção se lê do código.
+    CONVENCAO_HELPER = "_conferir_"
 
     #: O campo registra o mecanismo, não um emissor — decidido em 2.20.1.
     #: Julgamento não produz achado: produz exigência de assinatura (SEV-032).
     JULGAMENTO = {"SEV-021", "SEV-022", "SEV-031"}
 
-    def nao_compoem(self):
+    def emitidas(self):
+        """Toda severidade que o código realmente põe em ACHADOS.
+
+        Dois caminhos, e a varredura tem de conhecer os dois ou acusa detector
+        que existe: o literal `_achado("SEV-0NN")`, e o de variável, em que o
+        `selfcheck` repassa o que um helper `_conferir_*` devolveu.
+        """
         import re
         fonte = (RAIZ / "tca/bin/tca").read_text(encoding="utf-8")
-        emitidas = set(re.findall(r'_achado\(\s*"(SEV-\d+)"', fonte)) | self.POR_VARIAVEL
+        achadas = set(re.findall(r'_achado\(\s*"(SEV-\d+)"', fonte))
+        for m in re.finditer(rf"^def ({self.CONVENCAO_HELPER}\w+)\(", fonte, re.M):
+            i = m.start()
+            j = fonte.find("\ndef ", i + 1)
+            corpo = fonte[i:j if j > 0 else len(fonte)]
+            achadas |= set(re.findall(r'"(SEV-\d+)"', corpo))
+        return achadas
+
+    def nao_compoem(self):
+        emitidas = self.emitidas()
         fora = set()
         for x in SEVERIDADES["registro"]:
             d = x.get("detectado_por") or ""
@@ -339,9 +361,12 @@ class DetectorDeclaradoQueNaoCompoe(unittest.TestCase):
                         "a varredura não encontra declaração inerte nenhuma")
 
     def test_controle_negativo_nao_acusa_detector_que_existe(self):
-        """A fronteira do harness emite por variável. Se a varredura a
-        acusasse, a base cresceria por defeito da própria varredura."""
-        self.assertEqual(self.nao_compoem() & self.POR_VARIAVEL, set())
+        """Fronteira do harness e procedência do catálogo emitem por variável.
+        Se a varredura as acusasse, a base cresceria por defeito dela mesma."""
+        por_variavel = {"SEV-044", "SEV-045", "SEV-002"}
+        self.assertEqual(self.nao_compoem() & por_variavel, set())
+        self.assertTrue(por_variavel <= self.emitidas(),
+                        "a varredura perdeu o caminho de variável")
 
     def test_as_duas_desta_microspec_nao_estao_na_lista(self):
         fora = self.nao_compoem()
