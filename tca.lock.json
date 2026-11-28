@@ -1,9 +1,9 @@
 {
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
-    "versao": "2.21.1",
-    "ref": "d738c21d4e93741fe6f84577be7d566c83fbe7a1",
-    "canon_sha256": "dd16bf34cd5cb358dc199d338d6ed261f300c30c7645ce76076508639f99a871",
+    "versao": "2.22.0",
+    "ref": "0d9a5c6684aca99fef3f8a40e3b93cd264310277",
+    "canon_sha256": "9923a3c10799c8923ffde9b5c78b104febf090c1e40c08b5b9bf97122d6dc040",
     "assinaturas": {
       "alpha": {
         "obrigacoes": [
@@ -76,7 +76,10 @@
           "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
           "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
           "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+          "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
           "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+          "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY",
+          "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
           "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
           "storage.integridade_por_hash@DEVELOPMENT_READY",
           "storage.privado_por_padrao@DEVELOPMENT_READY",
@@ -86,7 +89,7 @@
           "worker.recuperacao_apos_morte@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "8bdd7e5271b508b0be0489b259b62e99c14314ccab80f76c62c9227cba23deac"
+        "digest": "a9bed9f70343cb2834ffcb0a436b9e0d7bd4b7884c7011a06d05e2c35fecc614"
       },
       "delta": {
         "obrigacoes": [
@@ -117,13 +120,17 @@
           "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
           "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
           "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+          "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
           "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+          "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY",
           "seguranca.cabecalhos_declarados@PRE_DEPLOY_READY",
+          "seguranca.canal_de_saida_declarado@PRE_DEPLOY_READY",
+          "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
           "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
           "seguranca.limitacao_de_abuso@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "09106603e8c9efa7397e93dbeb79ca37b70fff97e82ecb796263d31fb22729fe"
+        "digest": "f8e29faf10945d00d276438dd96d41b7dde9aaf80615024f1c1b45b7ff0015ab"
       },
       "epsilon": {
         "obrigacoes": [
@@ -163,6 +170,7 @@
           "reversibilidade.migracao_com_down_testado@DEVELOPMENT_READY",
           "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
           "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
+          "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
           "seguranca.cifra_em_transito@PRE_DEPLOY_READY"
         ],
         "superficies": [
@@ -210,7 +218,7 @@
           "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
           "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
         ],
-        "digest": "a3a38f2ff43a0a9e57c4fd36ab3fb792362b5c0b3ccd4f5264ba2700703a4650"
+        "digest": "44bce600b148117f87c6f4a3e3c7f81e0b7f7b0c83c749dfc5b6351fa984e008"
       },
       "gamma": {
         "obrigacoes": [
@@ -237,7 +245,10 @@
           "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
           "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
           "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+          "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
           "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+          "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY",
+          "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
           "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
           "storage.integridade_por_hash@DEVELOPMENT_READY",
           "storage.privado_por_padrao@DEVELOPMENT_READY",
@@ -245,7 +256,7 @@
           "storage.url_temporaria_expira@DEVELOPMENT_READY"
         ],
         "superficies": [],
-        "digest": "0c9cd778e62238280edc4879c57650a48cfd544bd5d3147f100231d0632907ea"
+        "digest": "26c4a54bebfe9295e7a51aba3c460e57a8f59fc63fb77e001087c9a9a04aa176"
       },
       "zeta": {
         "obrigacoes": [
@@ -293,10 +304,12 @@
           "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
           "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
           "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
-          "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY"
+          "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
+          "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+          "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "194608399840ecd9d08b88b38fb4abb3aebfea1289a5b784fbd9a8a0af741f76"
+        "digest": "d83250945edbf94db82295a407fabf62850e80dfc7a954ff12361418b479c657"
       }
     },
     "instalado_em": "2026-11-28"
