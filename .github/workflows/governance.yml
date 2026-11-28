@@ -99,8 +99,20 @@ jobs:
         if: steps.ctx.outputs.is_template == 'false'
         run: ./tca/bin/tca produto --verificar
 
-      - name: Portão de governança
-        run: ./tca/bin/tca gate --portao governance --de doctor,verify,trace
+      - name: Portão de governança (avaliação — o fechamento é assinado por gente)
+        # A ausência de `--portao` é deliberada, não descuido. Desde 2.20.1,
+        # fechar portão nomeado exige signatário: SEV-021, SEV-022 e SEV-031 são
+        # bloqueantes que dependem de julgamento humano e que nenhuma verificação
+        # colhe. CI não é pessoa, e automação assinando devolveria o buraco que a
+        # regra fechou.
+        #
+        # Aqui o CI faz o que sabe: colhe os achados automáticos e reprova por
+        # eles. O fechamento acontece fora, com `--portao <nome> --assinar <nome>`,
+        # conferido contra `tca.signatarios.json`.
+        #
+        # Repor `--portao` aqui reabre o buraco. Ver METODOLOGIA.md, seção
+        # "Bloqueante de julgamento".
+        run: ./tca/bin/tca gate --de doctor,verify,trace
 
       - name: Testes do pacote tca
         run: python3 tca/tests/test_tca.py
