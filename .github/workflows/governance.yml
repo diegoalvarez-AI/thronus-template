@@ -124,7 +124,15 @@ jobs:
         run: ./tca/bin/tca gate --de doctor,verify,trace
 
       - name: Testes do pacote tca
-        run: python3 tca/tests/test_tca.py
+        # Descoberta, nao lista. Este passo rodava `test_tca.py` e so ele,
+        # enquanto a suite tem quinze arquivos: 360 testes — toda trava dos
+        # eixos A, B e C, dos tres pares e da DIVIDA-TCA-002 — nunca rodaram em
+        # CI. Verificacao que nao executa e indistinguivel de verificacao que
+        # passa, que e a razao declarada do `tca selfcheck` existir.
+        #
+        # Arquivo novo entra sozinho. Lista escrita a mao envelheceu uma vez
+        # por arquivo, e e o defeito que esta campanha encontrou dez vezes.
+        run: python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests
 
       - name: Indicadores do processo
         run: |

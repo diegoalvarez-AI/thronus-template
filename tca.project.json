@@ -1,7 +1,8 @@
 {
   "comandos": {
-    "testes": "python3 tca/tests/test_tca.py",
-    "contar_testes": "python3 tca/tests/test_tca.py 2>&1 | sed -n 's/^Ran \\([0-9]*\\) tests.*/\\1/p'"
+    "_nota": "Descoberta, nao lista. A declaracao anterior nomeava um arquivo — test_tca.py — e a suite tem quinze. 360 testes, incluindo toda trava dos eixos A, B e C e da DIVIDA-TCA-002, nao rodavam nem aqui nem no CI. Lista escrita a mao envelheceu a cada arquivo novo; descoberta por padrao nao.",
+    "testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests",
+    "contar_testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests 2>&1 | sed -n 's/^Ran \\([0-9]*\\) tests.*/\\1/p'"
   },
   "verificacoes": {
     "_nota": "Vazio, e por escrito. As duas chaves que estavam aqui — camadas.contrato_verificado_no_build e reversibilidade.marcador_execucao_unica — eram orfas: a primeira aponta obrigacao que nunca existiu no catalogo, a segunda deriva de relational_database, que a TCA nao declara. cmd_produto so consulta este mapa a partir das obrigacoes derivadas, entao nenhuma das duas foi lida uma vez. A primeira e a que deu a impressao de que o contrato de camadas estava coberto. Ver SEV-047.",

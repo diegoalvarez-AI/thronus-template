@@ -145,6 +145,7 @@ resumida num número, porque número escrito à mão envelhece e não acompanha 
 | 8 | `2.23.1` | a seção do `selfcheck` descrevia três checagens | o código fazia seis. A prosa não acompanhou o eixo C |
 | 9 | `2.23.1` | *"verificação que devolve só código de saída não compõe"*, diz a própria `METODOLOGIA` | dez severidades declaram detector nesse exato estado, sete bloqueantes. `DIVIDA-TCA-004` |
 | 10 | `2.23.2` | a `SEV-002` torna bloqueante conteúdo metodológico sem âncora em fonte canônica | 28 de 34 entradas do catálogo não declaravam proveniência nenhuma |
+| 11 | `2.23.2` | *"uma suíte que não executa é indistinguível de uma suíte que passa"*, diz a `METODOLOGIA` ao justificar o `selfcheck` | `comandos.testes` e o passo de CI nomeavam **um** arquivo, e a suíte tem quinze. 360 dos 516 testes não rodavam — toda trava dos eixos A, B e C, dos três pares e desta dívida |
 
 O padrão é um só: **a regra existia e ninguém a tinha aplicado a si mesma.** É o argumento a
 favor de verificação generalizada em vez de verificação por caso, e é um achado desta
@@ -155,7 +156,10 @@ E há um corolário operacional, que custou retrabalho duas vezes antes de ficar
 `detectado_por` estava preenchido, não se o detector existia — e foi assim que o item 9 ficou
 invisível por dez versões. A varredura da `DIVIDA-TCA-004` nasceu com lista de exceções
 escrita à mão e, no pagamento seguinte, acusou de inerte um detector que acabara de ser
-escrito. Toda trava desta campanha passou a ler a convenção do código, não uma lista.
+escrito. O item 11 é a mesma coisa num lugar pior: a lista de arquivos de teste envelheceu
+uma vez por arquivo novo, em silêncio, enquanto a suíte crescia de um para quinze. Toda
+trava desta campanha passou a ler a convenção do código, e o CI passou a **descobrir** os
+arquivos em vez de listá-los.
 
 **O status segue `vigente`,** e não por formalidade: a seção 7 amarra o critério de saída aos
 projetos que começarem a partir daqui. O trabalho autorizado terminou; a pergunta que a

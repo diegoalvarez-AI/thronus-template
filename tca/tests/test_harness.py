@@ -154,6 +154,41 @@ class HonestidadeDaDeclaracao(unittest.TestCase):
         self.assertIn("higiene_de_evidencia.py", ci,
                       "a afirmação do ARQUITETURA.md §11 continua falsa")
 
+    def test_a_suite_declarada_e_a_suite_inteira(self):
+        """`comandos.testes` nomeava um arquivo e a suíte tem quinze.
+
+        360 dos 516 testes — toda trava dos eixos A, B e C, dos três pares e da
+        `DIVIDA-TCA-002` — não entravam na contagem do `selfcheck` nem do
+        `metrics`. A declaração media 30% do que existia e dizia ser a suíte.
+
+        A trava cobra **descoberta**, não lista: lista escrita à mão envelhece
+        uma vez por arquivo novo, e foi assim que isto aconteceu.
+        """
+        cmd = PROJETO["comandos"]["testes"]
+        self.assertIn("discover", cmd, "a suíte declarada voltou a ser uma lista")
+        arquivos = sorted((RAIZ / "tca/tests").glob("test_*.py"))
+        self.assertGreater(len(arquivos), 10, f"só {len(arquivos)} arquivos?")
+        for arq in arquivos:
+            self.assertNotIn(arq.name, cmd,
+                             f"{arq.name} nomeado à mão em comandos.testes")
+
+    def test_o_ci_roda_a_suite_inteira(self):
+        """O passo de CI rodava `test_tca.py` e só ele. Verificação que não
+        executa é indistinguível de verificação que passa — é a razão declarada
+        do `tca selfcheck` existir, aplicada ao próprio CI."""
+        ci = (RAIZ / ".github/workflows/governance.yml").read_text(encoding="utf-8")
+        self.assertIn("unittest discover", ci,
+                      "o CI voltou a rodar um arquivo só")
+
+    def test_controle_negativo_a_descoberta_encontra_todos_os_arquivos(self):
+        """Se o padrão não casasse com nada, `discover` passaria com zero
+        testes e a trava acima aprovaria uma suíte vazia."""
+        import unittest as _u
+        suite = _u.TestLoader().discover(str(RAIZ / "tca/tests"), pattern="test_*.py",
+                                         top_level_dir=str(RAIZ / "tca/tests"))
+        self.assertGreater(suite.countTestCases(), 400,
+                           f"a descoberta achou {suite.countTestCases()} testes")
+
     def test_a_aplicacao_no_repositorio_aponta_arquivo_que_existe(self):
         for a in PROJETO["harness"]["aplicacao"]:
             if a.get("no_repositorio") is True:
