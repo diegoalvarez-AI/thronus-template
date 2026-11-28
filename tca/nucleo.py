@@ -1447,6 +1447,9 @@ def avaliar_release(entrada: dict, *, estado: dict | None = None) -> dict:
                 "porque": "nenhum release target declarado: sem fronteira não há "
                           "produto a avaliar, e ausência de declaração não é "
                           "prontidão",
+                # Não é vácuo: nada foi afirmado. Vácuo é afirmar prontidão
+                # sobre conjunto vazio, que é o caso seguinte.
+                "vacuo": False,
                 "camadas": {}, "gaps": [], "jornadas": [],
                 "escopo": [], "capabilidades_externas": []}
 
@@ -1459,6 +1462,11 @@ def avaliar_release(entrada: dict, *, estado: dict | None = None) -> dict:
         return {"estado": "UNPROVEN", "release": alvo["id"],
                 "porque": "release humano sem transição declarada: não há "
                           "jornada a provar",
+                # O vácuo da SEV-041: release humano declarado, e conjunção
+                # sobre conjunto vazio de transições aprovaria por vacuidade.
+                # A chave existe para que o achado chegue ao portão nomeado,
+                # em vez de ficar legível só na prosa do `porque`.
+                "vacuo": True,
                 "camadas": {}, "gaps": [], "jornadas": jornadas,
                 "escopo": [], "capabilidades_externas": []}
 
@@ -1524,6 +1532,7 @@ def avaliar_release(entrada: dict, *, estado: dict | None = None) -> dict:
 
     return {
         "estado": final, "release": alvo["id"], "humano": humano,
+        "vacuo": False,
         "camadas": {"componente": componente_ok, "jornada": jornada_ok,
                     "alcance": alcance},
         "jornadas": jornadas, "escopo": escopo, "gaps": gaps,

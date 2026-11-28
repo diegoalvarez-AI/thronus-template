@@ -4,6 +4,11 @@
     "testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests",
     "contar_testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests 2>&1 | sed -n 's/^Ran \\([0-9]*\\) tests.*/\\1/p'"
   },
+  "orcamentos": {
+    "_nota": "Orcamento e DECLARADO, nao medido: e uma escolha de quanto laco local se aceita, e por isso vive aqui e nao no codigo. A SEV-028 citava 'orcamento declarado' desde que foi criada e nenhum artefato pedia a declaracao — sem ela, nao havia violacao possivel, e o detector nao tinha contra o que comparar.",
+    "_como_foi_escolhido": "A suite media 10s nesta maquina — HD mecanico, 4 nucleos — com 519 testes. 120s da doze vezes de folga, o que absorve crescimento sem transformar o teto em excecao declarada a cada MicroSpec. Numero de politica, revisavel pelo responsavel; nao e medicao e nao se apura.",
+    "suite_segundos": 120
+  },
   "verificacoes": {
     "_nota": "Vazio, e por escrito. As duas chaves que estavam aqui — camadas.contrato_verificado_no_build e reversibilidade.marcador_execucao_unica — eram orfas: a primeira aponta obrigacao que nunca existiu no catalogo, a segunda deriva de relational_database, que a TCA nao declara. cmd_produto so consulta este mapa a partir das obrigacoes derivadas, entao nenhuma das duas foi lida uma vez. A primeira e a que deu a impressao de que o contrato de camadas estava coberto. Ver SEV-047.",
     "_por_que_vazio": "A TCA e um pacote de CLI de arquivo plano: nao tem dominio, aplicacao e infraestrutura para isolar, nem migracao destrutiva. E nao ha architecture_input.json aqui, entao nenhuma obrigacao deriva — declarar verificacao seria cobertura para o que nao existe."

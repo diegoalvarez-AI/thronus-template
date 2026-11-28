@@ -146,6 +146,8 @@ resumida num número, porque número escrito à mão envelhece e não acompanha 
 | 9 | `2.23.1` | *"verificação que devolve só código de saída não compõe"*, diz a própria `METODOLOGIA` | dez severidades declaram detector nesse exato estado, sete bloqueantes. `DIVIDA-TCA-004` |
 | 10 | `2.23.2` | a `SEV-002` torna bloqueante conteúdo metodológico sem âncora em fonte canônica | 28 de 34 entradas do catálogo não declaravam proveniência nenhuma |
 | 11 | `2.23.2` | *"uma suíte que não executa é indistinguível de uma suíte que passa"*, diz a `METODOLOGIA` ao justificar o `selfcheck` | `comandos.testes` e o passo de CI nomeavam **um** arquivo, e a suíte tem quinze. 360 dos 516 testes não rodavam — toda trava dos eixos A, B e C, dos três pares e desta dívida |
+| 12 | `2.23.3` | o registro declara a `SEV-039` **bloqueante** | o `tca identidade` a imprimia como `AVISO` e devolvia saída zero: o comando dizia "atenção" onde o registro diz "não fecha" |
+| 13 | `2.23.3` | a `SEV-028` reprova suíte acima do *"orçamento declarado"* | nenhum artefato tinha campo onde declarar esse orçamento. Sem teto escolhido não havia estouro possível, e o detector não tinha contra o que comparar |
 
 O padrão é um só: **a regra existia e ninguém a tinha aplicado a si mesma.** É o argumento a
 favor de verificação generalizada em vez de verificação por caso, e é um achado desta
@@ -168,9 +170,12 @@ decisão existe para responder só se responde em uso.
 **Dívidas, no fecho desta campanha.** A `DIVIDA-TCA-002` está **paga** no canon `2.23.2`:
 nenhum bloqueante do registro fica sem detector, nenhuma detecção segue pendente, e a
 catraca está em base vazia — deixou de tolerar exceção herdada e passou a exigir. A
-`DIVIDA-TCA-003`, do vínculo entre prosa e catálogo, segue aberta com catraca. E nasceu a
-`DIVIDA-TCA-004`, o item 9 da tabela acima, que depende de decisão do responsável porque
-pagá-la significa mudar o que o portão reprova.
+`DIVIDA-TCA-003`, do vínculo entre prosa e catálogo, segue aberta com catraca. E a `DIVIDA-TCA-004`, o item 9 da tabela acima, foi **paga** no `2.23.3`, depois de o
+responsável tomar a decisão de supervisão que ela aguardava: as dez severidades emitem, e os
+cinco comandos que o portão não executava entraram no conjunto colhível. Os itens 12 e 13
+foram encontrados ao pagá-la.
+
+Fica aberta só a `DIVIDA-TCA-003`, do vínculo entre prosa e catálogo, com catraca.
 
 ## 4. O que a pesquisa NÃO estabeleceu
 

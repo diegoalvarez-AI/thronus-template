@@ -60,8 +60,9 @@
       "criterio": "estado-derivado",
       "severidade": "bloqueante",
       "origem": "METODOLOGIA §7 — conteúdo gerado não se edita",
-      "detectado_por": "tca agents · tca manifest",
-      "deteccao": "automatica"
+      "detectado_por": "tca manifest · tca agents",
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Os dois comandos conferem conteudo gerado contra as fontes e agora emitem o achado em vez de so devolver codigo de saida. Os dois entraram no conjunto colhivel do portao: antes nomeavam comando que tca gate --de nao executava."
     },
     {
       "id": "SEV-007",
@@ -123,8 +124,9 @@
       "criterio": "fechamento",
       "severidade": "bloqueante",
       "origem": "Gap documental medido: 37,5% de cobertura de archive na linha de base",
-      "detectado_por": "tca verify · hook commit-msg",
-      "deteccao": "automatica"
+      "detectado_por": "tca verify",
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Incoerencia entre indice, archive e contexto e, por definicao, ciclo fechado sem atualizar os artefatos de controle: qualquer falha do verify emite o achado. O hook commit-msg continua reprovando o commit que declara MS-NNN sem a atualizacao — sao dois pontos de aplicacao da mesma regra, e o hook nao compoe portao porque nao e verificacao invocavel."
     },
     {
       "id": "SEV-014",
@@ -248,7 +250,8 @@
       "criterio": "medicao",
       "severidade": "informativo",
       "origem": "ÂNCORA Quadro 1 — humildade epistêmica; lacuna declarada não é falha",
-      "detectado_por": "tca metrics"
+      "detectado_por": "tca metrics",
+      "_escopo_do_detector": "Todo indicador que o ambiente nao instrumenta entra em nao_instrumentado, e a lista chega ao portao como NOTA. E informativo por desenho — ANCORA Quadro 1, humildade epistemica: lacuna declarada nao e falha. O que estava errado era a lacuna existir so num JSON que ninguem le no momento da decisao."
     },
     {
       "id": "SEV-027",
@@ -264,7 +267,8 @@
       "criterio": "medicao",
       "severidade": "residual",
       "origem": "Restrição de laço local: build lento retarda o desenvolvimento serial",
-      "detectado_por": "tca metrics --medir-suite"
+      "detectado_por": "tca metrics --medir-suite",
+      "_escopo_do_detector": "Compara o tempo medido com orcamentos.suite_segundos declarado em tca.project.json. Sem declaracao nao ha violacao: a ausencia entra como lacuna, porque inventar teto que ninguem escolheu e o defeito do limiar unico. A severidade citava 'orcamento declarado' desde que foi criada e nenhum artefato pedia a declaracao — o campo foi criado com este pagamento. Fora de escopo: o portao nao mede a suite por conta propria, porque --de invoca metrics sem flag e medir suite dentro de portao e laco que ninguem pediu."
     },
     {
       "id": "SEV-029",
@@ -282,7 +286,8 @@
       "criterio": "classe-de-mudanca",
       "severidade": "residual",
       "origem": "Refinamento não pode bloquear em documentação; emenda acompanhada preserva a velocidade",
-      "detectado_por": "tca gate --classe feat"
+      "detectado_por": "tca gate --classe feat",
+      "_escopo_do_detector": "Le _classes.feat.exige, que existia e nunca era consultado, e confronta os arquivos tocados com o marcador @tca que o tca trace ja indexa. Basta UM arquivo da mudanca declarar requisito: exigir marcador em todo arquivo tocado seria burocracia por arquivo. Residual, e isso e desenho — o canon diz que a emenda pode vir depois, com dono, produzindo CONDICIONADO. Sem diff legivel devolve indeterminado, nunca aprovacao."
     },
     {
       "id": "SEV-031",
@@ -355,7 +360,8 @@
       "severidade": "bloqueante",
       "origem": "Dois canons distintos sob o mesmo rótulo de versão tornam a declaração de conformidade infalsificável",
       "detectado_por": "tca identidade",
-      "deteccao": "automatica"
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Qualquer falha de verificar_identidade emite o achado: canon sem atestado, versao divergente do atestado, obrigacoes mudadas sem atestado."
     },
     {
       "id": "SEV-039",
@@ -364,7 +370,8 @@
       "severidade": "bloqueante",
       "origem": "Regra que nenhuma arquitetura deriva nunca passou por prova",
       "detectado_por": "tca identidade",
-      "deteccao": "automatica"
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Obrigacao declarada que nenhuma arquitetura de referencia deriva. Era reportada como AVISO com saida zero, enquanto o registro a declara bloqueante: o comando dizia 'atencao' onde o registro diz 'nao fecha'. Das duas afirmacoes vale a do registro, porque declarar a linha e decisao de metodo tomada antes e por escrito."
     },
     {
       "id": "SEV-040",
@@ -382,7 +389,8 @@
       "severidade": "bloqueante",
       "origem": "TCA_PRODUCT_INTEGRITY_INVARIANT — conjunção sobre conjunto vazio aprovava por vacuidade",
       "detectado_por": "tca release",
-      "deteccao": "automatica"
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Dispara no vacuo: release humano declarado e nenhuma transicao a provar, onde a conjuncao sobre conjunto vazio aprovaria por vacuidade. A chave `vacuo` foi declarada em avaliar_release para que o achado chegue ao portao, em vez de ficar legivel so na prosa do campo `porque`. Projeto sem release declarado NAO dispara: ausencia de declaracao nao e prontidao afirmada."
     },
     {
       "id": "SEV-042",
@@ -391,7 +399,8 @@
       "severidade": "bloqueante",
       "origem": "TCA_RELEASE_EXECUTABILITY_INVARIANT",
       "detectado_por": "tca release",
-      "deteccao": "automatica"
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Toda lacuna de tipo JORNADA — transicao orfa, terminal inalcancavel, transicao incompleta no portao de homologacao."
     },
     {
       "id": "SEV-043",
@@ -400,7 +409,8 @@
       "severidade": "bloqueante",
       "origem": "TCA_EXTERNAL_BOUNDARY_INVARIANT",
       "detectado_por": "tca release",
-      "deteccao": "automatica"
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Capacidade externa cuja fronteira nao esta declarada. Fronteira honesta nao e lacuna e nao dispara. Limite declarado dos tres verbetes de release: o comando reporta cinco tipos de lacuna e so tres tem severidade no registro — COMPONENTE e ALCANCE compoem pelo estado do release, e inventar severidade para eles neste pagamento seria acrescimo sem decisao."
     },
     {
       "id": "SEV-044",

@@ -445,7 +445,9 @@ def cmd_manifest(args) -> int:
         return 0
     atual = MANIFEST.read_text(encoding="utf-8") if MANIFEST.exists() else ""
     if atual.strip() != "\n".join(linhas).strip():
-        print("FALHA  MANIFEST.sha256 desatualizado — rode: tca manifest --write", file=sys.stderr)
+        _achado("SEV-006")
+        print("FALHA  SEV-006  MANIFEST.sha256 desatualizado — rode: "
+              "tca manifest --write", file=sys.stderr)
         return 1
     print(f"OK     MANIFEST.sha256 em dia — {len(linhas)} arquivos")
     return 0
@@ -688,6 +690,7 @@ def cmd_verify(args) -> int:
     keys_decl = set(indice.get("_archive", {}).get("keys", []))
     keys_reais = {p.stem for p in arquivos}
     if keys_decl != keys_reais:
+        _achado("SEV-013")
         falhas.append(
             f"_archive.keys diverge do diretório — "
             f"só no índice: {sorted(keys_decl - keys_reais) or '—'}; "
@@ -699,6 +702,7 @@ def cmd_verify(args) -> int:
     ativa_ctx = ms_ativa_no_contexto(ctx_path.read_text(encoding="utf-8")) if ctx_path.exists() else None
     ativa_idx = estado.get("micro_spec_ativa")
     if bool(ativa_ctx) != bool(ativa_idx):
+        _achado("SEV-013")
         falhas.append(
             f"MS ativa incoerente — activeContext={ativa_ctx!r}, índice={ativa_idx!r}. "
             "Ciclo aberto sem registro, ou fechado sem limpeza."
@@ -709,6 +713,7 @@ def cmd_verify(args) -> int:
     if ultima:
         esperado = ultima.lower().replace("-", "")
         if esperado not in keys_reais:
+            _achado("SEV-013")
             falhas.append(f"ultima_micro_spec_concluida={ultima} sem archive correspondente ({esperado}.json)")
 
     # 5. núcleo do archive — aviso por padrão, falha em --strict
@@ -716,10 +721,15 @@ def cmd_verify(args) -> int:
         try:
             d = json.loads(p.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
+            _achado("SEV-013")
             falhas.append(f"{p.name}: JSON inválido ({e})")
             continue
         faltando = [k for k in ARCHIVE_CORE if k not in d]
         if faltando:
+            # Aviso por padrão: núcleo incompleto não é incoerência, é archive
+            # antigo. Em --strict reprova, e aí compõe como SEV-013.
+            if args.strict:
+                _achado("SEV-013")
             (falhas if args.strict else avisos).append(
                 f"{p.name}: núcleo incompleto — faltam {', '.join(faltando)}"
             )
@@ -729,13 +739,20 @@ def cmd_verify(args) -> int:
         alvo = raiz / P_AGENTS
         try:
             if not alvo.exists():
+                _achado("SEV-006")
                 falhas.append(f"{P_AGENTS} ausente — rode: tca agents --write")
             elif alvo.read_text(encoding="utf-8") != _agents_esperado(raiz):
+                _achado("SEV-006")
                 falhas.append(
                     f"{P_AGENTS} desatualizado ou editado à mão — rode: tca agents --write"
                 )
         except TcaError as e:
-            falhas.append(str(e))
+            # A conferência de conteúdo gerado não pôde ser concluída. Já
+            # reprovava por código de saída e não nomeava nada — e o invariante
+            # que fica sem confirmação é o da SEV-006. Indeterminado não é
+            # aprovação, e aqui também não é silêncio.
+            _achado("SEV-006")
+            falhas.append(f"{P_AGENTS} não pôde ser conferido contra as fontes: {e}")
 
     # 7. MS-000 Fundação precede qualquer funcionalidade.
     #
@@ -763,7 +780,6 @@ def cmd_verify(args) -> int:
         print(f"AVISO  {a}")
     for f in falhas:
         print(f"FALHA  {f}", file=sys.stderr)
-
     resultado = "falha" if falhas else "ok"
     registrar_execucao(raiz, "verify", resultado, {
         "archives": len(arquivos), "falhas": len(falhas), "avisos": len(avisos),
@@ -877,6 +893,28 @@ def cmd_release(args) -> int:
         print(f"       EXTERNA     {c['uc']:12} {c['capacidade']} · "
               f"fronteira {'declarada' if c['legitima'] else 'NÃO DECLARADA'}")
 
+    # O comando descrevia os achados em vocabulário próprio — COMPONENTE,
+    # JORNADA, ALCANCE, EXTERNA — e devolvia código de saída. O portão não
+    # sabia o que havia falhado, e a METODOLOGIA diz que verificação assim não
+    # compõe. Três dos cinco tipos têm severidade no registro; os outros dois,
+    # COMPONENTE e ALCANCE, compõem só pelo estado, e isso fica declarado no
+    # verbete em vez de virar severidade inventada aqui.
+    if r.get("vacuo"):
+        _achado("SEV-041")
+        print("BLOQUEIA   SEV-041  prontidão de release afirmada sem jornada "
+              "declarada: conjunção sobre conjunto vazio aprova por vacuidade")
+    if any(g["tipo"] == "JORNADA" for g in r["gaps"]):
+        _achado("SEV-042")
+        quantas = sum(1 for g in r["gaps"] if g["tipo"] == "JORNADA")
+        print(f"BLOQUEIA   SEV-042  {quantas} transição(ões) de jornada em estado "
+              "de lacuna no portão de homologação")
+    nao_declaradas = [c for c in r["capabilidades_externas"] if not c.get("legitima")]
+    if nao_declaradas:
+        _achado("SEV-043")
+        for c in nao_declaradas:
+            print(f"BLOQUEIA   SEV-043  {c['uc']}: capacidade externa sem "
+                  "fronteira declarada")
+
     pronto = r["estado"] == "HOMOLOGATION_READY"
     print(f"{'OK' if pronto else 'AGUARDANDO':<6} release — {r['estado']} · {r['porque']}")
     return 0 if pronto or not args.strict else 1
@@ -943,8 +981,10 @@ def cmd_identidade(args) -> int:
     except nucleo.IdentidadeInconsistente as erro:
         raise TcaError(f"{erro}. Rode: tca identidade --write "
                        "--compatibilidade … --porque …") from erro
+    if resultado["falhas"]:
+        _achado("SEV-038")
     for falha in resultado["falhas"]:
-        print(f"FALHA  {falha}", file=sys.stderr)
+        print(f"FALHA  SEV-038  {falha}", file=sys.stderr)
     mudanca = resultado["mudanca"]
     _imprimir_mudanca(mudanca)
     superficie = nucleo.cobertura_de_superficie()
@@ -954,13 +994,20 @@ def cmd_identidade(args) -> int:
         if superficie[chave]:
             print(f"AVISO  {rotulo} sem cenário de referência: "
                   f"{', '.join(superficie[chave])}")
-    if cobertura["inalcancaveis"]:
-        print(f"AVISO  obrigação declarada e inalcançável: "
-              f"{', '.join(cobertura['inalcancaveis'])}")
+    # A SEV-039 é bloqueante no registro e isto era um AVISO com saída zero: o
+    # comando dizia "atenção" onde o registro diz "não fecha". Das duas
+    # afirmações, a que vale é a do registro — declarar a linha é decisão de
+    # método, tomada antes e por escrito.
+    inalcancaveis = cobertura["inalcancaveis"]
+    if inalcancaveis:
+        _achado("SEV-039")
+        print(f"FALHA  SEV-039  obrigação declarada e inalcançável por qualquer "
+              f"arquitetura: {', '.join(inalcancaveis)}", file=sys.stderr)
     estado = resultado["estado"]
-    print(f"{'OK' if estado == 'OK' else 'FALHA':<6} identidade do canon — "
+    reprova = estado != "OK" or bool(inalcancaveis)
+    print(f"{'OK' if not reprova else 'FALHA':<6} identidade do canon — "
           f"{versao} · canon {digest[:12]}… · efeito {mudanca['efeito']}")
-    return 0 if estado == "OK" else 1
+    return 1 if reprova else 0
 
 
 def cmd_deriva(args) -> int:
@@ -1008,10 +1055,14 @@ def cmd_agents(args) -> int:
 
     atual = alvo.read_text(encoding="utf-8") if alvo.exists() else None
     if atual is None:
-        print(f"FALHA  {P_AGENTS} não existe. Rode: tca agents --write", file=sys.stderr)
+        _achado("SEV-006")
+        print(f"FALHA  SEV-006  {P_AGENTS} não existe. Rode: tca agents --write",
+              file=sys.stderr)
         return 1
     if atual != esperado:
-        print(f"FALHA  {P_AGENTS} está desatualizado ou foi editado à mão.", file=sys.stderr)
+        _achado("SEV-006")
+        print(f"FALHA  SEV-006  {P_AGENTS} está desatualizado ou foi editado à mão.",
+              file=sys.stderr)
         print(f"       Edite {P_METODOLOGIA} ou {P_PROJETO} e rode: tca agents --write", file=sys.stderr)
         return 1
     print(f"OK     {P_AGENTS} em dia com {P_METODOLOGIA} + {P_PROJETO}")
@@ -1561,6 +1612,47 @@ def _conferir_procedencia() -> list[tuple[str, str]]:
     return achados
 
 
+def _mudanca_sem_requisito(raiz: Path, cached: bool = False) -> list[str] | None:
+    """Arquivos tocados por uma `feat` sem nenhum marcador de requisito.
+
+    `tca trace` já constrói o índice a partir de `@tca RF-NNN`, e a classe da
+    mudança já declara, em `_classes.feat.exige`, que nova capacidade traz
+    requisito declarado. Faltava confrontar as duas coisas.
+
+    É **residual**, não bloqueante, e isso é desenho: o canon diz que a emenda
+    pode vir depois, com dono, produzindo CONDICIONADO. Refinamento não pode
+    bloquear em documentação — mas também não pode passar sem que ninguém
+    assuma a emenda, que é o que acontecia.
+
+    Devolve `None` quando não há como saber. Nunca lista vazia por não ter
+    olhado.
+    """
+    saida = _git(raiz, "diff", "--name-only", *(["--cached"] if cached else ["HEAD"]))
+    if saida is None:
+        return None
+    novos = _git(raiz, "ls-files", "--others", "--exclude-standard") or ""
+    tocados = [l.strip() for l in (saida.splitlines() + novos.splitlines())
+               if l.strip() and not _e_artefato_de_controle(l.strip())]
+    if not tocados:
+        return None
+    sem_marcador = []
+    for rel in tocados:
+        arq = raiz / rel
+        if not arq.is_file():
+            continue
+        try:
+            texto = arq.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if not MARCADOR_RE.search(texto):
+            sem_marcador.append(rel)
+    # Algum arquivo declarou requisito: a capacidade nova está rastreada, e
+    # exigir marcador em todo arquivo tocado seria burocracia por arquivo.
+    if len(sem_marcador) < len([r for r in tocados if (raiz / r).is_file()]):
+        return []
+    return sorted(sem_marcador)
+
+
 def _portoes_fora_de_ordem(raiz: Path, perfil_cfg: dict) -> list[str]:
     """Portão de ciclo de vida exigido pelo perfil, atingido sem registro.
 
@@ -2031,7 +2123,14 @@ def cmd_gate(args) -> int:
         # Os defaults vêm do próprio parser: montá-los à mão duplicaria a
         # definição e quebraria a cada flag nova — foi o que aconteceu quando
         # `diff` ganhou --ms.
-        VERIFICACOES = ("diff", "trace", "selfcheck", "doctor", "verify", "produto")
+        # O conjunto colhível. Nove das dez severidades da DIVIDA-TCA-004
+        # nomeavam comando que NÃO estava aqui — `identidade`, `release`,
+        # `manifest`, `agents`, `metrics` —, então declaravam detector que o
+        # portão não tinha como executar, qualquer que fosse o código escrito.
+        # Todos rodam sem argumento obrigatório, que é a condição para entrar:
+        # `--de` invoca cada um com os defaults do próprio parser.
+        VERIFICACOES = ("diff", "trace", "selfcheck", "doctor", "verify", "produto",
+                        "identidade", "release", "manifest", "agents", "metrics")
         for nome in [n.strip() for n in args.de.split(",") if n.strip()]:
             if nome not in VERIFICACOES:
                 raise TcaError(f"verificação desconhecida: {nome!r}. "
@@ -2104,6 +2203,29 @@ def cmd_gate(args) -> int:
             elif sem_teste is None:
                 print("       SEV-029 indeterminada: sem diff legível para conferir. "
                       "Não é aprovação — é ausência de corpus.")
+
+        if "SEV-030" in regras.get("exige", []):
+            try:
+                raiz_feat = achar_raiz(Path.cwd())
+            except TcaError:
+                raiz_feat = Path.cwd()
+            sem_req = _mudanca_sem_requisito(raiz_feat)
+            if sem_req:
+                _achado("SEV-030")
+                achados.append("SEV-030")
+                # Mesmo erro que a SEV-029 cometeu: a classificação por nível já
+                # rodou acima, e acrescentar só a `achados` imprimiria a
+                # pendência e fecharia o portão ATENDIDO. Residual vai para a
+                # lista com dono ou para a sem dono — é a segunda propriedade da
+                # não compensação, e é ela que faz a emenda ter responsável.
+                (residuais_ok if "SEV-030" in pendencias
+                 else residuais_sem_dono).append("SEV-030")
+                print(f"PENDENTE   SEV-030  nova capacidade toca {len(sem_req)} "
+                      "arquivo(s) e nenhum declara requisito com `@tca`. "
+                      "Residual: a emenda pode vir depois, com dono")
+            elif sem_req is None:
+                print("       SEV-030 indeterminada: sem diff legível para "
+                      "conferir. Não é aprovação — é ausência de corpus.")
 
         dispensados = [a for a in achados if a in regras.get("dispensa", [])]
         if dispensados:
@@ -2824,6 +2946,33 @@ def cmd_metrics(args) -> int:
     if args.medir_loop:
         total_t = registro["indicadores"].get("suite_testes", {}).get("valor")
         _aplicar(_medir_loop(raiz, args.timeout, args.amostra, total_t))
+
+    # Lacuna declarada não é falha — é o Quadro 1 do ÂNCORA, humildade
+    # epistêmica. Mas lacuna que só existe num JSON não chega a quem decide no
+    # portão, e informativo é exatamente o nível para isso: registrado, não
+    # afeta o estado.
+    if registro["nao_instrumentado"]:
+        _achado("SEV-026")
+        print(f"NOTA       SEV-026  {len(registro['nao_instrumentado'])} "
+              "indicador(es) não instrumentável(is) no ambiente atual")
+
+    # O orçamento é DECLARADO pelo projeto. Sem declaração não há violação: a
+    # ausência é lacuna, e tratá-la como estouro inventaria um teto que ninguém
+    # escolheu — o mesmo defeito do limiar único de desempenho.
+    # `_ler_cfg` devolve só o bloco `comandos`, e a primeira versão disto
+    # consultava `orcamentos` ali dentro: o orçamento declarado nunca era lido
+    # e a SEV-028 continuava sem como disparar. Lido do arquivo, onde vive.
+    _cfg_projeto = ler_json(raiz / P_PROJETO_CFG) if (raiz / P_PROJETO_CFG).exists() else {}
+    _orc = _cfg_projeto.get("orcamentos")
+    orcamento = _orc.get("suite_segundos") if isinstance(_orc, dict) else None
+    medido = registro["indicadores"].get("suite_segundos", {}).get("valor")
+    if orcamento is not None and medido is not None and medido > orcamento:
+        _achado("SEV-028")
+        print(f"PENDENTE   SEV-028  suíte em {medido}s contra orçamento "
+              f"declarado de {orcamento}s")
+    elif orcamento is None:
+        registro["nao_instrumentado"].append(
+            f"orcamento_da_suite — declare orcamentos.suite_segundos em {P_PROJETO_CFG}")
 
     amb = registro["ambiente"]
     disco = {True: "mecânico", False: "SSD", None: "?"}[amb["disco_rotacional"]]

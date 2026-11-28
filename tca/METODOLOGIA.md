@@ -263,6 +263,41 @@ encontram**, no vocabulário do registro. Verificação que devolve só código 
 compõe: o portão precisa saber *o que* falhou para aplicar a regra. `--achados` continua
 disponível para o que ainda depende de revisor humano, e os dois se somam.
 
+**Essa frase condenou dez verbetes do próprio registro.** Até o canon `2.23.2`, dez
+severidades nomeavam um comando da TCA como detector e o achado nunca chegava ao portão:
+sete bloqueantes entre elas, e **nove nomeando comando que `--de` não executava** — não
+havia código possível que as fizesse compor. Era a `DIVIDA-TCA-004`, paga no `2.23.3`.
+
+O conjunto colhível é declarado e fechado:
+
+| | o que colhe |
+|---|---|
+| `diff` | `SEV-007` `SEV-008` `SEV-009` |
+| `trace` | `SEV-014` |
+| `selfcheck` | `SEV-001` `SEV-002` `SEV-010` `SEV-011` `SEV-012` `SEV-044` `SEV-045` |
+| `doctor` | `SEV-003` `SEV-004` `SEV-005` |
+| `verify` | `SEV-006` `SEV-013` `SEV-036` |
+| `produto` | `SEV-034` `SEV-035` `SEV-036` `SEV-046` `SEV-047`, e as cadeias de obrigação |
+| `identidade` | `SEV-038` `SEV-039` |
+| `release` | `SEV-041` `SEV-042` `SEV-043` |
+| `manifest` · `agents` | `SEV-006` |
+| `metrics` | `SEV-026` `SEV-028` |
+
+Entrar nesse conjunto tem uma condição: **o comando roda sem argumento obrigatório**, porque
+`--de` invoca cada um com os defaults do próprio parser. Detector que depende de flag não
+compõe por `--de`, e isso fica declarado no verbete em vez de ficar implícito — é o caso da
+`SEV-028`, cujo orçamento se mede com `--medir-suite` e não dentro do portão.
+
+E duas severidades não entram porque **são** do portão: a `SEV-029` e a `SEV-030` leem a
+classe da mudança dentro do próprio `tca gate`.
+
+**Precisão antes de cobertura.** O `tca verify` reprova por seis condições distintas, e a
+primeira versão deste pagamento mapeou todas para a `SEV-013`. `AGENTS.md` desatualizado é
+conteúdo gerado — `SEV-006` — e Micro Spec fechada sem MS-000 é `SEV-036`. Atribuir a
+severidade errada é pior que não atribuir nenhuma: o portão aplica a regra de outra violação,
+e quem lê o achado procura o defeito no lugar errado. Cada condição emite a sua, e há trava
+que varre o comando exigindo que toda falha nomeie uma severidade.
+
 O estado é calculado assim. Três
 propriedades, que juntas são a não compensação:
 

@@ -303,12 +303,13 @@ class DetectorDeclaradoQueNaoCompoe(unittest.TestCase):
     """
 
     #: Severidades cujo `detectado_por` nomeia comando da TCA e cujo id nunca
-    #: alcança ACHADOS. Medido em 28/11/2026, canon 2.23.1. Pode encolher sem
-    #: atrito; não pode crescer.
-    BASE_NAO_COMPOE = {
-        "SEV-006", "SEV-013", "SEV-026", "SEV-028", "SEV-030",
-        "SEV-038", "SEV-039", "SEV-041", "SEV-042", "SEV-043",
-    }
+    #: alcança ACHADOS.
+    #:   2.23.1  10 — medido: SEV-006 013 026 028 030 038 039 041 042 043
+    #:   2.23.3   0 — paga. Os dez emitem, e os cinco comandos que o portão não
+    #:                executava entraram no conjunto colhível.
+    #:
+    #: Base vazia: qualquer declaração inerte reprova, sem exceção herdada.
+    BASE_NAO_COMPOE: set[str] = set()
 
     #: Severidades emitidas por caminho de **variável**: o `selfcheck` chama
     #: `_achado(sev)` sobre o que os helpers `_conferir_*` devolvem. A primeira
@@ -355,10 +356,52 @@ class DetectorDeclaradoQueNaoCompoe(unittest.TestCase):
                          f"detector declarado que não compõe: {sorted(novas)}. "
                          "Severidade nova declara detector que emite achado.")
 
-    def test_controle_negativo_a_varredura_encontra_o_que_falta(self):
-        """Se devolvesse vazio, a catraca não mediria nada."""
-        self.assertTrue(self.nao_compoem(),
-                        "a varredura não encontra declaração inerte nenhuma")
+    def test_controle_negativo_a_varredura_pega_declaracao_inerte_semeada(self):
+        """Realvejado em 2.23.3, e a mudança é obrigatória.
+
+        Com a dívida paga, a varredura devolve vazio no registro real — e
+        "devolveu vazio" passaria a ser indistinguível de "não procurou". O
+        controle passa a **semear o defeito**: uma severidade que declara
+        comando colhível e cujo id não existe no código tem de ser pega.
+        """
+        semeada = {"id": "SEV-999", "severidade": "bloqueante",
+                   "criterio": "x", "origem": "x",
+                   "detectado_por": "tca doctor"}
+        original = SEVERIDADES["registro"]
+        try:
+            SEVERIDADES["registro"] = original + [semeada]
+            self.assertIn("SEV-999", self.nao_compoem(),
+                          "a varredura não pega declaração inerte semeada")
+        finally:
+            SEVERIDADES["registro"] = original
+
+    def test_o_registro_real_nao_tem_declaracao_inerte(self):
+        self.assertEqual(self.nao_compoem(), set())
+
+    def test_todo_comando_declarado_e_colhivel_pelo_portao(self):
+        """A outra metade da dívida: nove das dez nomeavam comando que
+        `tca gate --de` não executava, e declaração assim não compõe portão
+        qualquer que seja o código escrito."""
+        import re
+        fonte = (RAIZ / "tca/bin/tca").read_text(encoding="utf-8")
+        bruto = re.search(r"VERIFICACOES = \(([^)]*)\)", fonte).group(1)
+        colhiveis = {c.strip().strip('"') for c in bruto.replace("\n", " ").split(",")}
+        colhiveis = {c for c in colhiveis if c and not c.startswith("#")}
+        self.assertGreaterEqual(len(colhiveis), 10, f"só {colhiveis}?")
+        # `gate` não está na lista porque É o portão: detector que vive em
+        # cmd_gate chega ao estado sem precisar ser invocado por --de. É o caso
+        # da SEV-029 e da SEV-030, que leem a classe da mudança.
+        colhiveis |= {"gate"}
+        fora = []
+        for x in SEVERIDADES["registro"]:
+            d = x.get("detectado_por") or ""
+            if not d.startswith("tca ") or x["id"] in self.JULGAMENTO:
+                continue
+            cmds = set(re.findall(r"tca ([\w-]+)", d))
+            if cmds and not (cmds & colhiveis):
+                fora.append((x["id"], sorted(cmds)))
+        self.assertEqual(fora, [],
+                         f"detector que o portão não executa por --de: {fora}")
 
     def test_controle_negativo_nao_acusa_detector_que_existe(self):
         """Fronteira do harness e procedência do catálogo emitem por variável.

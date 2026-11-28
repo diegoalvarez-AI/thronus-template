@@ -1068,10 +1068,45 @@ class TestMetrics(unittest.TestCase):
         ind = self._registro()
         self.assertEqual(ind["suite_segundos"]["origem"], "derivado:execucao")
         self.assertEqual(ind["suite_testes"]["valor"], 17)
-        self.assertNotIn("suite_segundos", " ".join(
-            json.loads((self.dir / tca.P_METRICAS).read_text(encoding="utf-8")
-                       .strip().splitlines()[-1])["nao_instrumentado"]),
-            "medido não pode constar como não instrumentado")
+        # A propriedade é: indicador MEDIDO não consta como não instrumentado.
+        # A asserção era por substring no texto inteiro, e isso confundia o
+        # nome do indicador com a menção a ele — a lacuna de orçamento diz
+        # "declare orcamentos.suite_segundos", que é a frase que torna a lacuna
+        # acionável, e derrubava o teste sem violar a propriedade. Agora compara
+        # o NOME do indicador, que é o que vem antes do travessão.
+        lacunas = json.loads((self.dir / tca.P_METRICAS).read_text(encoding="utf-8")
+                             .strip().splitlines()[-1])["nao_instrumentado"]
+        nomes = {l.split("—")[0].strip() for l in lacunas}
+        self.assertNotIn("suite_segundos", nomes,
+                         "medido não pode constar como não instrumentado")
+        self.assertTrue(nomes, "sem nenhuma lacuna, a comparação não mede nada")
+
+    def test_orcamento_nao_declarado_e_lacuna_nao_violacao(self):
+        """A SEV-028 citava 'orçamento declarado' e nenhum artefato pedia a
+        declaração. Sem teto escolhido não há estouro: inventar um seria o
+        defeito do limiar único, que produz exceção em quase todo projeto."""
+        (self.dir / tca.P_PROJETO_CFG).write_text(json.dumps({"comandos": {
+            "testes": "python3 -c \"pass\"",
+        }}), encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["metrics", "--write", "--medir-suite"]), 0)
+        self.assertNotIn("SEV-028", tca.ACHADOS)
+        lacunas = json.loads((self.dir / tca.P_METRICAS).read_text(encoding="utf-8")
+                             .strip().splitlines()[-1])["nao_instrumentado"]
+        self.assertTrue(any("orcamento_da_suite" in l for l in lacunas),
+                        "a ausência do orçamento tem de aparecer como lacuna")
+
+    def test_suite_acima_do_orcamento_declarado_e_pendencia(self):
+        """O outro lado. Sem este, o teste acima provaria apenas que a SEV-028
+        nunca dispara."""
+        (self.dir / tca.P_PROJETO_CFG).write_text(json.dumps({
+            "comandos": {"testes": "python3 -c \"import time; time.sleep(0.2)\""},
+            "orcamentos": {"suite_segundos": 0},
+        }), encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["metrics", "--write", "--medir-suite"]), 0,
+                         "residual não reprova o comando: reprova o portão")
+        self.assertIn("SEV-028", tca.ACHADOS)
 
     def test_sem_contrato_vira_lacuna_e_nao_adivinha(self):
         self.assertEqual(tca.main(["metrics", "--write", "--medir-suite"]), 0)

@@ -2,7 +2,7 @@
 
 **Registrada em:** canon `2.23.1`
 **Descoberta por:** a pergunta óbvia ao preencher `detectado_por` da SEV-001 e da SEV-029 — *e os campos que já estavam preenchidos?*
-**Estado:** aberta, com catraca em `tca/tests/test_portao_e_correcao.py`
+**Estado:** **paga** no canon `2.23.3`. Nenhuma severidade declara detector cujo achado não chegue ao portão, e a catraca está em base vazia
 **Não é pré-condição de:** nada da `DIVIDA-TCA-002`, que fecha com a SEV-002
 
 ## O achado
@@ -62,36 +62,84 @@ Três classes de declaração são legítimas e a varredura as exclui por nome:
 3. **Detector fora da TCA.** `SEV-024` no `governance.yml`, `SEV-037` no
    `higiene_de_evidencia.py`, `SEV-040` na verificação de mutação da suíte.
 
-## Por que não se paga agora
+## Pago em 2.23.3
 
-Porque pagar significa **mudar o que o portão reprova**, e isso é mudança de supervisão.
+A decisão de supervisão foi tomada pelo responsável em 28/11/2026. As dez emitem, e os cinco
+comandos que o portão não executava entraram no conjunto colhível.
 
-Ligar `_achado()` nos dez faria o `tca gate --de` começar a colher sete bloqueantes novos
-em todo projeto derivado, incluindo este. Nove exigem ainda acrescentar comandos ao conjunto
-colhível, o que amplia o que o portão executa. Nenhuma dessas duas coisas é escrita de
-detector: é alteração de rigor de portão, e o precedente está registrado — afrouxar ou
-apertar passo de CI é decisão do responsável, foi assim que a remoção do `--portao` do
-workflow em `2.20.1` ficou para o Diego aplicar.
+### O que cada comando passou a dizer
 
-Fica também a observação de método que explica por que a dívida anterior não viu isto: a
-catraca media **presença de campo**, não **existência de detector**. Catraca que mede a
-forma e não a coisa aprova por omissão, que é a `SEV-040` aplicada à própria verificação.
+| | emite | onde a condição é detectada |
+|---|---|---|
+| `tca manifest` · `tca agents` | `SEV-006` | conteúdo gerado ausente, desatualizado ou editado |
+| `tca verify` | `SEV-006` `SEV-013` | e a precisão importou: ver abaixo |
+| `tca identidade` | `SEV-038` `SEV-039` | falha de atestado; obrigação inalcançável |
+| `tca release` | `SEV-041` `SEV-042` `SEV-043` | vácuo; lacuna de jornada; fronteira externa não declarada |
+| `tca metrics` | `SEV-026` `SEV-028` | lacuna declarada; suíte acima do orçamento |
+| `tca gate --classe feat` | `SEV-030` | `_classes.feat.exige`, que também nunca era lido |
 
-## A catraca
+### Dois achados do mesmo padrão, encontrados ao pagar
 
-`DetectorDeclaradoQueNaoCompoe.test_a_lista_nao_cresce` congela as dez. Pode encolher sem
-atrito; não pode crescer. **Severidade nova declara detector que emite achado**, e a
-varredura tem controle negativo em três frentes: encontra declaração inerte quando existe,
-não acusa quem emite por **caminho de variável** e não acusa as cadeias de obrigação.
+**A `SEV-039` era `AVISO` com saída zero.** O registro a declara **bloqueante** — *"obrigação
+declarada no catálogo e inalcançável por qualquer arquitetura"* — e o `tca identidade` a
+imprimia como aviso e devolvia zero. O comando dizia "atenção" onde o registro diz "não
+fecha". Das duas afirmações vale a do registro, porque declarar a linha é decisão de método
+tomada antes e por escrito. Hoje emite e reprova.
 
-O caminho de variável merece nota, porque a primeira versão da varredura o tratava com uma
-lista escrita à mão — `SEV-044` e `SEV-045`, as duas da fronteira do harness. No pagamento
-seguinte, quando a `SEV-002` ganhou detector por esse mesmo caminho, a catraca acusou a
-`SEV-002` de inerte. **Lista à mão envelhece**, que é o defeito desta campanha inteira. A
-varredura passou a ler a convenção do código: helper `_conferir_*` devolve pares
-`(severidade, motivo)` e o `selfcheck` os repassa a `_achado`.
+**A `SEV-028` citava um orçamento que nenhum artefato pedia.** *"Tempo da suíte acima do
+orçamento declarado"* — e não havia, em lugar nenhum, campo onde declarar esse orçamento.
+Sem teto escolhido não há estouro possível: o detector não tinha contra o que comparar. O
+campo `orcamentos.suite_segundos` foi criado com este pagamento, em `tca.project.json`, e a
+ausência de declaração entra como **lacuna**, não como violação — inventar um teto que
+ninguém escolheu é o defeito do limiar único, que produz exceção declarada em quase todo
+projeto.
 
-## Quem desbloqueia
+### A chave `vacuo`
 
-Decisão do responsável do método, sobre quanto o portão passa a reprovar. O trabalho de
-código em si é pequeno e direto; o efeito não é.
+A `SEV-041` dispara no vácuo: release humano declarado e nenhuma transição a provar, onde a
+conjunção sobre conjunto vazio aprovaria por vacuidade. Isso era legível apenas na prosa do
+campo `porque` de `avaliar_release`, e prosa não compõe portão. A chave `vacuo` foi declarada
+nos **três** caminhos de retorno, e há trava para isso: chave ausente num deles faria
+`r.get("vacuo")` devolver `None`, e o detector passaria calado por ali.
+
+Projeto **sem** release declarado não dispara — ausência de declaração não é prontidão
+afirmada, e tratá-la como vácuo reprovaria todo projeto antes do release.
+
+### Precisão antes de cobertura
+
+A primeira versão deste pagamento mapeou **toda** falha do `tca verify` para a `SEV-013`. O
+comando reprova por seis condições distintas, e duas não são aquela: `AGENTS.md` desatualizado
+é conteúdo gerado (`SEV-006`) e Micro Spec fechada sem MS-000 é substrato ausente
+(`SEV-036`, que já emitia certo).
+
+**Atribuir a severidade errada é pior que não atribuir nenhuma**: o portão aplica a regra de
+outra violação, e quem lê o achado procura o defeito no lugar errado. Cada condição emite a
+sua, e a trava é generalizada — varre o `cmd_verify` exigindo que todo `falhas.append` tenha
+um `_achado` acima. Foi essa trava que encontrou uma **sexta** condição que eu não tinha
+visto: o `except` que reporta que a conferência de conteúdo gerado não pôde ser concluída.
+
+### O limite que fica declarado
+
+`tca release` reporta cinco tipos de lacuna — `COMPONENTE`, `JORNADA`, `ALCANCE`, `EXTERNA` e
+o estado final — e só três têm severidade no registro. `COMPONENTE` e `ALCANCE` compõem
+apenas pelo estado do release. Inventar severidade para eles neste pagamento seria acréscimo
+sem decisão, e fica registrado no verbete da `SEV-043` em vez de virar silêncio.
+
+E uma condição estrutural para entrar no conjunto colhível: **o comando roda sem argumento
+obrigatório**, porque `--de` invoca cada um com os defaults do próprio parser. Detector que
+depende de flag não compõe por `--de`, que é o caso do `--medir-suite` da `SEV-028`: medir a
+suíte dentro do portão seria laço que ninguém pediu.
+
+### A catraca, hoje
+
+`DetectorDeclaradoQueNaoCompoe.test_a_lista_nao_cresce` com base **vazia**: qualquer
+declaração inerte reprova, sem exceção herdada. E `test_todo_comando_declarado_e_colhivel_pelo_portao`
+cobra a outra metade — detector cujo comando o `--de` não executa.
+
+`gate` não entra no conjunto porque **é** o portão: detector que vive em `cmd_gate` chega ao
+estado sem ser invocado, que é o caso da `SEV-029` e da `SEV-030`.
+
+## Quem desbloqueava
+
+Era decisão do responsável do método, sobre quanto o portão passa a reprovar. Tomada em
+28/11/2026.

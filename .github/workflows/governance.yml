@@ -121,7 +121,20 @@ jobs:
         #
         # Repor `--portao` aqui reabre o buraco. Ver METODOLOGIA.md, seção
         # "Bloqueante de julgamento".
-        run: ./tca/bin/tca gate --de doctor,verify,trace
+        #
+        # A lista cresceu no canon 2.23.3, com o pagamento da DIVIDA-TCA-004.
+        # Nove das dez severidades daquela dívida nomeavam comando que `--de`
+        # não executava — `identidade`, `release`, `manifest`, `agents`,
+        # `metrics` — e por isso declaravam detector que o portão não tinha
+        # como invocar. Agora o portão colhe o que esses comandos encontram, no
+        # vocabulário do registro, em vez de só herdar um código de saída.
+        #
+        # `release` é omitido deliberadamente: no template não há
+        # architecture_input.json, e o comando aborta com erro declarado em vez
+        # de achado. Projeto derivado o inclui.
+        run: >
+          ./tca/bin/tca gate
+          --de doctor,verify,trace,selfcheck,produto,identidade,manifest,agents,metrics
 
       - name: Testes do pacote tca
         # Descoberta, nao lista. Este passo rodava `test_tca.py` e so ele,
