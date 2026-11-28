@@ -99,9 +99,8 @@ a afirmação do canon além do que ele diz, e isso está registrado no próprio
 `SEV-001` portão declarado sem registro de execução · `SEV-002` conteúdo metodológico sem
 âncora em fonte canônica · `SEV-029` correção sem teste que reproduza o defeito.
 
-As três são detectores da própria TCA, sem dependência de stack. O padrão é o mesmo das três
-autocontradições da `DECISAO-TCA-002 §4-ter`: **a regra existia e ninguém a tinha aplicado a
-si mesma.**
+As três são detectores da própria TCA, sem dependência de stack. O padrão é o mesmo que a
+`DECISAO-TCA-002 §4-ter` enumera: **a regra existia e ninguém a tinha aplicado a si mesma.**
 
 ---
 
@@ -174,7 +173,10 @@ que mede a forma e não a coisa aprova por omissão. Está medido e travado em
 `DIVIDA-TCA-004`, e não se paga aqui porque pagar significa mudar o que o portão reprova,
 que é decisão de supervisão e do responsável.
 
-Com esta, são **seis instâncias** do mesmo padrão nesta campanha.
+Esta entra na lista enumerada da `DECISAO-TCA-002 §4-ter`, que é onde a contagem vive.
+Mantê-la aqui também significaria dois números para a mesma coisa, e número escrito à mão em
+dois lugares divergem na terceira edição — é a regra da seção 10 da metodologia aplicada a
+contagem de achado.
 
 ---
 

@@ -129,37 +129,55 @@ Os três eixos e os quatro pares da seção 1 estão no canon. Por versão:
 
 Catálogo ao fim: **91 obrigações declaradas, 91 deriváveis, 0 inalcançáveis.**
 
-**Três autocontradições do canon apareceram no caminho**, e nenhuma por procura
-deliberada — todas por uma trava que se generalizou:
+**O canon contradizia a si mesmo em vários pontos**, e nenhum deles apareceu por procura
+deliberada — todos por uma trava que se generalizou. A lista é enumerada aqui, e não
+resumida num número, porque número escrito à mão envelhece e não acompanha a regeração:
 
-1. A SEV-018 não era exceção: era o décimo primeiro caso de bloqueante sem detector,
-   e o único que alguém tinha olhado.
-2. A `§11` do `ARQUITETURA.md` afirmava, desde a `2.17.x`, que a guarda de evidência roda
-   em pre-commit **e** em CI. A segunda metade era falsa. O eixo C a encontrou ao exigir
-   que a fronteira declare *onde* é imposta, e o passo de CI que a torna verdadeira entrou
-   junto.
-3. As obrigações `seguranca.*` e `segredos.*` existiam no catálogo e **nenhuma era descrita
-   no `ARQUITETURA.md`** — enquanto a metodologia exige que o ADR responda a cada obrigação
-   aplicável desse documento. A seção 1-bis liga onze; o resto fica em `DIVIDA-TCA-003`.
+| | canon | o que o canon afirmava | o que havia |
+|---|---|---|---|
+| 1 | `2.20.0` | a `SEV-018` era o bloqueante sem detector, e o eixo A lhe deu um | era o décimo primeiro caso, e o único que alguém tinha olhado |
+| 2 | `2.21.1` | `ARQUITETURA §11`: a guarda de evidência roda em pre-commit **e** em CI | só o hook local existia. O eixo C a encontrou ao exigir que a fronteira declare *onde* é imposta |
+| 3 | `2.22.0` | o ADR não fecha sem responder a cada obrigação aplicável do `ARQUITETURA.md` | onze obrigações de `seguranca.*` e `segredos.*` não eram descritas em lugar nenhum do documento |
+| 4 | `2.23.0` | `ARQUITETURA §8`: o isolamento de camadas *"é verificado mecanicamente, não revisado"* | não havia obrigação nenhuma de camadas no catálogo. Nenhum projeto derivava a regra |
+| 5 | `2.23.0` | `tca.project.json` declarava verificação para o contrato de camadas | a chave apontava obrigação inexistente e `cmd_produto` nunca a leu. Era ela que sustentava a impressão de cobertura |
+| 6 | `2.23.1` | `_classes.fix.exige: ["SEV-029"]` — toda correção traz teste | `cmd_gate` só consultava `dispensa`. A exigência era texto |
+| 7 | `2.23.1` | `gates_exigidos` declara os portões, e o log registra toda invocação | as duas listas nunca tinham sido cruzadas |
+| 8 | `2.23.1` | a seção do `selfcheck` descrevia três checagens | o código fazia seis. A prosa não acompanhou o eixo C |
+| 9 | `2.23.1` | *"verificação que devolve só código de saída não compõe"*, diz a própria `METODOLOGIA` | dez severidades declaram detector nesse exato estado, sete bloqueantes. `DIVIDA-TCA-004` |
+| 10 | `2.23.2` | a `SEV-002` torna bloqueante conteúdo metodológico sem âncora em fonte canônica | 28 de 34 entradas do catálogo não declaravam proveniência nenhuma |
 
-O padrão é o mesmo nas três: **a regra existia e ninguém a tinha aplicado a si mesma.** É o
-argumento a favor de verificação generalizada em vez de verificação por caso, e é um achado
-desta campanha que vale mais que qualquer uma das capabilities que ela acrescentou.
+O padrão é um só: **a regra existia e ninguém a tinha aplicado a si mesma.** É o argumento a
+favor de verificação generalizada em vez de verificação por caso, e é um achado desta
+campanha que vale mais que qualquer uma das capabilities que ela acrescentou.
+
+E há um corolário operacional, que custou retrabalho duas vezes antes de ficar escrito:
+**catraca que mede a forma aprova por omissão.** A catraca da `DIVIDA-TCA-002` conferia se
+`detectado_por` estava preenchido, não se o detector existia — e foi assim que o item 9 ficou
+invisível por dez versões. A varredura da `DIVIDA-TCA-004` nasceu com lista de exceções
+escrita à mão e, no pagamento seguinte, acusou de inerte um detector que acabara de ser
+escrito. Toda trava desta campanha passou a ler a convenção do código, não uma lista.
 
 **O status segue `vigente`,** e não por formalidade: a seção 7 amarra o critério de saída aos
 projetos que começarem a partir daqui. O trabalho autorizado terminou; a pergunta que a
 decisão existe para responder só se responde em uso.
 
-**Dívidas abertas e declaradas:** `DIVIDA-TCA-002`, sete bloqueantes mecanicamente
-detectáveis sem detector — três deles de isolamento de camadas, exatamente a forma do defeito
-da `§11`; e `DIVIDA-TCA-003`, 56 de 91 obrigações sem vínculo com a prosa, mais a seção de
-recuperação que falta. As duas têm catraca.
+**Dívidas, no fecho desta campanha.** A `DIVIDA-TCA-002` está **paga** no canon `2.23.2`:
+nenhum bloqueante do registro fica sem detector, nenhuma detecção segue pendente, e a
+catraca está em base vazia — deixou de tolerar exceção herdada e passou a exigir. A
+`DIVIDA-TCA-003`, do vínculo entre prosa e catálogo, segue aberta com catraca. E nasceu a
+`DIVIDA-TCA-004`, o item 9 da tabela acima, que depende de decisão do responsável porque
+pagá-la significa mudar o que o portão reprova.
 
 ## 4. O que a pesquisa NÃO estabeleceu
 
 Estas lacunas ficam declaradas. **Nenhuma obrigação do canon pode citar fonte
 desta lista até que ela seja lida** — a mesma regra da seção 10 da
 metodologia, aplicada a fonte em vez de cifra.
+
+> **Leia a seção 4-bis antes desta tabela.** Quatro das seis lacunas fecharam em 27/11/2026,
+> e duas delas estão aqui: o `SP 800-218A` e o ATLAS. A restrição acima continua valendo
+> para o que segue aberto; a tabela abaixo é o estado em que a decisão foi tomada, e
+> decisão não se reescreve, se emenda.
 
 | lacuna | por que falhou | o que a desbloqueia |
 |---|---|---|
