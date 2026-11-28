@@ -1437,6 +1437,58 @@ def cmd_diff(args) -> int:
     return 1 if falhou else 0
 
 
+#: Capacidades de harness marcadas obrigatórias no contrato da seção 0. Mudar a
+#: tabela lá sem mudar esta lista deixaria a verificação medindo outra coisa, e
+#: é por isso que `test_harness.py` compara as duas.
+HARNESS_OBRIGATORIAS = ("CAP-FS", "CAP-SHELL", "CAP-GATE")
+
+#: Campos que uma fronteira de harness declara. `aplicacao` é o que carrega a
+#: regra: fronteira cujo cumprimento depende só de configuração por máquina não
+#: é fronteira, é intenção — o precedente é a SEV-037.
+FRONTEIRA_CAMPOS = ("fronteira_de_arquivo", "fronteira_de_shell",
+                    "segredo_fora_do_alcance", "aplicacao")
+
+
+def _fronteira_do_harness(raiz: Path) -> dict:
+    f = raiz / P_PROJETO_CFG
+    return ler_json(f).get("harness", {}) if f.exists() else {}
+
+
+def _conferir_fronteira(fronteira: dict) -> list[tuple[str, str]]:
+    """Achados sobre a fronteira declarada. Devolve (SEV, motivo).
+
+    Declarar fronteira parcial é permitido e preferível a declarar fronteira
+    que não existe. O que não se admite é silêncio.
+    """
+    achados: list[tuple[str, str]] = []
+    if not fronteira:
+        return [("SEV-044",
+                 f"{P_PROJETO_CFG} não declara `harness` — as capacidades "
+                 f"{', '.join(HARNESS_OBRIGATORIAS)} são obrigatórias e nada "
+                 "declara o que as limita")]
+    for campo in FRONTEIRA_CAMPOS:
+        valor = fronteira.get(campo)
+        if not valor or (isinstance(valor, str) and not valor.strip()):
+            achados.append(("SEV-044",
+                            f"harness.{campo} não declarado"))
+    aplicacao = fronteira.get("aplicacao") or []
+    if isinstance(aplicacao, dict):
+        aplicacao = [aplicacao]
+    no_repositorio = [a for a in aplicacao
+                      if isinstance(a, dict) and a.get("no_repositorio") is True]
+    if aplicacao and not no_repositorio:
+        achados.append(("SEV-045",
+                        "nenhum ponto de aplicação vive no repositório — "
+                        "fronteira que depende de configuração por máquina é "
+                        "intenção, e o precedente é a SEV-037"))
+    for a in aplicacao:
+        if isinstance(a, dict) and not (a.get("onde") or "").strip():
+            achados.append(("SEV-044",
+                            "ponto de aplicação sem `onde`: fronteira imposta "
+                            "em lugar nenhum não é imposta"))
+    return achados
+
+
 def cmd_selfcheck(args) -> int:
     """A verificação está de pé?
 
@@ -1491,6 +1543,12 @@ def cmd_selfcheck(args) -> int:
         if res and res != "ok":
             _achado("SEV-011")
             falhas.append(f"última execução registrada da suíte terminou em {res}")
+
+    # 4. O que executa está contido? O harness é superfície, não só
+    #    fornecedor de capacidade — seção 0 do METODOLOGIA.
+    for sev, motivo in _conferir_fronteira(_fronteira_do_harness(raiz)):
+        _achado(sev)
+        falhas.append(f"{sev}: {motivo}")
 
     for a in avisos:
         print(f"AVISO  {a}")

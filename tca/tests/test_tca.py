@@ -238,9 +238,35 @@ class TestDiff(Base):
 class TestSelfcheck(Base):
     """A verificação está de pé? — responde ao CI que rodava sem banco."""
 
+    #: Fronteira mínima válida. A fixture declara a sua como qualquer projeto:
+    #: desde a 2.21.1, capacidade obrigatória de harness sem fronteira é
+    #: SEV-044, e o `selfcheck` reprova por isso. Projeto de teste que ficasse
+    #: isento mediria um `selfcheck` que não existe mais.
+    FRONTEIRA = {
+        "fronteira_de_arquivo": "repositório da fixture, descartado ao final",
+        "fronteira_de_shell": "somente os comandos que o teste declara",
+        "segredo_fora_do_alcance": "a fixture não carrega segredo",
+        "aplicacao": [{"onde": "tca/tests/test_tca.py",
+                       "o_que_impoe": "a própria fixture monta e descarta a árvore",
+                       "no_repositorio": True}],
+    }
+
     def _cfg(self, **comandos):
         (self.raiz / tca.P_PROJETO_CFG).write_text(
-            json.dumps({"comandos": comandos}), encoding="utf-8")
+            json.dumps({"comandos": comandos, "harness": self.FRONTEIRA}),
+            encoding="utf-8")
+
+    def test_fronteira_ausente_reprova_o_selfcheck(self):
+        """O outro lado: fixture sem fronteira declarada não passa.
+
+        Sem este teste, acrescentar a fronteira à `_cfg` esconderia a regra em
+        vez de exercitá-la.
+        """
+        (self.raiz / tca.P_PROJETO_CFG).write_text(
+            json.dumps({"comandos": {"testes": "true"}}), encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["selfcheck"]), 1)
+        self.assertIn("SEV-044", tca.ACHADOS)
 
     def _medicao(self, testes, host=None, resultado="ok"):
         amb = tca.ambiente()

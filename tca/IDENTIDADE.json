@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.21.0",
-  "canon_sha256": "e37f4e29aed46d3200a4b9fad1e8f51126e2195274c74bfefa51a98457c62072",
-  "compatibilidade": "ADITIVA",
-  "porque": "Eixo B da DECISAO-TCA-002: cadeia de construcao. Duas capabilities, separadas de proposito. build_chain vale para todo projeto — inventario e fixacao de dependencia, conferencia antes de entrar, revisao do codigo gerado, procedencia do artefato e politica de vulnerabilidade com limiar. ai_supply_chain vale para quem carrega modelo, prompt ou definicao de ferramenta — inventario de IA cobrindo modelo, dado, prompt e agente, artefato verificado antes do carregamento, e revogacao de emergencia. Juntar as duas daria inventario de modelo a site estatico, que e o defeito que a derivacao por arquitetura corrigiu. Fontes lidas: SLSA v1.0, OSPS Baseline 2026.08.28, Concise Guide, OWASP ASI04 e ASI05, perfil de IA do SPDX, NIST SP 800-218A PS.3.2, MITRE ATLAS 2026.11. Efeito ADITIVA: obrigacoes entram, nenhuma sai e nenhuma muda de gate.",
+  "versao": "2.21.1",
+  "canon_sha256": "dd16bf34cd5cb358dc199d338d6ed261f300c30c7645ce76076508639f99a871",
+  "compatibilidade": "NEUTRA",
+  "porque": "Eixo C da DECISAO-TCA-002: o harness deixa de ser so fornecedor de capacidade e passa a ser superficie declarada. CAP-FS e CAP-SHELL eram obrigatorias — escrever qualquer arquivo e executar qualquer comando — e nada no canon dizia o que as limita. Toda capacidade obrigatoria passa a declarar fronteira em tca.project.json: onde escreve, postura de shell, segredo fora do alcance, e onde a fronteira e imposta. A regra esta no ultimo campo: fronteira cujo cumprimento depende so de configuracao por maquina nao e fronteira, e o precedente e a SEV-037. Entram SEV-044 (capacidade sem fronteira declarada) e SEV-045 (fronteira so local), as duas com detector no selfcheck. Achado do proprio eixo: o ARQUITETURA secao 11 afirmava que a guarda de evidencia roda em pre-commit e em CI, e o passo de CI nao existia — agora existe. Efeito NEUTRA: nenhuma obrigacao de produto muda.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 87,
     "obrigacoes_derivaveis": 87,

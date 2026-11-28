@@ -37,6 +37,40 @@ capacidade nativa, use o *fallback* — o resultado do pipeline é o mesmo, só 
 | **CAP-GATE** | Interromper a execução e aguardar resposta humana | sim | Emitir o bloco `[TCA_INTEGRITY_CHECK]`, **encerrar o turno** e aguardar nova invocação com a aprovação |
 | **CAP-SUBAGENT** | Executar trabalho isolado em contexto separado | não | Executar em sequência no mesmo contexto, limpando `activeContext.md` entre etapas |
 
+### O harness é superfície, não só fornecedor de capacidade
+
+A tabela acima diz o que o harness precisa **poder** fazer. Durante quatro versões ela não
+disse nada sobre o que o limita — e duas dessas capacidades são as mais amplas que existem:
+`CAP-FS` é escrever qualquer arquivo do repositório e `CAP-SHELL` é executar qualquer
+comando. As duas estão marcadas **obrigatórias**.
+
+Dito de outro modo: a metodologia exigia dar disco e shell a um agente e não pedia nenhuma
+fronteira em troca. Isso passou a ser indefensável. O MITRE ATLAS 2026.11 registra
+`AML.T0112.000` comprometimento de máquina com agente local, `AML.T0083` credencial obtida
+da configuração do agente, `AML.T0081` modificação da configuração do agente e `AML.T0084`
+descoberta de configuração — ferramentas, gatilhos e cadeias de chamada incluídos.
+
+**Toda capacidade obrigatória de harness declara a sua fronteira**, em
+`tca.project.json → harness`:
+
+| campo | o que declara |
+|---|---|
+| `fronteira_de_arquivo` | onde o harness pode escrever, e o que ele nunca toca |
+| `fronteira_de_shell` | a postura — allowlist, aprovação por chamada, ou recusa declarada |
+| `segredo_fora_do_alcance` | como o segredo fica fora do que o harness alcança e do que ele registra |
+| `aplicacao` | **onde a fronteira é imposta**, e não onde se pretende impô-la |
+
+O campo que carrega a regra é o último. **Fronteira cujo cumprimento depende só de
+configuração por máquina não é fronteira** — é intenção. O precedente está registrado: a
+`SEV-037` nasceu de 1,2 GB de log que entrou no índice porque o hook local depende de
+`core.hooksPath` configurado em cada máquina, e naquela máquina não estava. Por isso pelo
+menos um ponto de aplicação tem de viver **no repositório**, onde não depende de quem
+clonou.
+
+Declarar fronteira é obrigatório; declarar que ela é parcial é permitido e preferível a
+declarar fronteira que não existe. O que não se admite é silêncio: capacidade obrigatória
+sem fronteira declarada é `SEV-044`, e fronteira só local é `SEV-045`.
+
 **Regras de portabilidade — obrigatórias ao editar esta metodologia:**
 
 1. Nenhum skill, documento ou script cita ferramenta de harness pelo nome. Cite a capacidade (`CAP-SEARCH`, `CAP-PLAN`) e deixe o harness escolher como atendê-la.

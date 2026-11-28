@@ -391,6 +391,24 @@
       "origem": "TCA_EXTERNAL_BOUNDARY_INVARIANT",
       "detectado_por": "tca release",
       "deteccao": "automatica"
+    },
+    {
+      "id": "SEV-044",
+      "violacao": "Capacidade obrigatória de harness sem fronteira declarada",
+      "criterio": "superficie-do-harness",
+      "severidade": "bloqueante",
+      "origem": "tca/METODOLOGIA.md seção 0 — o harness é superfície, não só fornecedor de capacidade",
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica"
+    },
+    {
+      "id": "SEV-045",
+      "violacao": "Fronteira de harness cuja aplicação depende só de configuração por máquina",
+      "criterio": "superficie-do-harness",
+      "severidade": "bloqueante",
+      "origem": "precedente da SEV-037 — hook local depende de core.hooksPath por máquina, e foi esse buraco que deixou 1,2 GB entrar no índice",
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica"
     }
   ],
   "_classes": {

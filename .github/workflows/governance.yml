@@ -86,6 +86,15 @@ jobs:
           ./tca/bin/tca verify
           ./tca/bin/tca doctor --strict
 
+      - name: Higiene do repositório de evidência (SEV-037)
+        # O ARQUITETURA.md §11 afirma, desde a 2.17.x, que "a guarda roda em
+        # pre-commit E em CI. Hook local depende de core.hooksPath configurado
+        # por máquina; o gate de CI não depende de ninguém ter lembrado."
+        # A segunda metade era falsa: só o hook local existia. O eixo C
+        # encontrou isso ao exigir que a fronteira do harness declare onde é
+        # imposta, e este passo é o que torna a afirmação verdadeira.
+        run: python3 tca/bin/higiene_de_evidencia.py
+
       - name: A verificação está de pé?
         run: ./tca/bin/tca selfcheck
 

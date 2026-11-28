@@ -7,5 +7,30 @@
     "camadas.contrato_verificado_no_build": "python3 tca/bin/tca verify-self",
     "reversibilidade.marcador_execucao_unica": "python3 tca/bin/tca manifest"
   },
-  "_verificacoes": "chave = caminho da obrigação em profiles/<perfil>.json → requisitos_do_produto; valor = comando que sai 0 quando satisfeita. Ver tca/ARQUITETURA.md e `tca produto`."
+  "_verificacoes": "chave = caminho da obrigação em profiles/<perfil>.json → requisitos_do_produto; valor = comando que sai 0 quando satisfeita. Ver tca/ARQUITETURA.md e `tca produto`.",
+  "harness": {
+    "_nota": "Fronteira das capacidades obrigatorias do contrato de harness — secao 0 do METODOLOGIA. Declarar fronteira parcial e permitido e preferivel a declarar fronteira que nao existe.",
+    "fronteira_de_arquivo": "O harness escreve em qualquer caminho do repositorio. A postura aqui e DETECCAO, nao prevencao: nada impede a escrita, e tres verificacoes impedem que ela passe calada — `tca canon` para conteudo metodologico, `tca manifest` e `verify-self` para o pacote, e `higiene_de_evidencia` para artefato bruto. Caminho que o harness nunca deve tocar: `tca/IDENTIDADE.json` e `tca.lock.json` sao escritos somente pelos comandos que os produzem.",
+    "fronteira_de_shell": "Aprovacao por chamada, imposta pelo harness da sessao e NAO pelo repositorio. Limite declarado: a postura depende de configuracao de sessao, que o repositorio nao ve nem versiona. Em 28/11/2026 ela recusou tres acoes nesta sessao — instalar biblioteca, afrouxar passo de CI e assinar portao em nome de pessoa — e nenhuma dessas recusas e verificavel a partir daqui.",
+    "segredo_fora_do_alcance": "Nenhum segredo ativo existe no repositorio nem no historico, pela politica `secret_not_in_repository`. O repositorio nao carrega `.env` nem credencial, e por isso nao ha segredo ao alcance de CAP-FS. Limite declarado: segredo presente no ambiente da sessao esta fora do que o repositorio consegue afirmar.",
+    "aplicacao": [
+      {
+        "onde": ".github/workflows/governance.yml",
+        "o_que_impoe": "higiene de evidencia, canon, manifesto, doctor --strict, identidade, selfcheck e a suite",
+        "no_repositorio": true
+      },
+      {
+        "onde": "tca/git-hooks/pre-commit",
+        "o_que_impoe": "higiene de evidencia no que vai para o commit",
+        "no_repositorio": false,
+        "_por_que_nao_conta": "depende de `git config core.hooksPath tca/git-hooks` em cada maquina. Foi exatamente esse buraco que deixou 1,2 GB entrar no indice e gerou a SEV-037."
+      },
+      {
+        "onde": "camada de permissao do harness",
+        "o_que_impoe": "aprovacao por chamada de shell e de escrita",
+        "no_repositorio": false,
+        "_por_que_nao_conta": "configuracao de sessao, invisivel ao repositorio."
+      }
+    ]
+  }
 }
