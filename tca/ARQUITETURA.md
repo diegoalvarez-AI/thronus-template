@@ -381,6 +381,43 @@ build quebra quando violado. Ferramenta consolidada existe em toda stack relevan
 `import-linter`, `dependency-cruiser`, `ArchUnit`, `NetArchTest`, `depguard`, `Deptrac`.
 Declarar em prosa e confiar na revisão é o que produz deriva arquitetural.
 
+**Durante versões, esse parágrafo era falso.** As quatro regras acima existiam, a afirmação
+de verificação mecânica existia, e **nenhuma obrigação no catálogo carregava qualquer uma
+delas**. Nenhum projeto derivava a regra, nenhum declarava verificação, e a `SEV-034` —
+obrigação sem verificação — nunca disparava, porque não havia obrigação. As `SEV-015`,
+`SEV-016` e `SEV-017` eram bloqueantes sobre uma regra que a maquinaria não carregava. Pior:
+o `tca.project.json` deste repositório declarava verificação para
+`camadas.contrato_verificado_no_build`, nome que nunca existiu no catálogo — e como
+`tca produto` consulta o mapa de verificações *a partir* das obrigações derivadas, a chave
+nunca foi lida. Foi ela que deu a impressão de cobertura. É a `SEV-047`.
+
+As três obrigações que passam a carregar a regra:
+
+- **Contrato declarado** — `camadas.contrato_declarado`. As quatro regras acima vivem na
+  configuração de uma ferramenta de contrato de import, em formato que a ferramenta lê. Não
+  em comentário, não em convenção de pasta, não na revisão: as três se perdem na quinta
+  Micro Spec.
+- **Contrato imposto no repositório** — `camadas.contrato_imposto_no_repositorio`. O ponto
+  de aplicação vive no repositório, onde não depende de quem clonou. É o mesmo argumento da
+  `SEV-045`, e o mesmo precedente: a guarda de evidência existia como hook local, dependia
+  de `core.hooksPath` por máquina, e naquela máquina não estava.
+- **Teste de infraestrutura isolado** — `camadas.teste_de_infraestrutura_isolado`. Teste que
+  toca banco, rede ou disco vive na camada de integração. O precedente é medido: no
+  `thronus-os`, sete arquivos tocavam banco fora de `integration`, e é de lá que vem a
+  `SEV-017`.
+
+**Ausência de verificação aqui é bloqueante, não residual.** Para o caso geral, obrigação sem
+verificação declarada é pendência com dono — a `SEV-034`. Aqui não, porque o canon não diz
+que isto *deve* ser verificado: diz que **é** verificado mecanicamente, e diz que confiar na
+revisão é o que produz deriva. Obrigação cujo canon afirma verificação mecânica e fica sem
+verificação declarada é `SEV-046`. A marcação `_verificacao_obrigatoria` vive na política, não
+no projeto: projeto que escolhesse o nível rebaixaria bloqueante por conveniência.
+
+**Perfil `nano` não recebe estas três.** Script de uma pasta não tem camada para isolar, e
+exigir configuração de contrato de import ali é o custo que produz exceção declarada em quase
+todo projeto — o mesmo defeito do limiar único de desempenho. A política `layer_contract` não
+é listada em `profiles/nano.json`.
+
 ---
 
 ## 9. Interface, quando existir

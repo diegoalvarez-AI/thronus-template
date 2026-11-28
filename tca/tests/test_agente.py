@@ -104,10 +104,13 @@ class DetectorDaSev018(unittest.TestCase):
     #: vez, seria escrever detector para dez violações num passe de eixo de
     #: agente — exatamente o acréscimo sem decisão que a DECISAO-TCA-001
     #: existe para impedir.
-    BASE_SEM_DETECTOR = {
-        "SEV-001", "SEV-002", "SEV-015", "SEV-016", "SEV-017",
-        "SEV-019", "SEV-021", "SEV-022", "SEV-029", "SEV-031",
-    }
+    #: Catraca apertada a cada pagamento da DIVIDA-TCA-002. Deixá-la larga
+    #: depois de pagar é parar de medir: bloqueante que PERDESSE o detector
+    #: voltaria para dentro da base e passaria calado.
+    #:   2.20.0  10 — SEV-001 002 015 016 017 019 021 022 029 031
+    #:   2.20.1   7 — as três de julgamento ganham signatário
+    #:   2.23.0   3 — as três de camadas e a SEV-019 ganham a cadeia até o portão
+    BASE_SEM_DETECTOR = {"SEV-001", "SEV-002", "SEV-029"}
 
     def test_nenhum_bloqueante_novo_nasce_sem_detector(self):
         """A varredura que generaliza o defeito da SEV-018.

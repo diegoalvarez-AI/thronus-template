@@ -122,5 +122,24 @@
     "aplica_se": {
       "release_humano": true
     }
+  },
+  "layer_contract": {
+    "descricao": "Contrato de camadas declarado em formato que ferramenta le, e imposto onde nao depende de quem clonou.",
+    "_fonte": "ARQUITETURA.md secao 8 — as quatro regras e a afirmacao de que sao verificadas mecanicamente, nao revisadas; METODOLOGIA secao 7, invariante Port/Adapter; precedente da SEV-017, revelado no thronus-os com sete arquivos tocando banco fora de integration; precedente da SEV-045, porque contrato cuja aplicacao depende de configuracao por maquina nao e contrato.",
+    "_por_que_nao_vale_para_nano": "As quatro regras da secao 8 pressupoem dominio, aplicacao e infraestrutura separados. Script de uma pasta nao tem camada para isolar, e exigir configuracao de import-linter ali e o custo que produz excecao declarada em quase todo projeto — o mesmo defeito do limiar unico. nano nao lista esta politica.",
+    "_verificacao_obrigatoria": [
+      "camadas.contrato_declarado",
+      "camadas.contrato_imposto_no_repositorio",
+      "camadas.teste_de_infraestrutura_isolado"
+    ],
+    "_por_que_verificacao_obrigatoria": "Para a maioria das obrigacoes, ausencia de verificacao e residual (SEV-034): pendencia com dono. Aqui nao, porque o canon nao diz que isto deve ser verificado — diz que E verificado mecanicamente, e que declarar em prosa e confiar na revisao e o que produz deriva arquitetural. Obrigacao cujo canon afirma verificacao mecanica e fica sem verificacao declarada e SEV-046, bloqueante.",
+    "obrigacoes": {
+      "camadas.contrato_declarado": "DEVELOPMENT_READY",
+      "camadas.contrato_imposto_no_repositorio": "DEVELOPMENT_READY",
+      "camadas.teste_de_infraestrutura_isolado": "DEVELOPMENT_READY"
+    },
+    "aplica_se": {
+      "sempre": true
+    }
   }
 }

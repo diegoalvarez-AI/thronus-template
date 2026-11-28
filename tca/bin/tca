@@ -2122,6 +2122,29 @@ def _custo_fixo(raiz: Path, por_ms: dict, timeout: int) -> dict:
     return saida
 
 
+def _verificacao_obrigatoria(obrigacoes: list[dict]) -> set[str]:
+    """Obrigações cujo canon afirma verificação mecânica, e não só a exige.
+
+    Para a maioria, ausência de verificação é residual: pendência com dono
+    (SEV-034). Onde o canon diz que a verificação EXISTE — a seção 8 do
+    ARQUITETURA.md diz isso do contrato de camadas, em oposição explícita a
+    declarar em prosa e confiar na revisão — ausência é contradição do próprio
+    canon, e é bloqueante (SEV-046).
+
+    A marcação vive na fonte que declara a obrigação, nunca no projeto: projeto
+    que escolhesse o nível rebaixaria bloqueante por conveniência.
+    """
+    n = _nucleo()
+    fontes = {"CAPABILITY": n.catalogo(), "POLICY": n.politicas()}
+    exigidas: set[str] = set()
+    for o in obrigacoes:
+        for f in o["fontes"]:
+            entrada = fontes.get(f["tipo"], {}).get(f["ref"], {})
+            if o["id"] in (entrada.get("_verificacao_obrigatoria") or []):
+                exigidas.add(o["id"])
+    return exigidas
+
+
 def cmd_produto(args) -> int:
     """Obrigações do produto e o estado de cada uma.
 
@@ -2138,6 +2161,11 @@ def cmd_produto(args) -> int:
     verif = ler_json(raiz / P_PROJETO_CFG).get("verificacoes", {}) \
         if (raiz / P_PROJETO_CFG).exists() else {}
 
+    # A conferência de órfã usa o conjunto COMPLETO: chave que aponta obrigação
+    # de gate mais tarde é legítima, e filtrar antes a reportaria como órfã.
+    todas_derivadas = {o["id"] for o in obrigacoes}
+    exigem_verificacao = _verificacao_obrigatoria(obrigacoes)
+
     if args.gate:
         antes = len(obrigacoes)
         obrigacoes = [o for o in obrigacoes
@@ -2146,6 +2174,7 @@ def cmd_produto(args) -> int:
               "já exigidas")
 
     verificadas, sem_contrato, falhas, bloqueadas = [], [], [], []
+    sem_verificacao_exigida: list[str] = []
     for o in obrigacoes:
         chave = o["id"]
         if o["bindings_ausentes"]:
@@ -2155,9 +2184,15 @@ def cmd_produto(args) -> int:
             continue
         cmd = verif.get(chave)
         if not cmd:
-            sem_contrato.append(chave)
-            if args.verificar:
-                print(f"SEM CONTRATO {chave}  [{o['origin']}]")
+            if chave in exigem_verificacao:
+                sem_verificacao_exigida.append(chave)
+                print(f"BLOQUEIA     {chave}  SEV-046 — o canon afirma que esta "
+                      "obrigação é verificada mecanicamente, e nenhuma "
+                      "verificação está declarada")
+            else:
+                sem_contrato.append(chave)
+                if args.verificar:
+                    print(f"SEM CONTRATO {chave}  [{o['origin']}]")
             continue
         if not args.verificar:
             verificadas.append(chave)
@@ -2178,24 +2213,45 @@ def cmd_produto(args) -> int:
         for c in sorted(verificadas):
             print(f"       ✓ {c}  → {verif[c]}")
 
+    # Verificação declarada para obrigação que não deriva nunca foi lida: o laço
+    # acima consulta `verif` a partir das obrigações, nunca o contrário. Era uma
+    # chave inerte, e foi ela que deu a impressão de que o contrato de camadas
+    # estava coberto neste repositório durante versões.
+    orfas = sorted(k for k in verif
+                   if not k.startswith("_") and k not in todas_derivadas)
+    for k in orfas:
+        print(f"BLOQUEIA     {k}  SEV-047 — verificação declarada para obrigação "
+              "que este projeto não deriva")
+
     if sem_contrato:
         _achado("SEV-034")
     if falhas:
         _achado("SEV-035")
     if bloqueadas:
         _achado("SEV-036")
+    if sem_verificacao_exigida:
+        _achado("SEV-046")
+    if orfas:
+        _achado("SEV-047")
 
-    registrar_execucao(raiz, "produto", "falha" if falhas or bloqueadas else "ok", {
+    reprova = bool(falhas or bloqueadas or sem_verificacao_exigida or orfas)
+    registrar_execucao(raiz, "produto", "falha" if reprova else "ok", {
         "obrigacoes": len(obrigacoes), "gate": args.gate,
         "com_contrato": len(verificadas), "sem_contrato": len(sem_contrato),
         "bloqueadas": len(bloqueadas), "falhas": len(falhas),
+        "sem_verificacao_exigida": len(sem_verificacao_exigida),
+        "verificacoes_orfas": orfas,
         "verificado": bool(args.verificar)})
 
-    estado = "FALHA" if falhas or bloqueadas else "OK"
-    print(f"{estado:<6} produto — {len(obrigacoes) - len(sem_contrato) - len(bloqueadas)}"
+    estado = "FALHA" if reprova else "OK"
+    cobertas = (len(obrigacoes) - len(sem_contrato) - len(bloqueadas)
+                - len(sem_verificacao_exigida))
+    print(f"{estado:<6} produto — {cobertas}"
           f"/{len(obrigacoes)} com verificação declarada · {len(falhas)} falhando "
-          f"· {len(bloqueadas)} bloqueada(s) por binding")
-    return 1 if falhas or bloqueadas else 0
+          f"· {len(bloqueadas)} bloqueada(s) por binding"
+          f"{f' · {len(sem_verificacao_exigida)} exigem verificação e não têm' if sem_verificacao_exigida else ''}"
+          f"{f' · {len(orfas)} verificação(ões) órfã(s)' if orfas else ''}")
+    return 1 if reprova else 0
 
 
 # ── Derivação orientada a arquitetura ────────────────────────────────────────

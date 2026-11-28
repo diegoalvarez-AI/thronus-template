@@ -4,8 +4,8 @@
     "contar_testes": "python3 tca/tests/test_tca.py 2>&1 | sed -n 's/^Ran \\([0-9]*\\) tests.*/\\1/p'"
   },
   "verificacoes": {
-    "camadas.contrato_verificado_no_build": "python3 tca/bin/tca verify-self",
-    "reversibilidade.marcador_execucao_unica": "python3 tca/bin/tca manifest"
+    "_nota": "Vazio, e por escrito. As duas chaves que estavam aqui — camadas.contrato_verificado_no_build e reversibilidade.marcador_execucao_unica — eram orfas: a primeira aponta obrigacao que nunca existiu no catalogo, a segunda deriva de relational_database, que a TCA nao declara. cmd_produto so consulta este mapa a partir das obrigacoes derivadas, entao nenhuma das duas foi lida uma vez. A primeira e a que deu a impressao de que o contrato de camadas estava coberto. Ver SEV-047.",
+    "_por_que_vazio": "A TCA e um pacote de CLI de arquivo plano: nao tem dominio, aplicacao e infraestrutura para isolar, nem migracao destrutiva. E nao ha architecture_input.json aqui, entao nenhuma obrigacao deriva — declarar verificacao seria cobertura para o que nao existe."
   },
   "_verificacoes": "chave = caminho da obrigação em profiles/<perfil>.json → requisitos_do_produto; valor = comando que sai 0 quando satisfeita. Ver tca/ARQUITETURA.md e `tca produto`.",
   "harness": {

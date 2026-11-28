@@ -59,7 +59,8 @@
     "least_privilege",
     "private_by_default",
     "evidence_repository_hygiene",
-    "journey_integrity_if_human_release"
+    "journey_integrity_if_human_release",
+    "layer_contract"
   ],
   "obrigacoes_transversais": {}
 }

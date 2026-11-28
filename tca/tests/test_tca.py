@@ -1291,10 +1291,50 @@ class TestProduto(Base):
             json.dumps({"verificacoes": verificacoes}), encoding="utf-8")
 
     def test_sem_verificacao_declarada_e_residual(self):
-        self.arquitetura(capabilities=["identity"])
+        """Realvejado em 2.23.0, e a mudança de perfil é o ponto.
+
+        A propriedade continua valendo: faltar contrato é pendência com dono,
+        não bloqueio. Mas ela vale para a obrigação comum — e `standard` passou
+        a derivar as três de `layer_contract`, cujo canon afirma que a
+        verificação EXISTE. Ali a ausência é contradição do canon, não
+        pendência, e bloqueia por SEV-046. `nano` não deriva nenhuma delas, e é
+        onde a propriedade original se mede limpa.
+        """
+        self.arquitetura(capabilities=["identity"], perfil="nano")
         tca.ACHADOS.clear()
         self.assertEqual(tca.main(["produto"]), 0, "faltar contrato não bloqueia")
         self.assertIn("SEV-034", tca.ACHADOS)
+        self.assertNotIn("SEV-046", tca.ACHADOS)
+
+    def test_obrigacao_com_verificacao_exigida_sem_contrato_bloqueia(self):
+        """O outro lado, que o teste acima deixaria passar sozinho.
+
+        Sem este, mover o anterior para `nano` seria afrouxar a suíte: a
+        distinção entre SEV-034 e SEV-046 ficaria declarada e não medida.
+        """
+        self.arquitetura(capabilities=["identity"], perfil="standard")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["produto"]), 1,
+                         "o canon afirma verificação mecânica; ausência bloqueia")
+        self.assertIn("SEV-046", tca.ACHADOS)
+
+    def test_verificacao_orfa_bloqueia(self):
+        """Chave que não corresponde a obrigação derivada nunca era lida."""
+        self.arquitetura(capabilities=["identity"], perfil="nano")
+        self.projeto_cfg({"camadas.contrato_verificado_no_build": "python3 -c 'pass'"})
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["produto"]), 1)
+        self.assertIn("SEV-047", tca.ACHADOS)
+
+    def test_controle_negativo_chave_de_nota_nao_e_orfa(self):
+        """`_nota` e `_por_que_vazio` documentam o mapa. Se contassem como
+        órfãs, explicar o vazio reprovaria o projeto."""
+        self.arquitetura(capabilities=["identity"], perfil="nano")
+        self.projeto_cfg({"_nota": "mapa vazio de propósito",
+                          "_por_que_vazio": "sem camadas"})
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["produto"]), 0)
+        self.assertNotIn("SEV-047", tca.ACHADOS)
 
     def test_verificacao_reprovando_bloqueia(self):
         self.arquitetura(capabilities=["identity"])

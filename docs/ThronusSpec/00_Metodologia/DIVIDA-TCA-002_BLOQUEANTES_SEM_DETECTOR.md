@@ -2,7 +2,7 @@
 
 **Registrada em:** canon `2.20.0`
 **Descoberta por:** a varredura escrita para a SEV-018, no eixo A da `DECISAO-TCA-002`
-**Estado:** parcialmente paga — as três de julgamento foram resolvidas no canon `2.20.1`; as sete mecânicas seguem abertas, com catraca
+**Estado:** parcialmente paga — as três de julgamento no canon `2.20.1`; quatro das sete mecânicas no canon `2.23.0`; restam **três**, com catraca apertada a cada pagamento
 **Não é pré-condição de:** nada do eixo A
 
 ## O achado
@@ -46,6 +46,69 @@ detector. Uma das duas afirmações está errada, e é a do registro.
 | `SEV-021` | Cenário BDD sem estratégia técnica correspondente no plano | "corresponder" é leitura de intenção, não comparação de texto |
 | `SEV-022` | Reescrita de contrato estável em vez de extensão | distinguir reescrita de extensão exige saber o que o contrato promete |
 | `SEV-031` | Realidade de negócio contradiz o requisito declarado | nenhuma varredura conhece a realidade de negócio |
+
+## Pago em 2.23.0 — quatro das sete mecânicas
+
+### `SEV-015`, `SEV-016`, `SEV-017` — e as duas afirmações estavam erradas
+
+Esta dívida disse, sobre o isolamento de camadas: *"Uma das duas afirmações está errada, e é
+a do registro."* **As duas estavam.**
+
+Não havia obrigação nenhuma de isolamento de camadas no catálogo. A seção 8 do
+`ARQUITETURA.md` listava as quatro regras e afirmava que são verificadas mecanicamente, e
+nada na maquinaria carregava qualquer uma delas: nenhum projeto derivava a regra, nenhum
+declarava verificação, e a `SEV-034` nunca disparava porque não havia obrigação para ficar
+sem verificação. As três severidades eram bloqueantes sobre uma regra que não existia como
+obrigação.
+
+E havia pior. O `tca.project.json` **deste repositório** declarava verificação para
+`camadas.contrato_verificado_no_build`, nome que nunca existiu no catálogo. Como
+`cmd_produto` consulta o mapa de verificações *a partir* das obrigações derivadas, a chave
+nunca foi lida uma única vez. Foi ela que deu a impressão de que o contrato de camadas
+estava coberto — uma declaração inerte sustentando a crença de cobertura.
+
+O que entrou:
+
+| | |
+|---|---|
+| política `layer_contract` | `camadas.contrato_declarado`, `camadas.contrato_imposto_no_repositorio`, `camadas.teste_de_infraestrutura_isolado`, todas em `DEVELOPMENT_READY` |
+| exceção de `nano` | script de uma pasta não tem camada para isolar, e exigir configuração de contrato de import ali é o custo que produz exceção declarada em quase todo projeto. Declarada por escrito na política |
+| `SEV-046` | ausência de verificação **onde o canon afirma que ela existe** é bloqueante, não residual. A marcação `_verificacao_obrigatoria` vive na política, nunca no projeto: projeto que escolhesse o nível rebaixaria bloqueante por conveniência |
+| `SEV-047` | verificação declarada para obrigação que o projeto não deriva. Espelho da `SEV-039`, que pega o caso inverso |
+| seção 8 reescrita | nomeia as três obrigações e registra que o parágrafo de verificação mecânica era falso |
+
+**A TCA não passou a analisar import.** Ela não sabe e não deve: parser de Python seria
+cobertura falsa num projeto Go. O que ela garante é a cadeia inteira até o portão — a
+obrigação deriva, o projeto tem de declarar a verificação, a ausência bloqueia por `SEV-046`
+e a reprovação bloqueia por `SEV-035`. O detector específico é a ferramenta do projeto, que
+a seção 8 já nomeava: `import-linter`, `dependency-cruiser`, `ArchUnit`, `NetArchTest`,
+`depguard`, `Deptrac`.
+
+### `SEV-019` — só faltava conferir
+
+A obrigação `reversibilidade.marcador_execucao_unica` já existia no catálogo, em
+`relational_database`, desde antes desta dívida. A cadeia até o portão já funcionava. O campo
+`detectado_por` estava nulo porque ninguém havia olhado — não porque faltasse mecanismo.
+
+Diferente das três de camadas, esta **não** entra em `_verificacao_obrigatoria`: a prosa da
+seção 7 descreve a regra e não afirma que ela é verificada mecanicamente. Marcá-la estenderia
+a afirmação do canon além do que ele diz, e isso está registrado no próprio verbete.
+
+### O que resta — três
+
+`SEV-001` portão declarado sem registro de execução · `SEV-002` conteúdo metodológico sem
+âncora em fonte canônica · `SEV-029` correção sem teste que reproduza o defeito.
+
+As três são detectores da própria TCA, sem dependência de stack. E as duas primeiras já têm
+material medido: `_classes.fix.exige: ["SEV-029"]` existe no registro e **`cmd_gate` nunca lê
+o campo** — só `dispensa` é consultado; e portão declarado em `gates_exigidos` ou em
+`tca.signatarios.json` não é confrontado com o log de execução, que já registra toda
+invocação de `tca gate` com o nome do portão.
+
+O padrão é o mesmo das três autocontradições da `DECISAO-TCA-002 §4-ter`: **a regra existia e
+ninguém a tinha aplicado a si mesma.** Com estas, são cinco instâncias do mesmo defeito.
+
+---
 
 ## Resolvido em 2.20.1 — as três de julgamento
 
@@ -110,7 +173,24 @@ paga de carona.
 congela a lista como linha de base. Ela **pode encolher sem atrito** e **não pode crescer**:
 bloqueante nova sem detector reprova. E a SEV-018 não pode voltar para a lista de onde saiu.
 
+**A base é apertada a cada pagamento**, e isso não é zelo: deixá-la larga depois de pagar é
+parar de medir. Bloqueante que *perdesse* o detector voltaria para dentro de uma base folgada
+e passaria calado — exatamente o estado em que esta dívida foi encontrada.
+
+| canon | base |
+|---|---|
+| `2.20.0` | 10 — `SEV-001` `002` `015` `016` `017` `019` `021` `022` `029` `031` |
+| `2.20.1` | 7 — as três de julgamento ganham signatário |
+| `2.23.0` | 3 — as três de camadas e a `SEV-019` ganham cadeia até o portão |
+
 ## Quem desbloqueia
 
-As sete mecânicas: trabalho de verificação, sem decisão pendente. As três de julgamento:
-a decisão da seção anterior, do responsável do método.
+As três que restam: trabalho de verificação, sem decisão pendente. As três de julgamento:
+a decisão da seção anterior, do responsável do método — já tomada.
+
+**Uma ressalva honesta sobre o que "sem decisão pendente" significou na prática.** Esta dívida
+classificou as sete como trabalho de verificação. Quatro delas não eram: pagar as três de
+camadas exigiu **criar obrigação que não existia**, o que é acréscimo ao catálogo, não escrita
+de detector. A dívida não podia prever isso porque não sabia que a obrigação faltava — era
+justamente o que estava escondido. Fica registrado para a próxima leitura: dívida de detector
+pode revelar que o que falta é a regra, não a verificação dela.

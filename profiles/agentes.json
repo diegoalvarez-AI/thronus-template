@@ -85,7 +85,8 @@
     "private_by_default",
     "synthetic_verification_data",
     "evidence_repository_hygiene",
-    "journey_integrity_if_human_release"
+    "journey_integrity_if_human_release",
+    "layer_contract"
   ],
   "obrigacoes_transversais": {
     "operacao.escalonamento_humano_declarado": {

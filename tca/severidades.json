@@ -139,8 +139,9 @@
       "criterio": "isolamento-de-camadas",
       "severidade": "bloqueante",
       "origem": "METODOLOGIA §7 — invariante Port/Adapter",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "contrato de camadas do projeto (camadas.contrato_declarado), colhido por tca produto --verificar; ausencia da verificacao e SEV-046 e nao SEV-034, porque a secao 8 afirma verificacao mecanica",
+      "deteccao": "automatica",
+      "obrigacao": "camadas.contrato_declarado"
     },
     {
       "id": "SEV-016",
@@ -148,8 +149,9 @@
       "criterio": "isolamento-de-camadas",
       "severidade": "bloqueante",
       "origem": "evaluatePlanIntegritySkill critério D",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "contrato de camadas do projeto (camadas.contrato_declarado), colhido por tca produto --verificar; ausencia da verificacao e SEV-046 e nao SEV-034, porque a secao 8 afirma verificacao mecanica",
+      "deteccao": "automatica",
+      "obrigacao": "camadas.contrato_declarado"
     },
     {
       "id": "SEV-017",
@@ -157,8 +159,9 @@
       "criterio": "isolamento-de-camadas",
       "severidade": "bloqueante",
       "origem": "Revelado no thronus-os: sete arquivos tocam banco fora de integration",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "contrato de camadas do projeto (camadas.teste_de_infraestrutura_isolado), colhido por tca produto --verificar; ausencia da verificacao e SEV-046 e nao SEV-034, porque a secao 8 afirma verificacao mecanica",
+      "deteccao": "automatica",
+      "obrigacao": "camadas.teste_de_infraestrutura_isolado"
     },
     {
       "id": "SEV-018",
@@ -176,8 +179,10 @@
       "criterio": "reversibilidade",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 5 — ação destrutiva",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "verificacao do projeto para reversibilidade.marcador_execucao_unica, colhida por tca produto --verificar",
+      "deteccao": "automatica",
+      "obrigacao": "reversibilidade.marcador_execucao_unica",
+      "_por_que_sem_verificacao_obrigatoria": "A obrigacao existia no catalogo desde antes; o campo estava nulo porque ninguem conferiu, nao porque faltasse mecanismo. E a prosa da secao 7 nao afirma verificacao mecanica desta regra, so da de camadas — marcar obrigatoria aqui seria estender a afirmacao do canon alem do que ele diz."
     },
     {
       "id": "SEV-020",
@@ -408,6 +413,24 @@
       "severidade": "bloqueante",
       "origem": "precedente da SEV-037 — hook local depende de core.hooksPath por máquina, e foi esse buraco que deixou 1,2 GB entrar no índice",
       "detectado_por": "tca selfcheck",
+      "deteccao": "automatica"
+    },
+    {
+      "id": "SEV-046",
+      "violacao": "Obrigação cujo canon afirma verificação mecânica, sem verificação declarada",
+      "criterio": "verificacao-exigida",
+      "severidade": "bloqueante",
+      "origem": "ARQUITETURA §8 — 'isto é verificado mecanicamente, não revisado'; declarar em prosa e confiar na revisão é o que produz deriva arquitetural. Para o caso geral a ausência de verificação é residual (SEV-034); onde o canon afirma que a verificação existe, ausência é contradição do canon.",
+      "detectado_por": "tca produto",
+      "deteccao": "automatica"
+    },
+    {
+      "id": "SEV-047",
+      "violacao": "Verificação declarada para obrigação que o projeto não deriva",
+      "criterio": "verificacao-orfa",
+      "severidade": "bloqueante",
+      "origem": "Espelho da SEV-039, que pega obrigação declarada e inalcançável. Precedente deste repositório: tca.project.json declarava verificação para 'camadas.contrato_verificado_no_build', obrigação que nunca existiu no catálogo. cmd_produto só consulta verificacoes a partir das obrigações derivadas, então a chave órfã nunca foi lida nem reportada — e foi ela que deu a impressão de que o contrato de camadas estava coberto.",
+      "detectado_por": "tca produto",
       "deteccao": "automatica"
     }
   ],
