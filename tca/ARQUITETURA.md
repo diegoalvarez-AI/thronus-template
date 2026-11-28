@@ -43,6 +43,72 @@ registro de B, e exigir zero linhas ou erro. Teste positivo não prova isolament
 
 ---
 
+## 1-bis. Segredo, cifra e fronteira de rede
+
+Esta seção nasceu de uma ausência medida. O catálogo declarava `seguranca.cifra_em_transito`,
+`seguranca.cabecalhos_declarados`, `seguranca.limitacao_de_abuso` e quatro obrigações de
+`segredos.*` — e **nenhuma delas era descrita em lugar nenhum deste documento**. Obrigação
+sem verificação é a `SEV-034`; obrigação sem prosa não tem severidade e é o defeito gêmeo:
+quem recebe o achado não tem onde ler o que ele quer dizer.
+
+### Segredo
+
+- **Injeção fora do código** — `segredos.injecao_fora_do_codigo`. Segredo entra por ambiente
+  ou por cofre, nunca por literal e nunca por arquivo versionado.
+- **Ausência no repositório** — `segredos.ausencia_no_repositorio`. Vale para o histórico,
+  não só para a árvore de trabalho: segredo removido no commit seguinte continua lá.
+- **Ausência em log e em evidência** — `segredos.ausencia_nos_logs` e
+  `segredos.ausencia_na_evidencia`. Credencial em log bruto de evidência é credencial
+  publicada com cadeia de custódia.
+- **Escopo mínimo declarado** — `segredos.escopo_minimo_declarado`. Cada credencial declara
+  o que alcança, e o alcance é o necessário para a operação — não o que o provedor oferece
+  por padrão. *ASI03 "Enforce Task-Scoped, Time-Bound Permissions".*
+- **Prazo e rotação declarados** — `segredos.prazo_e_rotacao_declarados`. Credencial tem
+  validade e caminho de troca declarados, e a troca é exercitada, não suposta. Credencial
+  longa e ampla é o multiplicador de raio de dano: o que ela alcança, alcança para sempre.
+  *ASI02 "Just-in-Time and Ephemeral Access"; especificação do MCP, que manda emitir token
+  de vida curta e `MUST` rotacionar refresh token em cliente público; OSPS Baseline `BR-07`.*
+
+### Cifra
+
+- **Em trânsito** — `seguranca.cifra_em_transito`. Tráfego entre fronteiras é cifrado.
+  Aplica-se sempre, porque todo projeto tem fronteira.
+- **Em repouso** — `seguranca.cifra_em_repouso`. Estado durável é cifrado onde repousa:
+  banco, objeto, documento e cópia de segurança. **Não é obrigação universal**: ela nasce de
+  haver estado durável, e por isso vive nas capabilities de armazenamento e não numa
+  política `sempre`. Projeto que não guarda estado não a recebe — é a mesma regra que
+  impede dar teto de token a site estático.
+  *ATLAS `AML.M0012` "Encrypt Sensitive Information", `AML.M0005` e `AML.M0019`.*
+
+A cifra de disco protege contra o roubo da máquina e **não** contra quem tem acesso
+legítimo ao banco. Quando o dado é sensível a ponto de o acesso legítimo ser risco, a
+decisão é cifra em nível de campo — que tem custo real em busca e em relatório, e por isso
+se dimensiona antes de prometer, em vez de entrar como obrigação universal.
+
+### Fronteira de rede
+
+- **Cabeçalhos declarados** — `seguranca.cabecalhos_declarados`. A política de cabeçalhos é
+  declarada e verificada, não herdada do padrão do servidor.
+- **Limitação de abuso** — `seguranca.limitacao_de_abuso`. Teto por origem e por operação,
+  com resposta declarada ao estouro.
+- **Canal de saída declarado** — `seguranca.canal_de_saida_declarado`. O que o sistema pode
+  alcançar para fora é lista, não consequência da rede em que ele foi instalado: destinos
+  permitidos declarados, faixas privadas e link-local recusadas, e resolução de nome fixada
+  onde o alvo é crítico. Entrada se controla porque o ataque chega por ela; **saída se
+  controla porque o dado vai por ela** — e os três caminhos de exfiltração que o ATLAS
+  2026.11 registra como `Realized` saem todos por canal que ninguém declarou:
+  `AML.T0024` por API de inferência, `AML.T0086` por invocação de ferramenta e `AML.T0136`
+  por interface.
+  *ASI02 "Execution Sandboxes and Egress Controls"; ASI05 "Execution Environment Security";
+  especificação do MCP, seção SSRF.*
+
+**O que esta seção não cobre.** Recuperação — `recuperacao.copia_periodica`,
+`recuperacao.copia_verificada` e `recuperacao.rto_medido` — também existe no catálogo sem
+prosa aqui, e não entra de carona: tem fonte própria e merece seção própria. Fica em
+`DIVIDA-TCA-003`, junto do vínculo que falta entre prosa e catálogo.
+
+---
+
 ## 2. Dependência externa — resiliência e economia
 
 Toda dependência externa fica **atrás de um port**. O adapter é obrigado a:

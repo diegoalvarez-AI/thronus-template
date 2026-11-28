@@ -10,14 +10,16 @@
       "reversibilidade.migracao_com_down_testado": "DEVELOPMENT_READY",
       "reversibilidade.marcador_execucao_unica": "DEVELOPMENT_READY",
       "escalabilidade.pool_de_conexao": "ENVIRONMENT_BASELINE_READY",
-      "escalabilidade.statement_timeout": "ENVIRONMENT_BASELINE_READY"
+      "escalabilidade.statement_timeout": "ENVIRONMENT_BASELINE_READY",
+      "seguranca.cifra_em_repouso": "PRE_DEPLOY_READY"
     }
   },
   "document_database": {
     "descricao": "Estado sem esquema rigido, consultado por documento.",
     "obrigacoes": {
       "dados.esquema_de_documento_versionado": "DEVELOPMENT_READY",
-      "desempenho.paginacao_obrigatoria": "DEVELOPMENT_READY"
+      "desempenho.paginacao_obrigatoria": "DEVELOPMENT_READY",
+      "seguranca.cifra_em_repouso": "PRE_DEPLOY_READY"
     }
   },
   "object_storage": {
@@ -26,8 +28,10 @@
       "storage.privado_por_padrao": "DEVELOPMENT_READY",
       "storage.integridade_por_hash": "DEVELOPMENT_READY",
       "storage.url_temporaria_expira": "DEVELOPMENT_READY",
-      "storage.retencao_declarada": "PRE_DEPLOY_READY"
-    }
+      "storage.retencao_declarada": "PRE_DEPLOY_READY",
+      "seguranca.cifra_em_repouso": "PRE_DEPLOY_READY"
+    },
+    "_fonte": "MITRE ATLAS 2026.11 — AML.M0012 'Encrypt Sensitive Information', AML.M0005 e AML.M0019, controle de acesso a modelo e dado em repouso e em producao."
   },
   "queue_or_broker": {
     "descricao": "Transporte de mensagem entre produtor e consumidor.",
@@ -70,8 +74,11 @@
     "descricao": "Credencial chega ao processo sem passar pelo codigo.",
     "obrigacoes": {
       "segredos.injecao_fora_do_codigo": "ENVIRONMENT_BASELINE_READY",
-      "segredos.ausencia_nos_logs": "DEVELOPMENT_READY"
-    }
+      "segredos.ausencia_nos_logs": "DEVELOPMENT_READY",
+      "segredos.escopo_minimo_declarado": "DEVELOPMENT_READY",
+      "segredos.prazo_e_rotacao_declarados": "PRE_DEPLOY_READY"
+    },
+    "_fonte": "OWASP ASI02 'Just-in-Time and Ephemeral Access' e ASI03 'Enforce Task-Scoped, Time-Bound Permissions'; especificacao do MCP (authorization servers SHOULD issue short-lived tokens, MUST rotate refresh tokens in public clients); OSPS Baseline BR-07."
   },
   "observability": {
     "descricao": "Reconstruir o que aconteceu depois que aconteceu.",
@@ -87,7 +94,8 @@
     "descricao": "Estado recuperavel apos perda.",
     "obrigacoes": {
       "recuperacao.copia_periodica": "PRE_DEPLOY_READY",
-      "recuperacao.rto_medido": "PRE_DEPLOY_READY"
+      "recuperacao.rto_medido": "PRE_DEPLOY_READY",
+      "seguranca.cifra_em_repouso": "PRE_DEPLOY_READY"
     }
   },
   "deployment_runtime": {
@@ -101,8 +109,10 @@
     "descricao": "Fronteira exposta ao mundo.",
     "obrigacoes": {
       "seguranca.cabecalhos_declarados": "PRE_DEPLOY_READY",
-      "seguranca.limitacao_de_abuso": "PRE_DEPLOY_READY"
-    }
+      "seguranca.limitacao_de_abuso": "PRE_DEPLOY_READY",
+      "seguranca.canal_de_saida_declarado": "PRE_DEPLOY_READY"
+    },
+    "_fonte": "OWASP ASI02 'Execution Sandboxes and Egress Controls' e ASI05 'Execution Environment Security'; especificacao do MCP, secao SSRF (bloquear faixas privadas e link-local, validar redirect a cada salto, fixar resolucao de DNS); MITRE ATLAS 2026.11 — AML.T0024, AML.T0086 e AML.T0136, exfiltracao por API de inferencia, por invocacao de ferramenta e por interface."
   },
   "artifact_storage": {
     "descricao": "Onde vive a evidencia bruta que nao cabe no versionamento.",

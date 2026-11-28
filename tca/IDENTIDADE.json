@@ -1,12 +1,12 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.21.1",
-  "canon_sha256": "dd16bf34cd5cb358dc199d338d6ed261f300c30c7645ce76076508639f99a871",
-  "compatibilidade": "NEUTRA",
-  "porque": "Eixo C da DECISAO-TCA-002: o harness deixa de ser so fornecedor de capacidade e passa a ser superficie declarada. CAP-FS e CAP-SHELL eram obrigatorias — escrever qualquer arquivo e executar qualquer comando — e nada no canon dizia o que as limita. Toda capacidade obrigatoria passa a declarar fronteira em tca.project.json: onde escreve, postura de shell, segredo fora do alcance, e onde a fronteira e imposta. A regra esta no ultimo campo: fronteira cujo cumprimento depende so de configuracao por maquina nao e fronteira, e o precedente e a SEV-037. Entram SEV-044 (capacidade sem fronteira declarada) e SEV-045 (fronteira so local), as duas com detector no selfcheck. Achado do proprio eixo: o ARQUITETURA secao 11 afirmava que a guarda de evidencia roda em pre-commit e em CI, e o passo de CI nao existia — agora existe. Efeito NEUTRA: nenhuma obrigacao de produto muda.",
+  "versao": "2.22.0",
+  "canon_sha256": "9923a3c10799c8923ffde9b5c78b104febf090c1e40c08b5b9bf97122d6dc040",
+  "compatibilidade": "ADITIVA",
+  "porque": "Tres pares que faltavam no vocabulario (DECISAO-TCA-002 secao 1): cifra em repouso nas quatro capabilities com estado duravel, escopo minimo e prazo/rotacao de credencial em secret_management, e canal de saida declarado em network_boundary. Projeto sem estado duravel nao recebe cifra — alpha nao muda. ARQUITETURA.md ganha a secao 1-bis, que liga 11 obrigacoes de seguranca e segredo que existiam no catalogo sem prosa nenhuma; o restante do vinculo prosa-catalogo (56 de 91) fica em DIVIDA-TCA-003 com catraca.",
   "cobertura_do_catalogo": {
-    "obrigacoes_declaradas": 87,
-    "obrigacoes_derivaveis": 87,
+    "obrigacoes_declaradas": 91,
+    "obrigacoes_derivaveis": 91,
     "inalcancaveis": []
   },
   "assinaturas": {
@@ -81,7 +81,10 @@
         "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
         "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
         "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+        "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
         "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+        "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY",
+        "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
         "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
         "storage.integridade_por_hash@DEVELOPMENT_READY",
         "storage.privado_por_padrao@DEVELOPMENT_READY",
@@ -91,7 +94,7 @@
         "worker.recuperacao_apos_morte@PRE_DEPLOY_READY"
       ],
       "superficies": [],
-      "digest": "8bdd7e5271b508b0be0489b259b62e99c14314ccab80f76c62c9227cba23deac"
+      "digest": "a9bed9f70343cb2834ffcb0a436b9e0d7bd4b7884c7011a06d05e2c35fecc614"
     },
     "delta": {
       "obrigacoes": [
@@ -122,13 +125,17 @@
         "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
         "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
         "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+        "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
         "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+        "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY",
         "seguranca.cabecalhos_declarados@PRE_DEPLOY_READY",
+        "seguranca.canal_de_saida_declarado@PRE_DEPLOY_READY",
+        "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
         "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
         "seguranca.limitacao_de_abuso@PRE_DEPLOY_READY"
       ],
       "superficies": [],
-      "digest": "09106603e8c9efa7397e93dbeb79ca37b70fff97e82ecb796263d31fb22729fe"
+      "digest": "f8e29faf10945d00d276438dd96d41b7dde9aaf80615024f1c1b45b7ff0015ab"
     },
     "epsilon": {
       "obrigacoes": [
@@ -168,6 +175,7 @@
         "reversibilidade.migracao_com_down_testado@DEVELOPMENT_READY",
         "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
         "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
+        "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
         "seguranca.cifra_em_transito@PRE_DEPLOY_READY"
       ],
       "superficies": [
@@ -215,7 +223,7 @@
         "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
         "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
       ],
-      "digest": "a3a38f2ff43a0a9e57c4fd36ab3fb792362b5c0b3ccd4f5264ba2700703a4650"
+      "digest": "44bce600b148117f87c6f4a3e3c7f81e0b7f7b0c83c749dfc5b6351fa984e008"
     },
     "gamma": {
       "obrigacoes": [
@@ -242,7 +250,10 @@
         "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
         "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
         "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
+        "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
         "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+        "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY",
+        "seguranca.cifra_em_repouso@PRE_DEPLOY_READY",
         "seguranca.cifra_em_transito@PRE_DEPLOY_READY",
         "storage.integridade_por_hash@DEVELOPMENT_READY",
         "storage.privado_por_padrao@DEVELOPMENT_READY",
@@ -250,7 +261,7 @@
         "storage.url_temporaria_expira@DEVELOPMENT_READY"
       ],
       "superficies": [],
-      "digest": "0c9cd778e62238280edc4879c57650a48cfd544bd5d3147f100231d0632907ea"
+      "digest": "26c4a54bebfe9295e7a51aba3c460e57a8f59fc63fb77e001087c9a9a04aa176"
     },
     "zeta": {
       "obrigacoes": [
@@ -298,10 +309,12 @@
         "segredos.ausencia_na_evidencia@ENVIRONMENT_BASELINE_READY",
         "segredos.ausencia_no_repositorio@DEVELOPMENT_READY",
         "segredos.ausencia_nos_logs@DEVELOPMENT_READY",
-        "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY"
+        "segredos.escopo_minimo_declarado@DEVELOPMENT_READY",
+        "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY",
+        "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY"
       ],
       "superficies": [],
-      "digest": "194608399840ecd9d08b88b38fb4abb3aebfea1289a5b784fbd9a8a0af741f76"
+      "digest": "d83250945edbf94db82295a407fabf62850e80dfc7a954ff12361418b479c657"
     }
   }
 }
