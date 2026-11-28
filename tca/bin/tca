@@ -2080,11 +2080,17 @@ def cmd_gate(args) -> int:
         # listada como exigência de toda correção, sem nada que a cobrasse — e
         # é por isso que ela figurava entre os bloqueantes sem detector.
         if "SEV-029" in regras.get("exige", []):
+            # A conferência é sobre o diff, que é conceito do git: quando a
+            # raiz TCA não resolve — falta `payload_index.json` —, o diretório
+            # corrente serve, porque o git acha a própria raiz. A primeira
+            # versão devolvia indeterminado nesse caso, e indeterminado por
+            # falta de artefato de controle é caminho de escape calado: a
+            # correção passava sem que ninguém soubesse por quê.
             try:
                 raiz_fix = achar_raiz(Path.cwd())
             except TcaError:
-                raiz_fix = None
-            sem_teste = _mudanca_sem_teste(raiz_fix) if raiz_fix else None
+                raiz_fix = Path.cwd()
+            sem_teste = _mudanca_sem_teste(raiz_fix)
             if sem_teste:
                 _achado("SEV-029")
                 achados.append("SEV-029")

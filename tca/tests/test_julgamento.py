@@ -117,8 +117,43 @@ class EscopoDaExigencia(unittest.TestCase):
     ninguém respeita — o próprio canon diz isso sobre limiar único.
     """
 
+    #: Estes testes invocam `tca gate` de verdade, e desde que a SEV-029 ganhou
+    #: detector o portão **lê a árvore de trabalho**: correção sem teste
+    #: bloqueia. Rodar na raiz real tornava o resultado dependente do que o
+    #: desenvolvedor tinha sem commitar — e foi assim que apareceu, duas vezes
+    #: reprovando com a árvore suja e passando com ela limpa. Teste cujo
+    #: resultado depende de estado não declarado não mede a regra: mede a mesa.
     def setUp(self):
+        import os
+        import subprocess
+        import tempfile
         cli.ACHADOS.clear()
+        self._cwd = pathlib.Path.cwd()
+        self._tmp = pathlib.Path(tempfile.mkdtemp())
+        subprocess.run(["git", "init", "-q"], cwd=self._tmp, check=True)
+        subprocess.run(["git", "config", "user.email", "t@t"], cwd=self._tmp, check=True)
+        subprocess.run(["git", "config", "user.name", "t"], cwd=self._tmp, check=True)
+        (self._tmp / "tca.project.json").write_text("{}", encoding="utf-8")
+        (self._tmp / "src").mkdir()
+        (self._tmp / "src/x.py").write_text("x = 1\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=self._tmp, check=True)
+        subprocess.run(["git", "commit", "-qm", "base"], cwd=self._tmp, check=True)
+        os.chdir(self._tmp)
+
+    def tearDown(self):
+        import os
+        import shutil
+        os.chdir(self._cwd)
+        shutil.rmtree(self._tmp, ignore_errors=True)
+
+    def test_arvore_limpa_nao_e_o_que_faz_a_regra_passar(self):
+        """Controle negativo do isolamento: com correção sem teste, o portão
+        reprova mesmo sem portão nomeado. Se este teste passasse com a árvore
+        limpa e falhasse com ela suja, o isolamento seria decorativo."""
+        (self._tmp / "src/x.py").write_text("x = 2\n", encoding="utf-8")
+        cli.ACHADOS.clear()
+        self.assertEqual(cli.main(["gate", "--classe", "fix"]), 1)
+        self.assertIn("SEV-029", cli.ACHADOS)
 
     def test_avaliacao_sem_portao_nomeado_nao_cobra_assinatura(self):
         self.assertEqual(
