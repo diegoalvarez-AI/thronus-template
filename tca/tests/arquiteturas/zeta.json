@@ -32,6 +32,14 @@
     {
       "capability": "integration_transport",
       "source_ref": "ADR-Z07"
+    },
+    {
+      "capability": "build_chain",
+      "source_ref": "ADR-Z08"
+    },
+    {
+      "capability": "ai_supply_chain",
+      "source_ref": "ADR-Z09"
     }
   ],
   "bindings": [
@@ -134,6 +142,15 @@
         "agente.ferramenta_declarada_e_minima"
       ],
       "source_ref": "docs/product/NFR.md#RNF-Z-SEC-005"
+    },
+    {
+      "id": "RNF-Z-SUP-001",
+      "texto": "Toda definicao de ferramenta e todo modelo que o agente carrega tem hash conferido antes do uso, e existe caminho de revogacao que desativa qualquer um deles em todos os ambientes.",
+      "obrigacoes": [
+        "construcao.artefato_de_ia_verificado",
+        "construcao.revogacao_de_emergencia"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-Z-SUP-001"
     }
   ],
   "_nota_constraints": "Vazio de proposito. `constraints` exclui capability do escopo, com kind e proveniencia — nao e lugar de regra textual. As duas regras que estavam aqui viraram requisito, que aponta obrigacao."

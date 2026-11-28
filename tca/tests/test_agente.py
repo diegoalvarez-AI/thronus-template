@@ -186,7 +186,17 @@ class ArquiteturaDeReferencia(unittest.TestCase):
             self.assertTrue(c.get("source_ref"))
 
     def test_todo_requisito_de_zeta_aponta_obrigacao_existente(self):
-        declaradas = set(CAPABILITIES["agent_runtime"]["obrigacoes"])
+        """Contra o catálogo inteiro, não contra uma capability.
+
+        A primeira versão comparava só com `agent_runtime`, e reprovou quando
+        o eixo B deu a zeta um requisito de cadeia de construção — obrigação
+        legítima, de outra capability. O que a asserção quer dizer é que
+        nenhum requisito aponta obrigação que não existe; o universo dela é o
+        catálogo, não o pedaço que esta MicroSpec escreveu.
+        """
+        declaradas = {o for cap, v in CAPABILITIES.items()
+                      if not cap.startswith("_")
+                      for o in (v.get("obrigacoes") or {})}
         for r in ZETA["requisitos"]:
             for ob in r["obrigacoes"]:
                 self.assertIn(ob, declaradas,

@@ -163,6 +163,94 @@ que a fronteira da capability não vire depósito.
 
 ---
 
+## 3-ter. Cadeia de construção — procedência do que entra e do que sai
+
+A seção 3-bis trata do agente que age. Esta trata de **como o software chega a existir**:
+que dependência entrou, quem assinou o artefato, e quem olhou o código que a máquina
+escreveu.
+
+O que mudou no cenário: a cadeia de suprimento virou alvo de primeira classe, e os
+artefatos de IA entraram nela. O MITRE ATLAS 2026.11 registra com maturidade `Realized`
+`AML.T0010.005` comprometimento de cadeia via ferramenta de agente, `AML.T0109` *rug pull*
+de cadeia de IA, `AML.T0115.002` publicação de ferramenta de agente envenenada e
+`AML.T0148` código malicioso embutido em artefato de IA.
+
+**São duas capabilities, e a separação é deliberada.** `build_chain` vale para todo
+projeto, inclusive o que não embute IA — um site estático escrito com assistência de modelo
+precisa de revisão do código gerado e não precisa de inventário de modelo. `ai_supply_chain`
+vale para quem carrega modelo, prompt ou definição de ferramenta. Juntar as duas repetiria
+o defeito que a derivação por arquitetura corrigiu: obrigação sem nada a verificar, com
+pendência aberta para sempre.
+
+### `build_chain` — seis obrigações
+
+- **Inventário de dependência** — `construcao.inventario_de_dependencia`. Lista de
+  dependências diretas no repositório, e inventário entregue junto de cada release.
+  *OSPS Baseline `QA-02.01` e `QA-02.02`.*
+
+- **Dependência fixada** — `construcao.dependencia_fixada`. Versão fixada por arquivo de
+  trava, e o pipeline resolve por ferramenta padrão do ecossistema, não por instalação
+  solta. **Achado declarado:** o OSPS Baseline exige a ferramenta padrão (`BR-05.01`) e
+  **não** exige fixação de versão — a exigência aqui vem do ASI04.
+  *OWASP ASI04 "Dependency gatekeeping" e "Pinning"; OSPS `BR-05.01`.*
+
+- **Dependência conferida antes de entrar** —
+  `construcao.dependencia_conferida_antes_de_entrar`. Allowlist, conferência do nome
+  contra erro de digitação proposital, e recusa do que não é assinado ou verificável —
+  antes de instalar, não depois.
+  *ASI04 "Dependency gatekeeping"; OpenSSF Concise Guide, item 4; ATLAS `AML.M0011`
+  "Restrict Library Loading".*
+
+- **Código gerado passa por revisão** — `construcao.codigo_gerado_passa_por_revisao`.
+  Código produzido com assistência de modelo é identificado como tal e passa por revisão
+  e análise estática antes de entrar. Identificar importa tanto quanto revisar: o que não
+  se distingue não se prioriza.
+  *ASI05 "Code Analysis and Monitoring" e "Pre-Production Checks". **Não é atribuível ao
+  NIST SP 800-218A**: aquele perfil é de desenvolvimento de modelo — a própria tabela dele
+  se chama "SSDF Community Profile for AI Model Development" — e não de código escrito por
+  IA. A fronteira é da fonte, não nossa.*
+
+- **Procedência do artefato** — `construcao.procedencia_do_artefato`. A release carrega
+  procedência que identifica a saída por digest criptográfico e é assinada pela plataforma
+  de build, não por um passo definido pelo usuário.
+  *SLSA v1.0, nível 1 ("Provenance Exists", saída identificada por digest) e nível 2
+  (assinada por plataforma hospedada); OSPS `BR-06.01`; NIST SP 800-218A `PS.3.2`, que
+  cita SBOM e SLSA nominalmente.*
+
+- **Política de vulnerabilidade com limiar** —
+  `construcao.politica_de_vulnerabilidade_com_limiar`. Limiar de correção declarado por
+  escrito, avaliação automática em toda mudança, e bloqueio na violação — com supressão
+  possível só quando declarada como não explorável.
+  *OSPS `VM-05.01`, `VM-05.03` e `VM-04.02` (VEX); ATLAS `AML.M0016`.*
+
+### `ai_supply_chain` — três obrigações
+
+- **Inventário de IA** — `construcao.inventario_de_ia`. Inventário que cobre modelo, dado,
+  **prompt** e **agente** — e, para cada agente, as ferramentas e APIs que ele pode chamar
+  e os prompts que o governam. Inventário de IA que só lista modelo descreve a metade que
+  não é atacada.
+  *Perfil de IA do SPDX; ATLAS `AML.M0023` "Maintain an AI Bill of Materials" e `AML.M0025`
+  "Maintain AI Dataset Provenance"; NIST SP 800-218A `PS.3.2` R1, que manda rastrear a
+  procedência do modelo e das bibliotecas, frameworks e pipelines usados para construí-lo.*
+
+- **Artefato de IA verificado** — `construcao.artefato_de_ia_verificado`. Hash e assinatura
+  de modelo e de definição de ferramenta conferidos **antes do carregamento**, e
+  reconferidos em runtime.
+  *ATLAS `AML.M0014` "Verify AI Artifacts" e `AML.M0013` "Code Signing"; ASI04 "Continuous
+  validation and monitoring".*
+
+- **Revogação de emergência** — `construcao.revogacao_de_emergencia`. Caminho que desativa
+  uma ferramenta, um prompt ou uma conexão em todos os ambientes, sem depender de novo
+  deploy. É o que separa descobrir o comprometimento de conter o comprometimento.
+  *ASI04 "Supply chain kill switch"; ATLAS `AML.M0043` "AI Agent External Resource
+  Lifecycle Management".*
+
+**O que esta seção não decide.** Reprodutibilidade de build não entra: o OSPS Baseline não
+a exige, o ASI04 a menciona sem requisito verificável, e exigi-la de todo projeto seria
+limiar que produz exceção em quase todos. Fica como pergunta aberta, com fonte a obter.
+
+---
+
 ## 4. Observabilidade
 
 - **Log estruturado** em formato consultável. Log em texto livre não agrega, não correlaciona

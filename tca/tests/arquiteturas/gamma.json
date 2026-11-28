@@ -4,33 +4,85 @@
   "descricao": "Integrador sem banco tradicional: recebe, transforma e entrega, apoiado em storage de objeto.",
   "perfil": "standard",
   "capabilities": [
-    {"capability": "object_storage", "source_ref": "ADR-G06"},
-    {"capability": "integration_transport", "source_ref": "ADR-G15"},
-    {"capability": "observability", "source_ref": "ADR-G10"},
-    {"capability": "secret_management", "source_ref": "ADR-G13"}
+    {
+      "capability": "object_storage",
+      "source_ref": "ADR-G06"
+    },
+    {
+      "capability": "integration_transport",
+      "source_ref": "ADR-G15"
+    },
+    {
+      "capability": "observability",
+      "source_ref": "ADR-G10"
+    },
+    {
+      "capability": "secret_management",
+      "source_ref": "ADR-G13"
+    },
+    {
+      "capability": "build_chain",
+      "source_ref": "ADR-G20"
+    }
   ],
   "bindings": [
-    {"capability": "object_storage", "implementacao": "storage-de-objeto-privado",
-     "config": {"publico": false}, "source_ref": "ADR-G06"},
-    {"capability": "integration_transport", "implementacao": "adaptador-manual",
-     "config": {"capacidade_comprovada": false}, "source_ref": "ADR-G15"},
-    {"capability": "observability", "implementacao": "log-estruturado",
-     "config": {}, "source_ref": "ADR-G10"},
-    {"capability": "secret_management", "implementacao": "injecao-por-ambiente",
-     "config": {}, "source_ref": "ADR-G13"}
+    {
+      "capability": "object_storage",
+      "implementacao": "storage-de-objeto-privado",
+      "config": {
+        "publico": false
+      },
+      "source_ref": "ADR-G06"
+    },
+    {
+      "capability": "integration_transport",
+      "implementacao": "adaptador-manual",
+      "config": {
+        "capacidade_comprovada": false
+      },
+      "source_ref": "ADR-G15"
+    },
+    {
+      "capability": "observability",
+      "implementacao": "log-estruturado",
+      "config": {},
+      "source_ref": "ADR-G10"
+    },
+    {
+      "capability": "secret_management",
+      "implementacao": "injecao-por-ambiente",
+      "config": {},
+      "source_ref": "ADR-G13"
+    }
   ],
   "constraints": [
-    {"capability": "relational_database", "kind": "EXPLICIT_NON_REQUIREMENT",
-     "source_ref": "ADR-G04", "rationale": "estado canonico vive no objeto versionado; nao ha entidade relacional"},
-    {"capability": "queue_or_broker", "kind": "PROHIBITED_BINDING",
-     "source_ref": "ADR-G05", "rationale": "processamento sincrono por decisao explicita desta versao"},
-    {"capability": "background_worker", "kind": "PROHIBITED_BINDING",
-     "source_ref": "ADR-G05", "rationale": "sem fila nao ha worker"}
+    {
+      "capability": "relational_database",
+      "kind": "EXPLICIT_NON_REQUIREMENT",
+      "source_ref": "ADR-G04",
+      "rationale": "estado canonico vive no objeto versionado; nao ha entidade relacional"
+    },
+    {
+      "capability": "queue_or_broker",
+      "kind": "PROHIBITED_BINDING",
+      "source_ref": "ADR-G05",
+      "rationale": "processamento sincrono por decisao explicita desta versao"
+    },
+    {
+      "capability": "background_worker",
+      "kind": "PROHIBITED_BINDING",
+      "source_ref": "ADR-G05",
+      "rationale": "sem fila nao ha worker"
+    }
   ],
   "requisitos": [
-    {"id": "RNF-G-SEC-001",
-     "texto": "Nenhum objeto pode ser acessado por URL publica anonima.",
-     "obrigacoes": ["storage.privado_por_padrao"],
-     "source_ref": "docs/product/NFR.md#RNF-G-SEC-001"}
+    {
+      "id": "RNF-G-SEC-001",
+      "texto": "Nenhum objeto pode ser acessado por URL publica anonima.",
+      "obrigacoes": [
+        "storage.privado_por_padrao"
+      ],
+      "source_ref": "docs/product/NFR.md#RNF-G-SEC-001"
+    }
   ]
 }

@@ -1,12 +1,12 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.20.1",
-  "canon_sha256": "5b2064ffcc6b1f2e4e66fb5c67962176a2daafef434d27b883685ad08c048054",
-  "compatibilidade": "NEUTRA",
-  "porque": "Bloqueante de julgamento exige signatario nomeado. Bloqueante que nenhuma verificacao colhe nunca aparece como achado, e o portao fecha como se a condicao estivesse satisfeita: dez dos trinta e quatro nao tinham detector. Sete sao mecanicamente detectaveis e ficam como divida com catraca; tres nunca serao e passam a exigir signatario, em simetria com a pendencia residual que exige responsavel. Reusa a SEV-032, sem severidade nova. A exigencia e do fechamento de portao nomeado, nao de toda invocacao. Efeito NEUTRA: nenhuma obrigacao derivada muda.",
+  "versao": "2.21.0",
+  "canon_sha256": "e37f4e29aed46d3200a4b9fad1e8f51126e2195274c74bfefa51a98457c62072",
+  "compatibilidade": "ADITIVA",
+  "porque": "Eixo B da DECISAO-TCA-002: cadeia de construcao. Duas capabilities, separadas de proposito. build_chain vale para todo projeto — inventario e fixacao de dependencia, conferencia antes de entrar, revisao do codigo gerado, procedencia do artefato e politica de vulnerabilidade com limiar. ai_supply_chain vale para quem carrega modelo, prompt ou definicao de ferramenta — inventario de IA cobrindo modelo, dado, prompt e agente, artefato verificado antes do carregamento, e revogacao de emergencia. Juntar as duas daria inventario de modelo a site estatico, que e o defeito que a derivacao por arquitetura corrigiu. Fontes lidas: SLSA v1.0, OSPS Baseline 2026.08.28, Concise Guide, OWASP ASI04 e ASI05, perfil de IA do SPDX, NIST SP 800-218A PS.3.2, MITRE ATLAS 2026.11. Efeito ADITIVA: obrigacoes entram, nenhuma sai e nenhuma muda de gate.",
   "cobertura_do_catalogo": {
-    "obrigacoes_declaradas": 78,
-    "obrigacoes_derivaveis": 78,
+    "obrigacoes_declaradas": 87,
+    "obrigacoes_derivaveis": 87,
     "inalcancaveis": []
   },
   "assinaturas": {
@@ -32,6 +32,15 @@
         "auditoria.imutabilidade_materializada@PRE_DEPLOY_READY",
         "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
         "cache.indisponibilidade_nao_corrompe@PRE_DEPLOY_READY",
+        "construcao.artefato_de_ia_verificado@PRE_DEPLOY_READY",
+        "construcao.codigo_gerado_passa_por_revisao@DEVELOPMENT_READY",
+        "construcao.dependencia_conferida_antes_de_entrar@DEVELOPMENT_READY",
+        "construcao.dependencia_fixada@DEVELOPMENT_READY",
+        "construcao.inventario_de_dependencia@DEVELOPMENT_READY",
+        "construcao.inventario_de_ia@DEVELOPMENT_READY",
+        "construcao.politica_de_vulnerabilidade_com_limiar@PRE_DEPLOY_READY",
+        "construcao.procedencia_do_artefato@PRE_DEPLOY_READY",
+        "construcao.revogacao_de_emergencia@PRE_DEPLOY_READY",
         "controle_de_acesso.autenticacao_forte@PRODUCTION_READY",
         "controle_de_acesso.concessao_de_papel_auditada@PRE_DEPLOY_READY",
         "controle_de_acesso.negacao_por_padrao@DEVELOPMENT_READY",
@@ -82,7 +91,7 @@
         "worker.recuperacao_apos_morte@PRE_DEPLOY_READY"
       ],
       "superficies": [],
-      "digest": "d1af44ebe4965251b30ea7f33c707fe3bd0ed3c987bc2f792416fd427b3bcd9e"
+      "digest": "8bdd7e5271b508b0be0489b259b62e99c14314ccab80f76c62c9227cba23deac"
     },
     "delta": {
       "obrigacoes": [
@@ -211,6 +220,12 @@
     "gamma": {
       "obrigacoes": [
         "ambiente.segregacao_declarada@PRE_DEPLOY_READY",
+        "construcao.codigo_gerado_passa_por_revisao@DEVELOPMENT_READY",
+        "construcao.dependencia_conferida_antes_de_entrar@DEVELOPMENT_READY",
+        "construcao.dependencia_fixada@DEVELOPMENT_READY",
+        "construcao.inventario_de_dependencia@DEVELOPMENT_READY",
+        "construcao.politica_de_vulnerabilidade_com_limiar@PRE_DEPLOY_READY",
+        "construcao.procedencia_do_artefato@PRE_DEPLOY_READY",
         "dependencia_externa.chave_de_idempotencia@DEVELOPMENT_READY",
         "dependencia_externa.circuit_breaker@PRE_DEPLOY_READY",
         "dependencia_externa.retry@DEVELOPMENT_READY",
@@ -235,7 +250,7 @@
         "storage.url_temporaria_expira@DEVELOPMENT_READY"
       ],
       "superficies": [],
-      "digest": "fd97b73bcb7ef5000caf4dfe5cd70c19dff10f56d89a2f88f88647b98454377d"
+      "digest": "0c9cd778e62238280edc4879c57650a48cfd544bd5d3147f100231d0632907ea"
     },
     "zeta": {
       "obrigacoes": [
@@ -249,6 +264,15 @@
         "agente.teto_de_uso_com_corte@PRE_DEPLOY_READY",
         "agente.trilha_da_acao@DEVELOPMENT_READY",
         "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
+        "construcao.artefato_de_ia_verificado@DEVELOPMENT_READY",
+        "construcao.codigo_gerado_passa_por_revisao@DEVELOPMENT_READY",
+        "construcao.dependencia_conferida_antes_de_entrar@DEVELOPMENT_READY",
+        "construcao.dependencia_fixada@DEVELOPMENT_READY",
+        "construcao.inventario_de_dependencia@DEVELOPMENT_READY",
+        "construcao.inventario_de_ia@DEVELOPMENT_READY",
+        "construcao.politica_de_vulnerabilidade_com_limiar@PRE_DEPLOY_READY",
+        "construcao.procedencia_do_artefato@PRE_DEPLOY_READY",
+        "construcao.revogacao_de_emergencia@DEVELOPMENT_READY",
         "controle_de_acesso.concessao_de_papel_auditada@PRE_DEPLOY_READY",
         "controle_de_acesso.negacao_por_padrao@DEVELOPMENT_READY",
         "controle_de_acesso.rbac@DEVELOPMENT_READY",
@@ -277,7 +301,7 @@
         "segredos.injecao_fora_do_codigo@ENVIRONMENT_BASELINE_READY"
       ],
       "superficies": [],
-      "digest": "9ff897a881838f7e08af06d42c9da167a1e9aac8042bf9f602909fda6fbb09e8"
+      "digest": "194608399840ecd9d08b88b38fb4abb3aebfea1289a5b784fbd9a8a0af741f76"
     }
   }
 }

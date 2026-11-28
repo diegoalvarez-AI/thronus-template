@@ -157,5 +157,27 @@
       "agente.sandbox_com_egresso_declarado": "PRE_DEPLOY_READY",
       "agente.teto_de_uso_com_corte": "PRE_DEPLOY_READY"
     }
+  },
+  "build_chain": {
+    "descricao": "Como o software e construido: procedencia do artefato, dependencia que entra, e revisao do que a maquina escreveu.",
+    "_fonte": "SLSA v1.0 (niveis de procedencia de build); OpenSSF OSPS Baseline 2026.08.28 (QA-02, BR-05, BR-06, VM-05) e Concise Guide; OWASP ASI04 e ASI05; NIST SP 800-218A PS.3.2; MITRE ATLAS 2026.11 (AML.M0011, AML.M0016).",
+    "_por_que_separada_da_de_ia": "Vale para todo projeto, inclusive o que nao embute IA: um site estatico escrito com assistencia de modelo precisa de revisao do codigo gerado e nao precisa de inventario de modelo. Juntar as duas repetiria o defeito que a derivacao por arquitetura corrigiu — obrigacao sem nada a verificar, com pendencia aberta.",
+    "obrigacoes": {
+      "construcao.inventario_de_dependencia": "DEVELOPMENT_READY",
+      "construcao.dependencia_fixada": "DEVELOPMENT_READY",
+      "construcao.dependencia_conferida_antes_de_entrar": "DEVELOPMENT_READY",
+      "construcao.codigo_gerado_passa_por_revisao": "DEVELOPMENT_READY",
+      "construcao.procedencia_do_artefato": "PRE_DEPLOY_READY",
+      "construcao.politica_de_vulnerabilidade_com_limiar": "PRE_DEPLOY_READY"
+    }
+  },
+  "ai_supply_chain": {
+    "descricao": "Cadeia de suprimento dos artefatos de IA: modelo, dado, prompt e definicao de ferramenta.",
+    "_fonte": "Perfil de IA do SPDX (AI-BOM: modelo, dado de treino, dado de producao, prompt e agente); OWASP ASI04; MITRE ATLAS 2026.11 (AML.M0023, AML.M0025, AML.M0013, AML.M0014, AML.M0043). Ameacas com maturidade Realized: AML.T0010.005, AML.T0109, AML.T0115.002, AML.T0148.",
+    "obrigacoes": {
+      "construcao.inventario_de_ia": "DEVELOPMENT_READY",
+      "construcao.artefato_de_ia_verificado": "PRE_DEPLOY_READY",
+      "construcao.revogacao_de_emergencia": "PRE_DEPLOY_READY"
+    }
   }
 }
