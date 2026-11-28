@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.23.0",
-  "canon_sha256": "10e3995dd0765ebe082a934d7d0fce588d0edab2491635b92095153349327f23",
-  "compatibilidade": "ADITIVA",
-  "porque": "Pagamento parcial da DIVIDA-TCA-002: quatro dos sete bloqueantes mecanicos ganham cadeia de deteccao ate o portao. O achado: isolamento de camadas nao tinha obrigacao nenhuma no catalogo, apesar de a secao 8 afirmar verificacao mecanica — SEV-015, SEV-016 e SEV-017 eram bloqueantes sobre regra que a maquinaria nao carregava, e a chave orfa camadas.contrato_verificado_no_build no tca.project.json deu a impressao de cobertura. Entra a politica layer_contract com tres obrigacoes, nao listada em nano porque script de uma pasta nao tem camada para isolar. Duas severidades novas: SEV-046, ausencia de verificacao onde o canon afirma que ela existe, bloqueante em vez de residual; SEV-047, verificacao declarada para obrigacao que o projeto nao deriva. SEV-019 so precisava do campo preenchido. Catraca de 10 para 3.",
+  "versao": "2.23.1",
+  "canon_sha256": "130094a9394384297202c8b8a1118589825c00a92e526226d55a0a30a2a5a8e6",
+  "compatibilidade": "NEUTRA",
+  "porque": "Pagamento de SEV-001 e SEV-029, os dois ultimos bloqueantes mecanicos da DIVIDA-TCA-002 com detector proprio da TCA; resta a SEV-002. Os dois tinham material pronto e nunca confrontado: _classes.fix.exige listava a SEV-029 e cmd_gate so lia dispensa; o registro de execucao grava todo portao e gates_exigidos declara os devidos, e as duas listas nunca foram cruzadas. A SEV-001 e detectada pela ORDEM do ciclo de vida, o que evita alarme falso em projeto novo, com escopo declarado porque portao significa tres coisas no canon. A secao do selfcheck descrevia tres checagens onde o codigo faz seis, mesma classe de defeito da secao 11, e agora ha trava que varre o codigo e cobra a prosa. SEV-018 ganha declaracao por extenso: a forma terse se lia como emissao direta. Achado novo medido e travado em DIVIDA-TCA-004: dez severidades declaram detector cujo achado nao chega ao portao. Nenhuma obrigacao mudou: efeito NEUTRA.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 94,
     "obrigacoes_derivaveis": 94,

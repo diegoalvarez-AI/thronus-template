@@ -337,6 +337,17 @@ O `fix` não fica mais lento: o teste que reproduz o defeito é o passo RED do c
 defeito é a prova de que o teste faltava. E `tca trace --impacto <arquivo>` devolve os
 requisitos afetados, de modo que a correção **herda** o requisito sem ninguém declarar.
 
+**A exigência passou a ser cobrada.** O registro declara
+`_classes.fix.exige: ["SEV-029"]` desde que a classe da mudança foi criada, e `tca gate`
+**só lia `dispensa`**: a exigência existia como texto e nada a confrontava. Agora
+`tca gate --classe fix` cruza os arquivos tocados com a convenção declarada de arquivo de
+teste — inclusive o arquivo **novo ainda não rastreado**, porque o caso comum de uma
+correção é escrever um teste que não existia, e um detector cego a isso reprovaria
+exatamente o fluxo que a regra premia. Sem diff legível o resultado é **indeterminado**,
+nunca aprovação. A cobrança é da classe declarada: `tca gate` sem `--classe` não cobra,
+pelo mesmo motivo que a assinatura de julgamento vale no fechamento e não em toda
+invocação.
+
 O caso que legitimamente bloqueia é o quarto: quando a realidade de negócio contradiz o
 requisito declarado. Aí parar é correto — implementar contra requisito errado é o erro
 mais caro que existe.
@@ -358,12 +369,39 @@ com o produto.
 
 ### Auto-verificação do pipeline
 
-`tca selfcheck` pergunta se a própria verificação está de pé: o contrato de execução
-existe, a contagem de testes não caiu em relação à última medição desta máquina, e a
-última execução da suíte não terminou em erro.
+`tca selfcheck` pergunta se a própria verificação está de pé. São seis checagens, e esta
+lista é conferida contra o código: a seção precisa nomear cada severidade que o comando
+emite, porque prosa que descreve três verificações onde o código faz seis é o defeito que a
+`§11` do `ARQUITETURA.md` carregou por versões.
+
+| | o que confere | achado |
+|---|---|---|
+| 1 | o contrato de execução existe — o projeto declara como rodar a suíte | `SEV-012` |
+| 2 | a contagem de testes não caiu em relação à última medição desta máquina | `SEV-010` |
+| 3 | a última execução registrada da suíte não terminou em erro | `SEV-011` |
+| 4 | toda capacidade obrigatória de harness declara a sua fronteira | `SEV-044` |
+| 5 | a fronteira tem ponto de aplicação no repositório, e não só por máquina | `SEV-045` |
+| 6 | portão exigido pelo perfil, devido e sem registro de execução | `SEV-001` |
 
 Existe porque uma suíte que não executa é indistinguível de uma suíte que passa, para
 quem só lê o resultado agregado.
+
+**A sexta merece explicação, porque é a que mais podia virar alarme falso.** O registro de
+execução grava toda invocação de `tca gate` com o nome do portão, e `gates_exigidos` declara
+quais o perfil exige. As duas listas nunca tinham sido cruzadas, e era por isso que a
+`SEV-001` — portão declarado sem registro de execução — era bloqueante que nada colhia.
+
+O que a torna detectável sem adivinhar fase é a **ordem**: quando o projeto registra ter
+fechado um portão, todos os anteriores que o perfil exige já eram devidos. Projeto que ainda
+não fechou portão nenhum não produz achado — cobrar ali seria transformar portão em incômodo
+de rotina, que é como se perde um portão.
+
+E há um limite de escopo que vale declarar, porque explica a demora. **"Portão" significa
+três coisas no canon**: gate de ciclo de vida (`ARCHITECTURE_READY`), portão de processo
+(`PLAN`, `COMMIT`, declarados em `tca.signatarios.json`) e nome livre de `--portao`
+(`governance`). Não se confronta declaração com registro quando os nomes vivem em
+dicionários distintos. O detector trabalha dentro do ciclo de vida, e só: a lista de
+signatários é **autorização**, não afirmação de que o portão é devido.
 
 ## 6. Port/Adapter Pattern
 

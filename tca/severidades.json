@@ -13,8 +13,9 @@
       "criterio": "portao-operante",
       "severidade": "bloqueante",
       "origem": "ÂNCORA Quadro 5 — invariante 'portão executado'",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "tca selfcheck",
+      "deteccao": "automatica",
+      "_escopo_do_detector": "Confronta gates_exigidos do perfil com o registro de execucao, pela ordem do ciclo de vida: portao anterior sem registro, quando um posterior foi fechado, e o achado. Projeto que ainda nao fechou portao nenhum nao produz achado — cobrar ali seria o alarme falso que transforma portao em incomodo de rotina. Fora de escopo, por escrito: tca.signatarios.json e autorizacao, nao afirmacao de que o portao e devido; e nome livre de --portao (governance, ms000) nao pertence ao ciclo de vida."
     },
     {
       "id": "SEV-002",
@@ -169,9 +170,11 @@
       "criterio": "reversibilidade",
       "severidade": "bloqueante",
       "origem": "tca/ARQUITETURA.md secao 3bis — obrigacao agente.confirmacao_de_acao_irreversivel",
-      "detectado_por": "tca produto --verificar",
+      "detectado_por": "verificacao do projeto para agente.confirmacao_de_acao_irreversivel, colhida por tca produto --verificar",
       "_nota": "Era bloqueante sem detector desde que nasceu: invariante em prosa no perfil, que nenhuma verificacao colhia. A obrigacao da capability agent_runtime lhe da o detector.",
-      "deteccao": "automatica"
+      "deteccao": "automatica",
+      "obrigacao": "agente.confirmacao_de_acao_irreversivel",
+      "_nota_do_campo": "A declaracao anterior dizia so 'tca produto --verificar', o que se le como 'produto emite SEV-018' — e produto emite SEV-035 pela obrigacao que carrega a regra. A forma terse e o que fez a varredura de 2.23.1 classificar esta linha junto das declaracoes falsas. Cadeia se escreve por extenso."
     },
     {
       "id": "SEV-019",
@@ -268,8 +271,9 @@
       "criterio": "classe-de-mudanca",
       "severidade": "bloqueante",
       "origem": "O defeito é a prova de que faltava teste; exigi-lo não adiciona passo, é o RED do ciclo",
-      "detectado_por": null,
-      "deteccao": "automatica_pendente"
+      "detectado_por": "tca gate --classe fix",
+      "deteccao": "automatica",
+      "_escopo_do_detector": "O campo _classes.fix.exige existia e nunca era lido: cmd_gate consultava so dispensa. O detector le exige e confronta os arquivos tocados com a convencao declarada de arquivo de teste. Sem diff legivel devolve indeterminado, nao aprovacao."
     },
     {
       "id": "SEV-030",

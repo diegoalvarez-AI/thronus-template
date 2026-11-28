@@ -1437,6 +1437,100 @@ def cmd_diff(args) -> int:
     return 1 if falhou else 0
 
 
+#: Como se reconhece arquivo de teste sem depender de runner. A lista é
+#: DECLARADA, e isso é deliberado: heurística ampla — "qualquer caminho com
+#: 'test' dentro" — aprovaria `src/latest/contexto.py` como teste, e verificação
+#: que aprova por omissão é a SEV-040. Lista curta se lê, se audita e se estende
+#: quando chega uma stack que ela não cobre.
+SUFIXOS_DE_TESTE = ("_test", "_spec")
+PREFIXOS_DE_TESTE = ("test_", "spec_")
+INFIXOS_DE_TESTE = (".test.", ".spec.", "_test.", "Test.", "Tests.")
+PASTAS_DE_TESTE = ("tests", "test", "spec", "specs", "__tests__")
+
+
+def _arquivo_de_teste(caminho: str) -> bool:
+    """Reconhecimento por convenção declarada, não por adivinhação."""
+    partes = [p for p in caminho.replace("\\", "/").split("/") if p]
+    if not partes:
+        return False
+    if any(p in PASTAS_DE_TESTE for p in partes[:-1]):
+        return True
+    nome = partes[-1]
+    tronco = nome.rsplit(".", 1)[0]
+    return (nome.startswith(PREFIXOS_DE_TESTE)
+            or tronco.endswith(SUFIXOS_DE_TESTE)
+            or any(i in nome for i in INFIXOS_DE_TESTE))
+
+
+def _mudanca_sem_teste(raiz: Path, cached: bool = False) -> list[str] | None:
+    """Arquivos de produto tocados, quando nenhum teste foi tocado.
+
+    Devolve `None` quando não há como saber — sem git, ou mudança vazia. Nunca
+    devolve lista vazia por não ter olhado: a diferença entre *não encontrei* e
+    *não procurei* é a que a SEV-040 cobra.
+    """
+    saida = _git(raiz, "diff", "--name-only", *(["--cached"] if cached else ["HEAD"]))
+    if saida is None:
+        return None
+    # Arquivo novo e ainda não rastreado conta. O caso comum de uma correção é
+    # escrever o teste que reproduz o defeito — arquivo que não existia — e
+    # `git diff HEAD` não o lista. A primeira versão deste detector reprovava
+    # exatamente o fluxo que a regra existe para premiar, e foi o controle
+    # positivo que pegou.
+    novos = _git(raiz, "ls-files", "--others", "--exclude-standard") or ""
+    tocados = [l.strip() for l in (saida.splitlines() + novos.splitlines())
+               if l.strip() and not _e_artefato_de_controle(l.strip())]
+    if not tocados:
+        return None
+    if any(_arquivo_de_teste(f) for f in tocados):
+        return []
+    return sorted(tocados)
+
+
+def _portoes_fora_de_ordem(raiz: Path, perfil_cfg: dict) -> list[str]:
+    """Portão de ciclo de vida exigido pelo perfil, atingido sem registro.
+
+    O registro de execução grava toda invocação de `tca gate` com o nome do
+    portão. Quando o projeto registra ter fechado um portão, **todos os
+    anteriores que o perfil exige já eram devidos** — e portão devido sem
+    registro é a SEV-001.
+
+    A ordem é o que torna isso detectável sem adivinhar fase. Projeto que ainda
+    não fechou portão nenhum não produz achado: não há nada declarado como
+    atingido, e cobrar ali seria o alarme falso que transforma portão em
+    incômodo de rotina.
+
+    **Fora de escopo, por escrito.** `tca.signatarios.json` lista quem PODE
+    assinar cada portão — é autorização, não afirmação de que o portão é
+    devido. E o nome livre de `--portao` (`governance`, `ms000`) não pertence ao
+    ciclo de vida: três vocabulários de "portão" convivem no canon, e confrontar
+    declaração com registro só é possível dentro de um deles.
+    """
+    ciclo = _nucleo().GATES
+    exigidos = [g for g in (perfil_cfg.get("gates_exigidos") or []) if g in ciclo]
+    if not exigidos:
+        return []
+    registrados = set()
+    caminho = raiz / P_EXEC
+    if not caminho.exists():
+        return []
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(linha)
+        except ValueError:
+            continue
+        if r.get("comando") != "gate":
+            continue
+        portao = (r.get("detalhes") or {}).get("portao")
+        if portao in ciclo:
+            registrados.add(portao)
+    if not registrados:
+        return []
+    teto = max(ciclo.index(p) for p in registrados)
+    return [g for g in exigidos
+            if ciclo.index(g) < teto and g not in registrados]
+
+
 #: Capacidades de harness marcadas obrigatórias no contrato da seção 0. Mudar a
 #: tabela lá sem mudar esta lista deixaria a verificação medindo outra coisa, e
 #: é por isso que `test_harness.py` compara as duas.
@@ -1549,6 +1643,18 @@ def cmd_selfcheck(args) -> int:
     for sev, motivo in _conferir_fronteira(_fronteira_do_harness(raiz)):
         _achado(sev)
         falhas.append(f"{sev}: {motivo}")
+
+    # 5. portão de ciclo de vida exigido pelo perfil, atingido sem registro.
+    try:
+        _n5, _e5, perfil5, _o5 = _derivar(raiz)
+    except TcaError:
+        perfil5 = None
+    if perfil5:
+        for portao in _portoes_fora_de_ordem(raiz, perfil5):
+            _achado("SEV-001")
+            falhas.append(f"SEV-001: portão {portao} é exigido pelo perfil e um "
+                          "portão posterior foi fechado sem que ele tenha registro "
+                          "de execução")
 
     for a in avisos:
         print(f"AVISO  {a}")
@@ -1889,6 +1995,31 @@ def cmd_gate(args) -> int:
         raise TcaError(f"classe {classe!r} inválida. Use: fix | feat | tecnico")
     if classe:
         regras = ler_json(SEVERIDADES).get("_classes", {}).get(classe, {})
+
+        # `exige` existia no registro desde que a classe foi declarada e
+        # **nunca era lido**: só `dispensa` era consultado. Era a SEV-029
+        # listada como exigência de toda correção, sem nada que a cobrasse — e
+        # é por isso que ela figurava entre os bloqueantes sem detector.
+        if "SEV-029" in regras.get("exige", []):
+            try:
+                raiz_fix = achar_raiz(Path.cwd())
+            except TcaError:
+                raiz_fix = None
+            sem_teste = _mudanca_sem_teste(raiz_fix) if raiz_fix else None
+            if sem_teste:
+                _achado("SEV-029")
+                achados.append("SEV-029")
+                # A classificação por nível já rodou acima: acrescentar só a
+                # `achados` imprimiria o bloqueio e fecharia o portão ATENDIDO.
+                # É o mesmo caminho que SEV-032 e SEV-033 usam.
+                bloqueantes.append("SEV-029")
+                print(f"BLOQUEIA   SEV-029  correção toca {len(sem_teste)} arquivo(s) "
+                      "e nenhum teste — o teste que reproduz o defeito é o RED do "
+                      "ciclo, não um passo a mais")
+            elif sem_teste is None:
+                print("       SEV-029 indeterminada: sem diff legível para conferir. "
+                      "Não é aprovação — é ausência de corpus.")
+
         dispensados = [a for a in achados if a in regras.get("dispensa", [])]
         if dispensados:
             print(f"       classe {classe}: dispensa {', '.join(dispensados)} — "

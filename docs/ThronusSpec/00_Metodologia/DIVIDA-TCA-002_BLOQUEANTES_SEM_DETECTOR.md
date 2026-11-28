@@ -2,7 +2,7 @@
 
 **Registrada em:** canon `2.20.0`
 **Descoberta por:** a varredura escrita para a SEV-018, no eixo A da `DECISAO-TCA-002`
-**Estado:** parcialmente paga — as três de julgamento no canon `2.20.1`; quatro das sete mecânicas no canon `2.23.0`; restam **três**, com catraca apertada a cada pagamento
+**Estado:** parcialmente paga — as três de julgamento no canon `2.20.1`; quatro das sete mecânicas no `2.23.0`; duas no `2.23.1`. Resta **uma**: a `SEV-002`
 **Não é pré-condição de:** nada do eixo A
 
 ## O achado
@@ -99,14 +99,82 @@ a afirmação do canon além do que ele diz, e isso está registrado no próprio
 `SEV-001` portão declarado sem registro de execução · `SEV-002` conteúdo metodológico sem
 âncora em fonte canônica · `SEV-029` correção sem teste que reproduza o defeito.
 
-As três são detectores da própria TCA, sem dependência de stack. E as duas primeiras já têm
-material medido: `_classes.fix.exige: ["SEV-029"]` existe no registro e **`cmd_gate` nunca lê
-o campo** — só `dispensa` é consultado; e portão declarado em `gates_exigidos` ou em
-`tca.signatarios.json` não é confrontado com o log de execução, que já registra toda
-invocação de `tca gate` com o nome do portão.
+As três são detectores da própria TCA, sem dependência de stack. O padrão é o mesmo das três
+autocontradições da `DECISAO-TCA-002 §4-ter`: **a regra existia e ninguém a tinha aplicado a
+si mesma.**
 
-O padrão é o mesmo das três autocontradições da `DECISAO-TCA-002 §4-ter`: **a regra existia e
-ninguém a tinha aplicado a si mesma.** Com estas, são cinco instâncias do mesmo defeito.
+---
+
+## Pago em 2.23.1 — `SEV-001` e `SEV-029`
+
+Os dois tinham material pronto e nunca confrontado.
+
+### `SEV-029` — o campo `exige` que ninguém lia
+
+O registro declara `_classes.fix.exige: ["SEV-029"]` desde que a classe da mudança foi
+criada, e `cmd_gate` **só consultava `dispensa`**. A exigência de que toda correção traga
+teste existia como texto no canon e nada a cobrava — era por isso que a severidade figurava
+entre os bloqueantes sem detector.
+
+`tca gate --classe fix` passa a ler `exige` e a cruzar os arquivos tocados com a convenção
+declarada de arquivo de teste. Três decisões merecem registro:
+
+- **A convenção é declarada, não adivinhada.** Heurística ampla — *qualquer caminho com
+  `test` dentro* — aprovaria `src/latest/contexto.py` como teste, e verificação que aprova
+  por omissão é a `SEV-040`. Lista curta se lê, se audita e se estende.
+- **Arquivo novo ainda não rastreado conta.** O caso comum de uma correção é escrever o
+  teste que reproduz o defeito — arquivo que não existia — e `git diff HEAD` não o lista. A
+  primeira versão do detector reprovava exatamente o fluxo que a regra existe para premiar,
+  e foi o **controle positivo** que pegou, não a revisão.
+- **Sem diff legível o resultado é indeterminado**, nunca aprovação. A diferença entre *não
+  encontrei* e *não procurei* é a que a `SEV-040` cobra.
+
+Um segundo defeito apareceu na mesma MicroSpec, e vale pelo que ensina sobre onde o portão
+pode mentir: a primeira versão imprimia `BLOQUEIA SEV-029` e o portão fechava **ATENDIDO**.
+O achado era acrescentado a `achados`, que já havia sido classificado por nível linhas
+acima. A saída dizia bloqueio e o estado dizia aprovado — e nenhum teste do detector pegaria
+isso, porque o detector estava certo. Pegou-se com trava sobre o **estado do portão**, que
+agora existe.
+
+### `SEV-001` — e três vocabulários de "portão"
+
+O registro de execução grava toda invocação de `tca gate` com o nome do portão.
+`gates_exigidos` declara quais o perfil exige. As duas listas nunca tinham sido cruzadas.
+
+O que torna isto detectável sem adivinhar fase é a **ordem**: quando o projeto registra ter
+fechado um portão, todos os anteriores que o perfil exige já eram devidos. Projeto que ainda
+não fechou portão nenhum não produz achado, e isso é a propriedade central — cobrar ali seria
+o alarme falso que transforma portão em incômodo de rotina, pelo mesmo motivo que limiar
+único de desempenho produz exceção declarada em quase todo projeto.
+
+E apareceu o que explica a demora de versões: **"portão" significa três coisas no canon.**
+Gate de ciclo de vida (`ARCHITECTURE_READY`), portão de processo (`PLAN`, `COMMIT`, em
+`tca.signatarios.json`) e nome livre de `--portao` (`governance`, `ms000`). Não se confronta
+declaração com registro quando os nomes vivem em dicionários distintos. O detector trabalha
+dentro do ciclo de vida e o escopo está declarado no verbete: a lista de signatários é
+**autorização**, não afirmação de que o portão é devido.
+
+### E uma prosa envelhecida, da mesma família
+
+A seção *Auto-verificação do pipeline* descrevia **três** checagens onde o código já fazia
+**seis** — as duas da fronteira do harness entraram no `2.21.1` e a prosa não acompanhou. É a
+mesma classe de defeito da `§11` do `ARQUITETURA.md`, e a correção não pode ser *"reescrevi o
+texto"*, porque texto reescrito envelhece na próxima. A trava varre `cmd_selfcheck`, colhe as
+severidades que ele emite e cobra que a seção nomeie cada uma.
+
+### O que esta MicroSpec encontrou sem procurar
+
+Ao preencher `detectado_por` dos dois, ficou a pergunta: **e os campos que já estavam
+preenchidos?** Dez severidades nomeiam comando da TCA cujo achado nunca chega ao portão no
+vocabulário do registro, sete delas bloqueantes — e nove nomeiam comando que `tca gate --de`
+nem executa.
+
+A catraca desta dívida media **presença de campo**, não **existência de detector**. Catraca
+que mede a forma e não a coisa aprova por omissão. Está medido e travado em
+`DIVIDA-TCA-004`, e não se paga aqui porque pagar significa mudar o que o portão reprova,
+que é decisão de supervisão e do responsável.
+
+Com esta, são **seis instâncias** do mesmo padrão nesta campanha.
 
 ---
 
@@ -182,10 +250,11 @@ e passaria calado — exatamente o estado em que esta dívida foi encontrada.
 | `2.20.0` | 10 — `SEV-001` `002` `015` `016` `017` `019` `021` `022` `029` `031` |
 | `2.20.1` | 7 — as três de julgamento ganham signatário |
 | `2.23.0` | 3 — as três de camadas e a `SEV-019` ganham cadeia até o portão |
+| `2.23.1` | 1 — `SEV-001` no selfcheck, `SEV-029` no `exige` que ninguém lia |
 
 ## Quem desbloqueia
 
-As três que restam: trabalho de verificação, sem decisão pendente. As três de julgamento:
+A que resta — a `SEV-002` — é trabalho de verificação, sem decisão pendente. As três de julgamento:
 a decisão da seção anterior, do responsável do método — já tomada.
 
 **Uma ressalva honesta sobre o que "sem decisão pendente" significou na prática.** Esta dívida

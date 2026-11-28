@@ -575,6 +575,67 @@ class TestSeveridadeEGate(Base):
         self.assertEqual(reg["detalhes"]["estado"], "ATENDIDO")
 
 
+
+class TestClasseFixExigeTeste(Base):
+    """A emissão no estado do portão, que o teste do helper não cobre.
+
+    A primeira versão deste detector imprimia `BLOQUEIA SEV-029` e o portão
+    fechava **ATENDIDO**: o achado era acrescentado a `achados`, que já havia
+    sido classificado por nível linhas acima. Sem esta trava o defeito teria
+    passado — a saída dizia bloqueio e o estado dizia aprovado.
+    """
+
+    def git(self, *args):
+        import subprocess
+        subprocess.run(["git", *args], cwd=self.raiz, check=True,
+                       capture_output=True)
+
+    def repo(self):
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@t")
+        self.git("config", "user.name", "t")
+        (self.raiz / "src").mkdir(exist_ok=True)
+        (self.raiz / "src/turma.py").write_text("x = 1\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "base")
+
+    def test_correcao_sem_teste_deixa_o_portao_nao_atendido(self):
+        self.repo()
+        (self.raiz / "src/turma.py").write_text("x = 2\n", encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["gate", "--classe", "fix"]), 1,
+                         "o portão tem de reprovar, não só imprimir o bloqueio")
+        self.assertIn("SEV-029", tca.ACHADOS)
+
+    def test_correcao_com_teste_fecha(self):
+        """Controle positivo: se reprovasse sempre, a regra viraria o portão
+        que ninguém respeita."""
+        self.repo()
+        (self.raiz / "src/turma.py").write_text("x = 2\n", encoding="utf-8")
+        (self.raiz / "tests").mkdir(exist_ok=True)
+        (self.raiz / "tests/test_turma.py").write_text(
+            "def test_defeito(): pass\n", encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["gate", "--classe", "fix"]), 0)
+        self.assertNotIn("SEV-029", tca.ACHADOS)
+
+    def test_classe_tecnica_dispensa(self):
+        self.repo()
+        (self.raiz / "src/turma.py").write_text("x = 2\n", encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["gate", "--classe", "tecnico"]), 0)
+        self.assertNotIn("SEV-029", tca.ACHADOS)
+
+    def test_sem_classe_nao_cobra(self):
+        """A exigência é da classe declarada. Cobrar em toda invocação faria da
+        regra incômodo de rotina — o mesmo erro corrigido em 2.20.1 com a
+        assinatura de julgamento."""
+        self.repo()
+        (self.raiz / "src/turma.py").write_text("x = 2\n", encoding="utf-8")
+        tca.ACHADOS.clear()
+        self.assertEqual(tca.main(["gate"]), 0)
+        self.assertNotIn("SEV-029", tca.ACHADOS)
+
 class TestFase(Base):
     """Marcação de fase: o que torna o custo de especificar derivável."""
 
