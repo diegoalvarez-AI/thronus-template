@@ -1,7 +1,7 @@
 # DECISAO-TCA-002 — Superfície hostil: abrir três eixos, com fonte
 
 **Data:** 2026-11-27
-**Status:** vigente
+**Status:** vigente — trabalho autorizado entregue em 28/11/2026 (ver seção 4-ter); critério de saída aberto por desenho
 **Relação com a DECISAO-TCA-001:** altera o critério de saída e abre exceção
 nominal ao congelamento. Não a revoga.
 **Natureza:** registro de governança. Não altera canon, não move versão, não
@@ -113,6 +113,47 @@ coberto pelo ASI05. A ISO 42001 é sistema de gestão: enquadra governança, nã
 reduz superfície.
 
 ---
+
+## 4-ter. Emenda de 28/11/2026 — o trabalho autorizado foi entregue
+
+Os três eixos e os quatro pares da seção 1 estão no canon. Por versão:
+
+| | entregue em | o que entrou |
+|---|---|---|
+| detector da SEV-018 | `2.20.0` | e, ao generalizar a regra, a descoberta de que dez de trinta e quatro bloqueantes não tinham detector — `DIVIDA-TCA-002` |
+| **eixo A** | `2.20.0` | `agent_runtime`, 9 obrigações, arquitetura de referência `zeta` |
+| bloqueante de julgamento | `2.20.1` | as três de julgamento saem da dívida: exigem signatário nomeado ao fechar portão |
+| **eixo B** | `2.21.0` | `build_chain` e `ai_supply_chain`, separadas para que site estático não receba inventário de modelo |
+| **eixo C** | `2.21.1` | fronteira do harness declarada e verificada, com pelo menos um ponto de aplicação no repositório |
+| três pares restantes | `2.22.0` | cifra em repouso, escopo e prazo de credencial, canal de saída declarado |
+
+Catálogo ao fim: **91 obrigações declaradas, 91 deriváveis, 0 inalcançáveis.**
+
+**Três autocontradições do canon apareceram no caminho**, e nenhuma por procura
+deliberada — todas por uma trava que se generalizou:
+
+1. A SEV-018 não era exceção: era o décimo primeiro caso de bloqueante sem detector,
+   e o único que alguém tinha olhado.
+2. A `§11` do `ARQUITETURA.md` afirmava, desde a `2.17.x`, que a guarda de evidência roda
+   em pre-commit **e** em CI. A segunda metade era falsa. O eixo C a encontrou ao exigir
+   que a fronteira declare *onde* é imposta, e o passo de CI que a torna verdadeira entrou
+   junto.
+3. As obrigações `seguranca.*` e `segredos.*` existiam no catálogo e **nenhuma era descrita
+   no `ARQUITETURA.md`** — enquanto a metodologia exige que o ADR responda a cada obrigação
+   aplicável desse documento. A seção 1-bis liga onze; o resto fica em `DIVIDA-TCA-003`.
+
+O padrão é o mesmo nas três: **a regra existia e ninguém a tinha aplicado a si mesma.** É o
+argumento a favor de verificação generalizada em vez de verificação por caso, e é um achado
+desta campanha que vale mais que qualquer uma das capabilities que ela acrescentou.
+
+**O status segue `vigente`,** e não por formalidade: a seção 7 amarra o critério de saída aos
+projetos que começarem a partir daqui. O trabalho autorizado terminou; a pergunta que a
+decisão existe para responder só se responde em uso.
+
+**Dívidas abertas e declaradas:** `DIVIDA-TCA-002`, sete bloqueantes mecanicamente
+detectáveis sem detector — três deles de isolamento de camadas, exatamente a forma do defeito
+da `§11`; e `DIVIDA-TCA-003`, 56 de 91 obrigações sem vínculo com a prosa, mais a seção de
+recuperação que falta. As duas têm catraca.
 
 ## 4. O que a pesquisa NÃO estabeleceu
 
