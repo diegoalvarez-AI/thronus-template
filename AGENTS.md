@@ -131,8 +131,24 @@ Documento de Entrada, que parametriza perfil, tipo, nível de garantia,
 8. **[ESTADO_EDGE]** → `generateEdgeCaseTestsSkill.md` — Limites, payload corrompido, concorrência
 9. **[ESTADO_COMMIT]** → Snapshot-diff gate + `monitorEvolutionMetricsSkill.md` + `gitCommitGuardSkill.md`
 
-Rollbacks: PLAN→SPEC, GREEN→PLAN, EDGE→GREEN, EDGE→PLAN, COMMIT→ABORT.
+**O grafo de transições é declarado em `tca/lifecycle.json → fases`**, e é de lá que o
+`tca fase` o lê. Antes disso o comando validava o **nome** da fase e nunca a transição:
+`COMMIT → GREEN` passava, `MONITOR → DISCOVERY` também, e `PLAN → MONITOR` passava como
+avanço normal — sete fases de uma vez, em silêncio.
+
+Rollbacks: PLAN→SPEC, GREEN→PLAN, EDGE→GREEN, EDGE→PLAN, **COMMIT→GREEN**, COMMIT→ABORT.
 Rollbacks pré-código: FUNCTIONAL→DISCOVERY, ARCHITECTURE→FUNCTIONAL.
+Pós-entrega: MONITOR→TRIAGE, e TRIAGE→SPEC (escopo novo) ou TRIAGE→RED (correção, em que
+o teste que reproduz o defeito é o próprio passo RED).
+
+Duas correções nessa lista, e as duas eram contradições do canon com a própria ferramenta:
+
+- **`COMMIT→GREEN` não era declarado**, apesar de `close-ms --refazer` existir exatamente
+  para ele, com esse nome no comentário do código. Era o caminho de volta de *"entreguei, foi
+  usado, não atendeu ao requisito"* — existindo na ferramenta e não no método.
+- **`ABORT` era destino de rollback e não constava das fases**, então `tca fase ABORT` seria
+  recusada como desconhecida. Transição declarada para fase inexistente é promessa que o
+  comando não cumpre.
 
 ### Obrigações do produto
 
@@ -222,6 +238,64 @@ Três regras passaram a valer na derivação, e cada uma veio de um defeito medi
 A consequência prática é a que importa: **marque a transição quando ela acontece.** Marcar no
 fim preenche o campo e não produz medida — e o painel passa a dizer isso em vez de fingir um
 número.
+
+### Marcação em tempo real, e as quatro classes de transição
+
+A marcação deixou de ser escrita silenciosa. `tca fase` classifica a transição, devolve a
+duração da fase que está fechando, e diz na hora quando a marcação **não vai medir nada** —
+que é o que faltava para ela ser feita durante o trabalho em vez de no fim.
+
+| classe | o que é | efeito |
+|---|---|---|
+| `AVANCO` | próxima fase, ou salto só sobre o que o perfil não exige | segue |
+| `SALTO` | avanço que pula fase que o **perfil** declara obrigatória | avisa, nomeando as puladas |
+| `ROLLBACK` | volta declarada no grafo | **exige `--porque`** |
+| `REMARCACAO` | a mesma fase outra vez | avisa |
+| `NAO_DECLARADA` | o grafo não prevê | avisa, e fica registrada como lacuna da declaração |
+
+**Só o rollback tem exigência, e é de motivo, não de permissão.** As outras avisam e seguem:
+o grafo cobre o pipeline que o canon afirma, e salto que ele não prevê pode ser trabalho
+legítimo que ninguém escreveu ainda. Recusar ali seria o portão que atrapalha o uso comum,
+que é como se perde um portão.
+
+Quem discrimina o `SALTO` é o **perfil**, não o comando: `nano` declara `plan` e `edge` como
+opcionais, e pular o que o perfil não exige é o pipeline funcionando. O que não se admite é
+pular em silêncio.
+
+E a marcação agora devolve o que o relógio diz: *"0,42 h desde a marcação anterior"*. Quando
+o intervalo não tem **nenhum comando registrado**, o aviso é explícito — a transição não vai
+produzir medida, porque fase sem um teste, uma verificação ou um diff não deixou prova de
+trabalho. É o mesmo critério que a derivação usa; a diferença é que agora ele chega **no
+momento da marcação**, e não três meses depois num painel com zero no lugar da lacuna.
+
+### O caminho de volta: entregue, usado, e não atendeu
+
+Esta é a descontinuidade que o método não cobria, e a que mais custa: a Micro Spec fecha, é
+dada como entregue, alguém **usa** o que foi construído e descobre que não atende ao
+requisito funcional. O que acontecia então era informal — `close-ms --refazer` sobrescrevia o
+archive e ninguém registrava por quê. A flag não aparecia em uma linha do canon.
+
+O caminho passou a ser declarado, e é um só:
+
+```bash
+tca fase GREEN --ms MS-NNN --porque "<o que não atendeu>"
+tca close-ms MS-NNN --testes <N> --refazer
+```
+
+`--refazer` **recusa** enquanto a reabertura não estiver declarada. Não é burocracia nova: é
+a mesma exigência da pendência residual, que só é pendência acompanhada quando alguém a
+assume. Reabertura sem motivo é refechamento silencioso, e refechamento silencioso é o que
+faz a mesma Micro Spec fechar quatro vezes sem que nada registre a razão.
+
+**O indicador que isso cria é o que faltava.** Já existia `correcoes_apos_entrega`, proxy
+derivado do git: conta commit de correção que cita Micro Spec já fechada. Proxy responde
+*quantas vezes mexemos depois*; não responde *o entregue atendeu ao requisito?* Agora há
+`retorno_pos_entrega`, declarado e não inferido — rollback a partir de `COMMIT`, `DEPLOY` ou
+`MONITOR`, com o motivo que quem usou o produto escreveu.
+
+Os dois convivem de propósito, e a diferença entre eles é diagnóstico: no histórico medido o
+proxy aponta **3** correções após entrega e o dado declarado aponta **0** registradas como
+tal. Essa distância é exatamente o tamanho da descontinuidade.
 
 ### Tempo de fila e Micro Spec estacionada
 

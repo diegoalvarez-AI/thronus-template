@@ -25,5 +25,70 @@
       "id": "PRODUCTION_READY",
       "pergunta": "da para operar com gente dependendo disso?"
     }
-  ]
+  ],
+  "fases": {
+    "_nota": "Grafo do pipeline, declarado num lugar so. Antes disto o `tca fase` validava o NOME da fase e nunca a transicao: COMMIT -> GREEN passava, e MONITOR -> DISCOVERY tambem. Transicao sem grafo declarado e marcacao que preenche campo sem significar nada.",
+    "_correcoes": {
+      "COMMIT->GREEN": "O canon declarava os rollbacks PLAN->SPEC, GREEN->PLAN, EDGE->GREEN, EDGE->PLAN e COMMIT->ABORT, e NAO declarava este — apesar de `close-ms --refazer` existir justamente para ele, com esse nome no proprio comentario do codigo. E o caminho de volta de 'entreguei, foi usado, nao atendeu ao requisito', que existia na ferramenta e nao no metodo.",
+      "ABORT": "Era declarado como destino de rollback e nao constava da lista de fases: `tca fase ABORT` seria recusada como desconhecida. Transicao declarada para fase inexistente e promessa que o comando nao cumpre."
+    },
+    "ordem": [
+      "DISCOVERY",
+      "FUNCTIONAL",
+      "ARCHITECTURE",
+      "SPEC",
+      "PLAN",
+      "RED",
+      "GREEN",
+      "EDGE",
+      "COMMIT",
+      "DEPLOY",
+      "MONITOR",
+      "TRIAGE"
+    ],
+    "terminais": [
+      "ABORT"
+    ],
+    "chave_de_perfil": {
+      "DISCOVERY": "discovery",
+      "FUNCTIONAL": "functional_modeling",
+      "ARCHITECTURE": "architecture",
+      "SPEC": "spec",
+      "PLAN": "plan",
+      "RED": "red",
+      "GREEN": "green",
+      "EDGE": "edge",
+      "COMMIT": "commit"
+    },
+    "_chave_de_perfil": "Liga a fase ao que o perfil declara em profiles/<perfil>.json -> fases. O mapeamento vive aqui porque um nome nao casa com o outro — FUNCTIONAL vira functional_modeling — e deixar isso no codigo faria a verificacao medir outra coisa que nao o contrato. DEPLOY, MONITOR e TRIAGE nao tem chave: o perfil declara o ciclo ate COMMIT, e pular fase que o perfil nao declara nao e julgavel por ele.",
+    "_salto": "Avanco que pula fase que o perfil declara obrigatoria e SALTO, e sai com aviso nomeando a fase pulada. Nao e recusa: nano declara plan como opcional e edge como opcional, e pular o que o perfil nao exige e o pipeline funcionando. O que nao se admite e pular em silencio — foi assim que PLAN -> MONITOR passou como avanco normal, sete fases de uma vez.",
+    "rollbacks": {
+      "FUNCTIONAL": [
+        "DISCOVERY"
+      ],
+      "ARCHITECTURE": [
+        "FUNCTIONAL"
+      ],
+      "PLAN": [
+        "SPEC"
+      ],
+      "GREEN": [
+        "PLAN"
+      ],
+      "EDGE": [
+        "GREEN",
+        "PLAN"
+      ],
+      "COMMIT": [
+        "GREEN",
+        "ABORT"
+      ],
+      "TRIAGE": [
+        "SPEC",
+        "RED"
+      ]
+    },
+    "_rollback_exige_porque": "Voltar e informacao que se perde: sem o motivo registrado, a reabertura fica indistinguivel de marcacao errada, e foi assim que o painel leu um retorno de uma semana como 'fase COMMIT de 80,5 h'.",
+    "_triage": "MONITOR -> TRIAGE vem da secao 4 do ARQUITETURA.md, onde o MS-ID carimbado no release torna a transicao precisa em vez de generica. As saidas de TRIAGE sao SPEC, quando a triagem produz escopo novo, e RED, quando produz correcao — e nesse caso o teste que reproduz o defeito e o proprio passo RED."
+  }
 }

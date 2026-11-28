@@ -146,8 +146,59 @@ MS_RE = re.compile(r"^MS-\d{3,}$")
 # Fases do pipeline. Marcar a entrada é o que torna o custo de cada uma
 # derivável — sem isso, só existe o lead time entre commits, que mistura
 # escrita de spec, implementação e espera.
-FASES = ("DISCOVERY", "FUNCTIONAL", "ARCHITECTURE", "TRIAGE", "SPEC", "PLAN",
-         "RED", "GREEN", "EDGE", "COMMIT", "DEPLOY", "MONITOR")
+#
+# A lista vinha escrita aqui e o grafo de transições não existia em lugar
+# nenhum: o comando validava o NOME da fase e aceitava qualquer salto. Agora as
+# duas coisas vêm de `tca/lifecycle.json → fases`, que é canon e entra no
+# CANON.sha256 — duplicar a lista no código faria a verificação medir outra
+# coisa que não o contrato, como a tabela do Contrato de Harness já ensinou.
+
+
+def _grafo_de_fases() -> dict:
+    return _nucleo()._json(_nucleo().PKG_DIR / "lifecycle.json")["fases"]
+
+
+def _fases() -> tuple[str, ...]:
+    g = _grafo_de_fases()
+    return tuple(g["ordem"]) + tuple(g.get("terminais") or ())
+
+
+def _classe_da_transicao(de: str | None, para: str,
+                        perfil_cfg: dict | None = None) -> tuple[str, list[str]]:
+    """`(classe, fases_puladas)` — AVANCO, SALTO, ROLLBACK, REMARCACAO ou NAO_DECLARADA.
+
+    Nenhuma das quatro últimas reprova. O grafo declarado cobre o pipeline que
+    o canon afirma, e salto que ele não prevê pode ser trabalho legítimo que
+    ninguém escreveu ainda — recusar aqui seria o portão que atrapalha o uso
+    comum, que é como se perde um portão. Só o rollback tem exigência própria,
+    e é de motivo, não de permissão.
+
+    `SALTO` é avanço que pula fase que o **perfil** declara obrigatória. Quem
+    discrimina é o perfil, não esta função: `nano` declara `plan` e `edge` como
+    opcionais, e pular o que o perfil não exige é o pipeline funcionando. O que
+    não se admite é pular em silêncio — foi assim que `PLAN → MONITOR` passou
+    como avanço normal, sete fases de uma vez.
+    """
+    g = _grafo_de_fases()
+    ordem = list(g["ordem"])
+    if de is None:
+        return "AVANCO", []
+    if de == para:
+        return "REMARCACAO", []
+    if para in (g.get("rollbacks") or {}).get(de, []):
+        return "ROLLBACK", []
+    if de not in ordem or para not in ordem or ordem.index(para) <= ordem.index(de):
+        return "NAO_DECLARADA", []
+
+    puladas = ordem[ordem.index(de) + 1:ordem.index(para)]
+    if not puladas:
+        return "AVANCO", []
+    chaves = g.get("chave_de_perfil") or {}
+    declaradas = (perfil_cfg or {}).get("fases") or {}
+    exigidas = [f for f in puladas
+                if str(declaradas.get(chaves.get(f, ""), {}).get("status", ""))
+                .startswith("obrigatoria")]
+    return ("SALTO", exigidas) if exigidas else ("AVANCO", [])
 
 # O que é custo de especificação, e não de construção.
 FASES_DE_SPEC = ("SPEC", "PLAN")
@@ -479,6 +530,34 @@ def cmd_verify_self(_args) -> int:
     return 1 if falhas else 0
 
 
+def _registros_de_fase(raiz: Path, ms: str | None) -> list[dict]:
+    """Detalhes das marcações de fase, com classe e motivo — não só o instante.
+
+    `linha_do_tempo` devolve o que a linha do tempo precisa mostrar. Esta
+    devolve o que o portão precisa decidir: a classe da transição e o motivo do
+    rollback são o que distingue reabertura declarada de refechamento silencioso.
+    """
+    log = raiz / P_EXEC
+    if not log.exists():
+        return []
+    fora = []
+    for linha in log.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha:
+            continue
+        try:
+            r = json.loads(linha)
+        except json.JSONDecodeError:
+            continue
+        if r.get("comando") != "fase":
+            continue
+        d = r.get("detalhes") or {}
+        if ms and d.get("ms") != ms:
+            continue
+        fora.append({**d, "ts": r.get("ts")})
+    return fora
+
+
 def linha_do_tempo(raiz: Path, ms: str | None) -> list[dict]:
     """Marcações de fase de uma MS, em ordem, com a duração de cada transição."""
     from datetime import datetime as _dt
@@ -539,8 +618,9 @@ def cmd_fase(args) -> int:
     if not args.nome:
         raise TcaError("informe a fase ou use --listar")
     nome = args.nome.strip().upper()
-    if nome not in FASES:
-        raise TcaError(f"fase {nome!r} desconhecida. Use: {' · '.join(FASES)}")
+    fases = _fases()
+    if nome not in fases:
+        raise TcaError(f"fase {nome!r} desconhecida. Use: {' · '.join(fases)}")
 
     idx_path = raiz / P_INDEX
     indice = ler_json(idx_path)
@@ -550,13 +630,63 @@ def cmd_fase(args) -> int:
         raise TcaError(f"MS-ID inválido: {ms!r}")
 
     anterior = estado.get("fase_atual")
+    try:
+        perfil_cfg = _nucleo().perfil(estado.get("perfil") or "")
+    except Exception:
+        perfil_cfg = None
+    classe, puladas = _classe_da_transicao(anterior, nome, perfil_cfg)
+
+    if classe == "ROLLBACK" and not (args.porque or "").strip():
+        raise TcaError(
+            f"rollback {anterior} → {nome} exige --porque.\n"
+            "Voltar é informação que se perde: sem o motivo registrado, a reabertura "
+            "fica indistinguível de marcação errada — e foi assim que um retorno de "
+            "uma semana entrou no painel como 'fase COMMIT de 80,5 h'.")
+
+    # Duração da fase que está sendo FECHADA, e se ela deixou prova de
+    # trabalho. É o que faltava para a marcação ser em tempo real: marcar
+    # passava a ser escrita silenciosa, e ninguém marca o que não devolve nada.
+    anteriores = linha_do_tempo(raiz, ms)
+    decorrida = atividade = None
+    if anteriores:
+        from datetime import datetime as _dt
+        desde = _dt.fromisoformat(anteriores[-1]["ts"])
+        decorrida = (_dt.fromisoformat(agora()) - desde).total_seconds() / 3600
+        _m, instantes = _marcas_e_atividade(raiz)
+        atividade = sum(1 for q in (instantes or []) if q > desde)
+
     estado["fase_atual"] = nome
     if ms:
         estado["micro_spec_ativa"] = ms
     escrever_json(idx_path, indice)
 
-    registrar_execucao(raiz, "fase", "ok", {"fase": nome, "de": anterior, "ms": ms})
-    print(f"OK     fase {anterior or '—'} → {nome}" + (f" · {ms}" if ms else ""))
+    registrar_execucao(raiz, "fase", "ok", {
+        "fase": nome, "de": anterior, "ms": ms, "classe": classe,
+        "fases_puladas": puladas or None,
+        "porque": (args.porque or "").strip() or None,
+        "horas_na_fase_anterior": round(decorrida, 3) if decorrida is not None else None})
+
+    rotulo = {"AVANCO": "", "SALTO": "  SALTO", "ROLLBACK": "  ROLLBACK",
+              "REMARCACAO": "  REMARCAÇÃO",
+              "NAO_DECLARADA": "  TRANSIÇÃO NÃO DECLARADA"}[classe]
+    print(f"OK     fase {anterior or '—'} → {nome}{rotulo}"
+          + (f" · {ms}" if ms else ""))
+    if decorrida is not None:
+        print(f"       {decorrida:.3f} h desde a marcação anterior")
+        if not atividade:
+            print("AVISO  nenhum comando registrado nesse intervalo — esta transição "
+                  "NÃO produzirá medida de duração de fase. Marcar as fases de uma vez, "
+                  "no fechamento, preenche o campo e não mede nada.")
+    if classe == "NAO_DECLARADA":
+        print(f"AVISO  {anterior} → {nome} não consta do grafo em "
+              "tca/lifecycle.json → fases. Não é recusa: é lacuna da declaração, "
+              "e fica registrada como tal.")
+    if classe == "SALTO":
+        print(f"AVISO  pulou {', '.join(puladas)} — o perfil "
+              f"{(perfil_cfg or {}).get('perfil', '?')} declara essa(s) fase(s) como "
+              "obrigatória(s). Não é recusa: é o salto deixando de ser silencioso.")
+    if classe == "ROLLBACK":
+        print(f"       motivo: {args.porque.strip()}")
     return 0
 
 
@@ -580,6 +710,32 @@ def cmd_close_ms(args) -> int:
         print(f"OK     {ms} já fechada — nada a fazer.")
         registrar_execucao(raiz, "close-ms", "no-op", {"ms": ms})
         return 0
+
+    # `--refazer` é o caminho de volta: Micro Spec entregue, usada, e que não
+    # atendeu. Ele existia na ferramenta e **não existia no método** — nenhuma
+    # linha do canon o mencionava —, então a reabertura acontecia sem ser
+    # declarada, sem motivo registrado, e o painel lia o retorno como ruído.
+    #
+    # Agora ele exige que a reabertura tenha sido marcada: `tca fase GREEN
+    # --porque "..."` a partir de COMMIT. Não é burocracia nova — é a mesma
+    # exigência da pendência residual, que só é pendência acompanhada quando
+    # alguém assume. Reabertura sem motivo é refechamento silencioso.
+    if args.refazer and arq_path.exists():
+        marcas = linha_do_tempo(raiz, ms)
+        rollback = None
+        for r in _registros_de_fase(raiz, ms):
+            if r.get("classe") == "ROLLBACK" and (r.get("porque") or "").strip():
+                rollback = r
+        if rollback is None:
+            raise TcaError(
+                f"{ms} já está fechada e --refazer exige a reabertura declarada.\n"
+                f"Rode primeiro: tca fase GREEN --ms {ms} --porque \"<o que não "
+                "atendeu>\"\n"
+                "O caminho de volta é COMMIT → GREEN, e o motivo é o que distingue "
+                "'o entregue não atendeu ao requisito' de marcação errada. Sem ele a "
+                f"reabertura fica invisível — foi o que aconteceu {len(marcas)} vez(es) "
+                "nesta Micro Spec.")
+        print(f"       reabertura declarada: {rollback['porque']}")
 
     if not ctx_path.exists():
         raise TcaError(f"{P_CTX} não existe. Não há ciclo aberto para fechar.")
@@ -2498,6 +2654,52 @@ def _ms_estacionadas(raiz: Path) -> dict:
     return saida
 
 
+def _retorno_pos_entrega(raiz: Path) -> dict:
+    """Micro Spec que voltou **depois** de entregue, com o motivo declarado.
+
+    `correcoes_apos_entrega` já existia e é **proxy derivado do git**: conta
+    commit de correção que cita uma MS já fechada. Proxy responde *quantas
+    vezes mexemos depois*, e não responde a pergunta que importa — *o entregue
+    atendeu ao requisito?*
+
+    Aqui o dado é declarado, não inferido: rollback a partir de COMMIT, DEPLOY
+    ou MONITOR, com o motivo que quem usou o produto escreveu. É o fato que a
+    metodologia não registrava, e por isso a descontinuidade entre "dado como
+    entregue" e "não atende" não aparecia em indicador nenhum.
+    """
+    registros = _registros_de_fase(raiz, None)
+    if not registros:
+        return {"_lacuna": "nenhuma marcação de fase registrada — retorno "
+                           "pós-entrega não derivável"}
+    g = _grafo_de_fases()
+    ordem = list(g["ordem"])
+    try:
+        limite = ordem.index("COMMIT")
+    except ValueError:
+        return {"_lacuna": "grafo de fases sem COMMIT — limite de entrega não definido"}
+
+    retornos = [r for r in registros
+                if r.get("classe") == "ROLLBACK"
+                and r.get("de") in ordem and ordem.index(r["de"]) >= limite]
+    por_ms = {}
+    for r in retornos:
+        por_ms.setdefault(r.get("ms") or "—", []).append(r)
+    saida = {
+        "retorno_pos_entrega": {
+            "valor": len(retornos), "origem": "derivado:trilha",
+            "cobertura": (f"{len(por_ms)} MS · motivo declarado em "
+                          f"{sum(1 for r in retornos if (r.get('porque') or '').strip())}"
+                          " de " + str(len(retornos))
+                          if retornos else
+                          "nenhum rollback a partir de COMMIT, DEPLOY ou MONITOR")}}
+    if por_ms:
+        pior = max(por_ms, key=lambda m: len(por_ms[m]))
+        saida["retorno_pos_entrega_ms_max"] = {
+            "valor": len(por_ms[pior]), "origem": "derivado:trilha",
+            "cobertura": f"{pior} — a que mais voltou"}
+    return saida
+
+
 def _custo_por_fase(raiz: Path) -> dict:
     """Duração de cada fase, das marcações registradas na trilha de execução.
 
@@ -3152,6 +3354,7 @@ def cmd_metrics(args) -> int:
         _aplicar(_custo_fixo(raiz, por_ms, args.timeout))
     _aplicar(_custo_por_fase(raiz))
     _aplicar(_tempo_de_fila(raiz))
+    _aplicar(_retorno_pos_entrega(raiz))
     _aplicar(_ms_estacionadas(raiz))
     if args.medir_loop:
         total_t = registro["indicadores"].get("suite_testes", {}).get("valor")
@@ -3444,7 +3647,11 @@ def _parser() -> argparse.ArgumentParser:
     mf.set_defaults(fn=cmd_manifest)
 
     fs = sub.add_parser("fase", help="marca entrada de fase e atualiza a trilha")
-    fs.add_argument("nome", nargs="?", help=" · ".join(FASES))
+    fs.add_argument("nome", nargs="?", help="fase do pipeline — "
+                    "ver tca/lifecycle.json → fases")
+    fs.add_argument("--porque", help="motivo do rollback. Voltar é informação que se "
+                    "perde: sem o motivo, a reabertura fica indistinguível de marcação "
+                    "errada")
     fs.add_argument("--listar", action="store_true",
                     help="linha do tempo das fases da MS ativa")
     fs.add_argument("--ms", help="MS-ID; se omitido, usa a MS ativa do índice")
