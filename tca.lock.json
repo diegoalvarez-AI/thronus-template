@@ -1,9 +1,9 @@
 {
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
-    "versao": "2.23.3",
-    "ref": "a4e9913605c2027566f0cad51e2dec42e9ed89a8",
-    "canon_sha256": "5f5f6e144347efd563242a51e8ef50318fbb7730eda22dcad6f2f0894d8e70a7",
+    "versao": "2.24.0",
+    "ref": "ffa3f03c2c326a13fc4930963240acb010b0d183",
+    "canon_sha256": "4d0cd37e8edcae8db9d5768c6196a39877b5b77122bb15246336d05964a982ec",
     "assinaturas": {
       "alpha": {
         "obrigacoes": [
@@ -162,6 +162,7 @@
           "dependencia_externa.timeout_obrigatorio@DEVELOPMENT_READY",
           "desempenho.contagem_de_queries_em_teste@DEVELOPMENT_READY",
           "desempenho.paginacao_obrigatoria@DEVELOPMENT_READY",
+          "escalabilidade.ensaio_de_restauracao@PRE_DEPLOY_READY",
           "escalabilidade.pool_de_conexao@ENVIRONMENT_BASELINE_READY",
           "escalabilidade.statement_timeout@ENVIRONMENT_BASELINE_READY",
           "escalabilidade.trabalho_pesado_em_fila@DEVELOPMENT_READY",
@@ -176,6 +177,9 @@
           "jornada.sem_intervencao_tecnica@HOMOLOGATION_READY",
           "jornada.terminal_alcancavel@HOMOLOGATION_READY",
           "jornada.transicoes_conectadas@HOMOLOGATION_READY",
+          "recuperacao.copia_periodica@PRE_DEPLOY_READY",
+          "recuperacao.copia_verificada@PRE_DEPLOY_READY",
+          "recuperacao.rto_medido@PRE_DEPLOY_READY",
           "release.entry_point_acessivel@HOMOLOGATION_READY",
           "release.fronteira_externa_declarada@HOMOLOGATION_READY",
           "reversibilidade.marcador_execucao_unica@DEVELOPMENT_READY",
@@ -230,7 +234,7 @@
           "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
           "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
         ],
-        "digest": "1f4e18687b7608f452fe0e8ab51f4844cb9bde4758f66ac5b54b1117f115f60b"
+        "digest": "550be99d40a0dc28dcc3def52f798480fbeb6f4e2935f2b15c0ea3a1018cf361"
       },
       "gamma": {
         "obrigacoes": [
