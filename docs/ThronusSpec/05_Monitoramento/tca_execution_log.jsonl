@@ -241,3 +241,4 @@
 {"ts": "2026-11-28T00:34:16+00:00", "comando": "verify", "resultado": "ok", "tca_versao": "2.21.1", "tca_manifesto": "e40c629cf197", "detalhes": {"archives": 1, "falhas": 0, "avisos": 1, "strict": false}}
 {"ts": "2026-11-28T00:34:25+00:00", "comando": "selfcheck", "resultado": "ok", "tca_versao": "2.21.1", "tca_manifesto": "e40c629cf197", "detalhes": {"testes_agora": 149, "testes_antes": null, "falhas": 0, "avisos": 1}}
 {"ts": "2026-11-28T00:34:25+00:00", "comando": "doctor", "resultado": "ok", "tca_versao": "2.21.1", "tca_manifesto": "e40c629cf197", "detalhes": {"identicos": 36, "divergentes": 0, "ausentes": 0, "extras": 0, "overrides": 0, "canon_regenerado": true, "strict": false}}
+{"ts": "2026-11-28T00:34:49+00:00", "comando": "doctor", "resultado": "ok", "tca_versao": "2.21.1", "tca_manifesto": "e40c629cf197", "detalhes": {"identicos": 36, "divergentes": 0, "ausentes": 0, "extras": 0, "overrides": 0, "canon_regenerado": false, "strict": true}}
