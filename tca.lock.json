@@ -1,9 +1,9 @@
 {
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
-    "versao": "2.24.1",
-    "ref": "925e001006efab9f279918fc8de7cc6796f977be",
-    "canon_sha256": "1addbd23961de0f3df4aa4b5b7c00324cc9598e0feb53cdd69dad4367602ecbe",
+    "versao": "2.24.2",
+    "ref": "6b0a57b6140795c548c4803e641aeb610950c207",
+    "canon_sha256": "78d398c0c56282002ebe14ff3b1ce3c53cd48852aecbc3a16eae3b6ab753b749",
     "assinaturas": {
       "alpha": {
         "obrigacoes": [
