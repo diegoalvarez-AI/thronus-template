@@ -1,13 +1,16 @@
 {
   "tca": {
     "origem": "https://github.com/diegoalvarez-AI/thronus-template.git",
-    "versao": "2.22.0",
-    "ref": "0d9a5c6684aca99fef3f8a40e3b93cd264310277",
-    "canon_sha256": "9923a3c10799c8923ffde9b5c78b104febf090c1e40c08b5b9bf97122d6dc040",
+    "versao": "2.23.0",
+    "ref": "e8c358b793a4ab04df4d897277674e3fc627250a",
+    "canon_sha256": "10e3995dd0765ebe082a934d7d0fce588d0edab2491635b92095153349327f23",
     "assinaturas": {
       "alpha": {
         "obrigacoes": [
           "ambiente.segregacao_declarada@PRE_DEPLOY_READY",
+          "camadas.contrato_declarado@DEVELOPMENT_READY",
+          "camadas.contrato_imposto_no_repositorio@DEVELOPMENT_READY",
+          "camadas.teste_de_infraestrutura_isolado@DEVELOPMENT_READY",
           "evidencia.dado_sintetico@ENVIRONMENT_BASELINE_READY",
           "evidencia.falha_induzida_com_rollback@PRE_DEPLOY_READY",
           "evidencia.higiene_do_repositorio@ENVIRONMENT_BASELINE_READY",
@@ -19,7 +22,7 @@
           "seguranca.cifra_em_transito@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "b8da35931403990077d31f292b2d8743a8eeb6665ff02ff4d2e83e6e12cf7f51"
+        "digest": "327b7b5a581b12adeb2fbe4f4030deb834af6687dfacc1fe4bd1424352a72e11"
       },
       "beta": {
         "obrigacoes": [
@@ -27,6 +30,9 @@
           "auditoria.imutabilidade_materializada@PRE_DEPLOY_READY",
           "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
           "cache.indisponibilidade_nao_corrompe@PRE_DEPLOY_READY",
+          "camadas.contrato_declarado@DEVELOPMENT_READY",
+          "camadas.contrato_imposto_no_repositorio@DEVELOPMENT_READY",
+          "camadas.teste_de_infraestrutura_isolado@DEVELOPMENT_READY",
           "construcao.artefato_de_ia_verificado@PRE_DEPLOY_READY",
           "construcao.codigo_gerado_passa_por_revisao@DEVELOPMENT_READY",
           "construcao.dependencia_conferida_antes_de_entrar@DEVELOPMENT_READY",
@@ -89,11 +95,14 @@
           "worker.recuperacao_apos_morte@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "a9bed9f70343cb2834ffcb0a436b9e0d7bd4b7884c7011a06d05e2c35fecc614"
+        "digest": "09dd4ca2546989d7830e15451e2ab6be9e03bc424d2b610fd112cd2abae9dc67"
       },
       "delta": {
         "obrigacoes": [
           "ambiente.segregacao_declarada@PRE_DEPLOY_READY",
+          "camadas.contrato_declarado@DEVELOPMENT_READY",
+          "camadas.contrato_imposto_no_repositorio@DEVELOPMENT_READY",
+          "camadas.teste_de_infraestrutura_isolado@DEVELOPMENT_READY",
           "controle_de_acesso.autenticacao_forte@PRODUCTION_READY",
           "controle_de_acesso.negacao_por_padrao@DEVELOPMENT_READY",
           "controle_de_acesso.rbac@DEVELOPMENT_READY",
@@ -130,12 +139,15 @@
           "seguranca.limitacao_de_abuso@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "f8e29faf10945d00d276438dd96d41b7dde9aaf80615024f1c1b45b7ff0015ab"
+        "digest": "34bb78ceacf2abd76c52990b1f7c2654c90c01ac09b27fe3f516e4b6d87a1d16"
       },
       "epsilon": {
         "obrigacoes": [
           "ambiente.segregacao_declarada@PRE_DEPLOY_READY",
           "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
+          "camadas.contrato_declarado@DEVELOPMENT_READY",
+          "camadas.contrato_imposto_no_repositorio@DEVELOPMENT_READY",
+          "camadas.teste_de_infraestrutura_isolado@DEVELOPMENT_READY",
           "controle_de_acesso.concessao_de_papel_auditada@PRE_DEPLOY_READY",
           "controle_de_acesso.negacao_por_padrao@DEVELOPMENT_READY",
           "controle_de_acesso.rbac@DEVELOPMENT_READY",
@@ -218,11 +230,14 @@
           "UC-W01:ENVIRONMENT@ENVIRONMENT_BASELINE_READY",
           "UC-W01:PERSISTENCE@DEVELOPMENT_READY"
         ],
-        "digest": "44bce600b148117f87c6f4a3e3c7f81e0b7f7b0c83c749dfc5b6351fa984e008"
+        "digest": "1f4e18687b7608f452fe0e8ab51f4844cb9bde4758f66ac5b54b1117f115f60b"
       },
       "gamma": {
         "obrigacoes": [
           "ambiente.segregacao_declarada@PRE_DEPLOY_READY",
+          "camadas.contrato_declarado@DEVELOPMENT_READY",
+          "camadas.contrato_imposto_no_repositorio@DEVELOPMENT_READY",
+          "camadas.teste_de_infraestrutura_isolado@DEVELOPMENT_READY",
           "construcao.codigo_gerado_passa_por_revisao@DEVELOPMENT_READY",
           "construcao.dependencia_conferida_antes_de_entrar@DEVELOPMENT_READY",
           "construcao.dependencia_fixada@DEVELOPMENT_READY",
@@ -256,7 +271,7 @@
           "storage.url_temporaria_expira@DEVELOPMENT_READY"
         ],
         "superficies": [],
-        "digest": "26c4a54bebfe9295e7a51aba3c460e57a8f59fc63fb77e001087c9a9a04aa176"
+        "digest": "ca2c38aa16fe8f97a8ce914b1d14b84a1370b847f72b350ed1f67ac55046c8d4"
       },
       "zeta": {
         "obrigacoes": [
@@ -270,6 +285,9 @@
           "agente.teto_de_uso_com_corte@PRE_DEPLOY_READY",
           "agente.trilha_da_acao@DEVELOPMENT_READY",
           "auditoria.trilha_correlacionada@DEVELOPMENT_READY",
+          "camadas.contrato_declarado@DEVELOPMENT_READY",
+          "camadas.contrato_imposto_no_repositorio@DEVELOPMENT_READY",
+          "camadas.teste_de_infraestrutura_isolado@DEVELOPMENT_READY",
           "construcao.artefato_de_ia_verificado@DEVELOPMENT_READY",
           "construcao.codigo_gerado_passa_por_revisao@DEVELOPMENT_READY",
           "construcao.dependencia_conferida_antes_de_entrar@DEVELOPMENT_READY",
@@ -309,7 +327,7 @@
           "segredos.prazo_e_rotacao_declarados@PRE_DEPLOY_READY"
         ],
         "superficies": [],
-        "digest": "d83250945edbf94db82295a407fabf62850e80dfc7a954ff12361418b479c657"
+        "digest": "becc75b5a1dd8d79ee35c12172c078860116c035c2670f20ce3322c9882d7436"
       }
     },
     "instalado_em": "2026-11-28"
