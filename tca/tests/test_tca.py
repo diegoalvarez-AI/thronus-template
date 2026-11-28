@@ -636,6 +636,11 @@ class TestClasseFixExigeTeste(Base):
         self.assertEqual(tca.main(["gate"]), 0)
         self.assertNotIn("SEV-029", tca.ACHADOS)
 
+def _ultima_linha_metricas(raiz):
+    return json.loads((raiz / tca.P_METRICAS).read_text(encoding="utf-8")
+                      .strip().splitlines()[-1])
+
+
 class TestFase(Base):
     """Marcação de fase: o que torna o custo de especificar derivável."""
 
@@ -693,13 +698,51 @@ class TestFase(Base):
         self.assertTrue(any("fase" in n for n in reg["nao_instrumentado"]))
 
     def test_separa_custo_de_especificar_de_construir(self):
-        for f in ("SPEC", "PLAN", "RED", "GREEN", "COMMIT"):
-            tca.main(["fase", f, "--ms", "MS-021"])
+        """Realvejado em 2.24.1, e a mudança é o ponto do realvejamento.
+
+        A versão anterior marcava as cinco fases em rajada, sem nada entre
+        elas, e exigia que o indicador existisse. Ele existia — valendo `0.0`,
+        porque os intervalos eram de milissegundos. O teste afirmava a medição
+        falsa que a instrumentação de tempo de fila encontrou no histórico
+        real.
+
+        A propriedade continua valendo e passa a ser medida de verdade: a
+        trilha precisa ter atividade entre as marcações, porque fase sem
+        nenhum comando registrado não deixou prova de trabalho.
+        """
+        import json as _json
+        from datetime import datetime, timedelta, timezone
+        base = datetime.now(timezone.utc) - timedelta(hours=10)
+        linhas = []
+        for i, fase in enumerate(("SPEC", "PLAN", "RED", "GREEN", "COMMIT")):
+            linhas.append({"ts": (base + timedelta(hours=i)).isoformat(),
+                           "comando": "fase", "resultado": "ok",
+                           "detalhes": {"fase": fase, "ms": "MS-021"}})
+            linhas.append({"ts": (base + timedelta(hours=i, minutes=30)).isoformat(),
+                           "comando": "verify", "resultado": "ok", "detalhes": {}})
+        (self.raiz / tca.P_EXEC).write_text(
+            "\n".join(_json.dumps(l) for l in linhas) + "\n", encoding="utf-8")
+
         tca.main(["metrics", "--write"])
         ind = self._indicadores()
         self.assertIn("custo_spec_horas_mediana", ind)
         self.assertEqual(ind["custo_spec_horas_mediana"]["origem"], "derivado:trilha")
         self.assertIn("construção", ind["custo_spec_horas_mediana"]["nota"])
+        self.assertGreater(ind["fase_spec_horas_mediana"]["valor"], 0.0,
+                           "fase com uma hora de intervalo não pode medir zero")
+
+    def test_marcacao_em_rajada_vira_lacuna_e_nao_zero(self):
+        """A contraparte. Sem ela, mover o teste acima para uma trilha com
+        atividade esconderia justamente o defeito que ele afirmava."""
+        for f in ("SPEC", "PLAN", "RED", "GREEN", "COMMIT"):
+            tca.main(["fase", f, "--ms", "MS-021"])
+        tca.main(["metrics", "--write"])
+        ind = self._indicadores()
+        self.assertNotIn("custo_spec_horas_mediana", ind)
+        self.assertNotIn("fase_spec_horas_mediana", ind)
+        bruto = _ultima_linha_metricas(self.raiz)
+        self.assertTrue(any("rajada" in x for x in bruto["nao_instrumentado"]),
+                        "a rajada tem de aparecer como lacuna declarada")
 
     def _indicadores(self):
         return json.loads((self.raiz / tca.P_METRICAS).read_text(encoding="utf-8")

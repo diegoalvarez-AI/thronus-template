@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.24.0",
-  "canon_sha256": "4d0cd37e8edcae8db9d5768c6196a39877b5b77122bb15246336d05964a982ec",
-  "compatibilidade": "ADITIVA",
-  "porque": "Secao 7-bis Recuperacao, que a DIVIDA-TCA-003 deixou pendente: quatro obrigacoes existiam no catalogo e nenhuma era descrita. Ao escreve-la apareceu o defeito que a ausencia de prosa escondia — as duas obrigacoes que dao sentido as outras duas, copia verificada e ensaio de restauracao, eram listadas so pelo perfil enterprise. Projeto standard com backup recebia faca copia periodica e declare o RTO, e nada que exigisse verificar a copia. O filtro de perfil nao discriminava nada ali: as politicas ja valem aplica_se capability backup, e a lista do perfil so subtraia a regra de quem tem backup e nao e enterprise. Passaram a valer em micro, agentes e standard. Lacuna de medicao encontrada no mesmo passo: nenhuma arquitetura de referencia era standard COM backup, e a identidade mede efeito atraves das seis referencias — a mudanca mediria NEUTRA sendo ADITIVA no campo. PROJECT_EPSILON passou a declarar backup, com o motivo escrito. Ausencia de verificacao aqui e residual e nao bloqueante, porque o canon enuncia a exigencia pela primeira vez em vez de afirmar que ela ja e verificada: o mesmo raciocinio da SEV-019. RPO e recuperacao geograficamente separada ficam declaradamente de fora.",
+  "versao": "2.24.1",
+  "canon_sha256": "1addbd23961de0f3df4aa4b5b7c00324cc9598e0feb53cdd69dad4367602ecbe",
+  "compatibilidade": "NEUTRA",
+  "porque": "Instrumenta tempo de fila e MS estacionada, que estavam listados como nao instrumentaveis com a justificativa de que exigem a triagem em classes. A triagem e necessaria para dizer POR QUE a espera aconteceu, nao para medir QUE ela aconteceu — confundir as duas coisas manteve o indicador desligado por versoes. Entram fila_portao_horas_mediana e _max, portoes_sem_reconciliacao, ms_abertas e ms_estacionada_horas_max, sem limiar embutido porque limiar e politica e se declara. Ao derivar contra tres meses de trilha real do careflow, o custo por fase publicado se revelou falso em tres frentes: pares formados entre marcacoes de MS diferentes, marcacao em rajada no fechamento produzindo mediana 0.0, e intervalo atravessando o fechamento da MS, que publicou uma fase COMMIT de 80,5 h quando a MS fechou em agosto e voltou a ser marcada em setembro. Zero publicado e pior que lacuna declarada. Nenhuma obrigacao mudou: efeito NEUTRA.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 94,
     "obrigacoes_derivaveis": 94,

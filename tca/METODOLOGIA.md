@@ -192,6 +192,51 @@ quanto custa especificar separado de quanto custa construir.
 Sem marcação, o custo por fase é **lacuna declarada**, não zero. E o comando é o único
 escritor de `estado_da_trilha.fase_atual`: o campo deixa de ser editado à mão.
 
+**Marcação em rajada também é lacuna, e isso custou um indicador falso.** Ao instrumentar
+tempo de fila contra três meses de trilha real, apareceu que as marcações estavam sendo
+feitas de uma vez no fechamento — anotar as cinco fases no mesmo minuto — e a mediana saía
+`0.0`, publicada como se especificar não custasse nada. **Zero publicado é pior que lacuna
+declarada: lacuna se lê, zero se cita.**
+
+Três regras passaram a valer na derivação, e cada uma veio de um defeito medido:
+
+1. o par de marcações é da **mesma** Micro Spec. A versão anterior ordenava todas as
+   marcações globalmente, de modo que com duas especificações intercaladas a "duração da
+   fase" era o intervalo entre marcações de Micro Specs diferentes;
+2. o intervalo precisa ter **algum comando registrado** entre as duas marcações. Fase durante
+   a qual não rodou um teste, uma verificação nem um diff não deixou prova de trabalho, e o
+   que não tem prova é lacuna;
+3. o intervalo **não atravessa o fechamento** da Micro Spec. Foi essa regra que faltava
+   quando o painel publicou uma *fase COMMIT de 80,5 h*: a Micro Spec fechou em agosto e
+   voltou a ser marcada em setembro, e o tempo entre fechar e reabrir não é duração de fase.
+
+A consequência prática é a que importa: **marque a transição quando ela acontece.** Marcar no
+fim preenche o campo e não produz medida — e o painel passa a dizer isso em vez de fingir um
+número.
+
+### Tempo de fila e Micro Spec estacionada
+
+Estes dois indicadores ficaram fora do painel por versões, com a justificativa de que
+"exigem a triagem em classes, que ainda não existe". A triagem é necessária para dizer **por
+que** a espera aconteceu. Não para medir **que** ela aconteceu — e confundir as duas coisas
+é o que mantém um indicador desligado enquanto se discute a taxonomia dele.
+
+| indicador | o que mede |
+|---|---|
+| `fila_portao_horas_mediana` · `_max` | do portão nomeado em estado não atendido até o atendido, mesmo portão. É o tempo que o processo passa **parado esperando autorização**, em oposição a trabalhando |
+| `portoes_sem_reconciliacao` | portão avaliado e **nunca fechado por nome**. Não é espera: é fechamento que não aconteceu, e é da mesma família da `SEV-001` |
+| `ms_abertas` | Micro Spec com marcação de fase e sem fechamento registrado |
+| `ms_estacionada_horas_max` | idade da mais antiga dessas, desde a última marcação |
+
+A separação entre os dois primeiros é o que torna a fila legível. **Portão nunca reconciliado
+não entra na mediana**: ele não é uma espera de meses, é um portão que foi avaliado uma vez e
+nunca fechado, e somá-lo produziria fila fictícia maior que o próprio projeto.
+
+E não há limiar de "estacionada" dentro do medidor. Limiar é **política**, e política se
+declara — pelo mesmo motivo que limiar único de desempenho produz exceção declarada em quase
+todo projeto. O medidor reporta contagem e idade; chamar de estacionada a partir de N horas é
+decisão de quem conduz.
+
 ### Snapshot-diff bidirecional
 
 O `activeContext.md` declara os arquivos que a Micro Spec vai criar ou modificar:

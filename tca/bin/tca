@@ -2348,6 +2348,156 @@ def _densidade_especificacao(raiz: Path, por_ms: dict) -> dict:
     return saida
 
 
+def _marcas_e_atividade(raiz: Path):
+    """Marcações de fase e o registro de atividade, da trilha de execução.
+
+    Devolve `(marcas, instantes)`: as marcações de fase com MS, e o instante de
+    toda invocação que **não** é marcação — teste, verificação, diff, portão,
+    fechamento. A segunda lista é o que distingue fase decorrida de fase
+    anotada: intervalo em que nenhum comando rodou não deixou prova de trabalho.
+    """
+    from datetime import datetime as _dt
+    log = raiz / P_EXEC
+    if not log.exists():
+        return None, None
+    marcas, instantes = [], []
+    for linha in log.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha:
+            continue
+        try:
+            r = json.loads(linha)
+        except json.JSONDecodeError:
+            continue
+        try:
+            quando = _dt.fromisoformat(r["ts"])
+        except (KeyError, ValueError):
+            continue
+        d = r.get("detalhes") or {}
+        if r.get("comando") == "fase" and d.get("fase"):
+            marcas.append((quando, d["fase"], d.get("ms")))
+        else:
+            instantes.append(quando)
+    marcas.sort(key=lambda m: m[0])
+    instantes.sort()
+    return marcas, instantes
+
+
+def _tempo_de_fila(raiz: Path) -> dict:
+    """Espera de portão: do estado não atendido até o atendido, mesmo portão.
+
+    É o indicador que responde quanto o processo passa **parado esperando
+    autorização**, em oposição a trabalhando. A nota anterior dizia que isto
+    "exige a triagem em classes, que ainda não existe" — e exigia, para dizer
+    *por que* a espera aconteceu. Não para medir que ela aconteceu. Medir o
+    fato não depende de classificar a causa, e confundir as duas coisas deixou
+    o indicador fora do painel por versões.
+
+    **Portão invocado e nunca reconciliado não entra na mediana.** Ele não é
+    uma espera de meses: é portão que foi avaliado uma vez e nunca fechado por
+    nome, e somá-lo produziria fila fictícia maior que o projeto. Entra como
+    contagem própria, que é um achado diferente e da mesma família da SEV-001.
+    """
+    from datetime import datetime as _dt
+    log = raiz / P_EXEC
+    if not log.exists():
+        return {"_lacuna": "sem trilha de execução — tempo de fila não derivável"}
+
+    eventos = []
+    for linha in log.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha:
+            continue
+        try:
+            r = json.loads(linha)
+        except json.JSONDecodeError:
+            continue
+        if r.get("comando") != "gate":
+            continue
+        d = r.get("detalhes") or {}
+        if not d.get("portao"):
+            continue
+        try:
+            eventos.append((_dt.fromisoformat(r["ts"]), d["portao"], d.get("estado")))
+        except ValueError:
+            continue
+    if not eventos:
+        return {"_lacuna": "nenhum portão nomeado registrado — use "
+                           "`tca gate --portao <nome>` ao fechar"}
+
+    eventos.sort()
+    esperas: list[float] = []
+    aberto: dict[str, object] = {}
+    for quando, portao, estado in eventos:
+        if estado == "ATENDIDO":
+            if portao in aberto:
+                esperas.append((quando - aberto.pop(portao)).total_seconds() / 3600)
+        else:
+            aberto.setdefault(portao, quando)
+
+    saida = {}
+    if esperas:
+        saida["fila_portao_horas_mediana"] = {
+            "valor": round(_mediana(esperas), 2), "origem": "derivado:trilha",
+            "cobertura": f"n={len(esperas)} espera(s) fechada(s)"}
+        saida["fila_portao_horas_max"] = {
+            "valor": round(max(esperas), 2), "origem": "derivado:trilha",
+            "cobertura": f"n={len(esperas)}"}
+    saida["portoes_sem_reconciliacao"] = {
+        "valor": len(aberto), "origem": "derivado:trilha",
+        "cobertura": ("portão avaliado e nunca fechado por nome — não é espera, "
+                      "é fechamento que não aconteceu"
+                      + (f": {', '.join(sorted(aberto)[:6])}" if aberto else ""))}
+    return saida
+
+
+def _ms_estacionadas(raiz: Path) -> dict:
+    """Micro Spec com marcação de fase e sem fechamento registrado.
+
+    Sem limiar: o que se reporta é a contagem e a idade da mais antiga desde a
+    última marcação. Limiar de "estacionada" é política, e política se declara
+    — não se inventa dentro do medidor, pelo mesmo motivo que limiar único de
+    desempenho produz exceção em quase todo projeto.
+    """
+    marcas, _instantes = _marcas_e_atividade(raiz)
+    if marcas is None:
+        return {"_lacuna": "sem trilha de execução — MS estacionada não derivável"}
+    if not marcas:
+        return {"_lacuna": "nenhuma marcação de fase registrada — use "
+                           "`tca fase <NOME>` a cada transição"}
+
+    from datetime import datetime as _dt
+    ultima, fechadas = {}, set()
+    for linha in (raiz / P_EXEC).read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(linha)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        ms = (r.get("detalhes") or {}).get("ms")
+        if not ms:
+            continue
+        if r.get("comando") == "close-ms":
+            fechadas.add(ms)
+    for quando, _fase, ms in marcas:
+        if ms:
+            ultima[ms] = quando
+
+    referencia = max(q for q, _f, _m in marcas)
+    abertas = {m: (referencia - q).total_seconds() / 3600
+               for m, q in ultima.items() if m not in fechadas}
+    saida = {
+        "ms_abertas": {"valor": len(abertas), "origem": "derivado:trilha",
+                       "cobertura": f"{len(ultima)} MS com marcação · "
+                                    f"{len(fechadas)} fechada(s)"}}
+    if abertas:
+        mais_velha = max(abertas, key=abertas.get)
+        saida["ms_estacionada_horas_max"] = {
+            "valor": round(abertas[mais_velha], 1), "origem": "derivado:trilha",
+            "cobertura": f"{mais_velha}, desde a última marcação. Limiar de "
+                         "'estacionada' é política e se declara"}
+    return saida
+
+
 def _custo_por_fase(raiz: Path) -> dict:
     """Duração de cada fase, das marcações registradas na trilha de execução.
 
@@ -2376,17 +2526,76 @@ def _custo_por_fase(raiz: Path) -> dict:
                            "use `tca fase <NOME>` a cada transição"}
 
     marcas.sort(key=lambda m: m[0])
-    duracoes: dict[str, list] = {}
-    for i in range(len(marcas) - 1):
-        ini, fase, _ms = marcas[i]
-        fim = marcas[i + 1][0]
-        duracoes.setdefault(fase, []).append((fim - ini).total_seconds() / 3600)
+    _m, instantes = _marcas_e_atividade(raiz)
 
+    # Duas correções, e as duas vieram de medir o histórico real em vez de
+    # confiar no número publicado.
+    #
+    # 1. O par tem de ser da MESMA Micro Spec. A versão anterior ordenava todas
+    #    as marcações globalmente e tomava pares consecutivos: com duas MS
+    #    intercaladas, a "duração da fase" era o intervalo entre marcações de
+    #    especificações diferentes.
+    #
+    # 2. Intervalo sem NENHUM comando registrado não entra. Marcação feita em
+    #    rajada no fechamento — anotar as cinco fases de uma vez — produz
+    #    intervalos de segundos, e a mediana saía 0.0 como se especificar não
+    #    custasse nada. Zero publicado é pior que lacuna declarada: lacuna se
+    #    lê, zero se cita. Fase durante a qual não rodou um teste, uma
+    #    verificação nem um diff não deixou prova de trabalho, e o que não tem
+    #    prova é lacuna.
+    # Fechamentos por MS: um intervalo que ATRAVESSA o fechamento não é duração
+    # de fase, é o tempo entre fechar e reabrir. Foi o que produziu, no
+    # histórico real, uma "fase COMMIT de 80,5 h" — a Micro Spec fechou em
+    # agosto e voltou a ser marcada em setembro.
+    fechamentos: dict[str, list] = {}
+    for linha in (raiz / P_EXEC).read_text(encoding="utf-8").splitlines():
+        try:
+            r = json.loads(linha)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        d = r.get("detalhes") or {}
+        if r.get("comando") == "close-ms" and d.get("ms"):
+            try:
+                fechamentos.setdefault(d["ms"], []).append(_dt.fromisoformat(r["ts"]))
+            except ValueError:
+                continue
+
+    duracoes: dict[str, list] = {}
+    anotadas = atravessam = 0
+    por_ms: dict[str, list] = {}
+    for quando, fase, ms in marcas:
+        por_ms.setdefault(ms or "—", []).append((quando, fase))
+    for ms, seq in por_ms.items():
+        encerra = fechamentos.get(ms, [])
+        for i in range(len(seq) - 1):
+            ini, fase = seq[i]
+            fim = seq[i + 1][0]
+            if any(ini < f < fim for f in encerra):
+                atravessam += 1
+                continue
+            if not any(ini < q < fim for q in instantes or []):
+                anotadas += 1
+                continue
+            duracoes.setdefault(fase, []).append((fim - ini).total_seconds() / 3600)
+    if not duracoes:
+        return {"_lacuna": (
+            f"custo por fase não derivável: {anotadas} intervalo(s) sem nenhum "
+            f"comando entre as marcações e {atravessam} atravessando o "
+            "fechamento da MS. Marcação em rajada no fechamento não mede "
+            "duração de fase — marque a transição quando ela acontece")}
+
+    #: Abaixo disto a mediana é uma observação com nome de estatística. O
+    #: `custo_fixo_estimado_horas` já declara mínimo 8 para o seu quartil; aqui
+    #: o piso é menor porque a pergunta é mais grossa, mas existe e se declara.
+    MIN_AMOSTRA_FASE = 3
     saida = {}
     for fase, xs in sorted(duracoes.items()):
+        cobertura = f"n={len(xs)}"
+        if len(xs) < MIN_AMOSTRA_FASE:
+            cobertura += f" — amostra insuficiente (mínimo {MIN_AMOSTRA_FASE})"
         saida[f"fase_{fase.lower()}_horas_mediana"] = {
             "valor": round(_mediana(xs), 2), "origem": "derivado:trilha",
-            "cobertura": f"n={len(xs)}"}
+            "cobertura": cobertura}
 
     spec = [h for f in FASES_DE_SPEC for h in duracoes.get(f, [])]
     if spec:
@@ -2913,7 +3122,6 @@ def cmd_metrics(args) -> int:
         "indicadores": indicadores,
         "nao_instrumentado": [
             "token_por_ms — o harness não expõe consumo ao processo",
-            "ms_estacionadas e tempo_de_fila — exige a triagem em classes, que ainda não existe",
         ],
     }
     if args.suite_segundos is not None:
@@ -2943,6 +3151,8 @@ def cmd_metrics(args) -> int:
         _aplicar(_densidade_especificacao(raiz, por_ms))
         _aplicar(_custo_fixo(raiz, por_ms, args.timeout))
     _aplicar(_custo_por_fase(raiz))
+    _aplicar(_tempo_de_fila(raiz))
+    _aplicar(_ms_estacionadas(raiz))
     if args.medir_loop:
         total_t = registro["indicadores"].get("suite_testes", {}).get("valor")
         _aplicar(_medir_loop(raiz, args.timeout, args.amostra, total_t))
