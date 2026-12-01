@@ -268,7 +268,7 @@
       "severidade": "residual",
       "origem": "Restrição de laço local: build lento retarda o desenvolvimento serial",
       "detectado_por": "tca metrics --medir-suite",
-      "_escopo_do_detector": "Compara o tempo medido com orcamentos.suite_segundos declarado em tca.project.json. Sem declaracao nao ha violacao: a ausencia entra como lacuna, porque inventar teto que ninguem escolheu e o defeito do limiar unico. A severidade citava 'orcamento declarado' desde que foi criada e nenhum artefato pedia a declaracao — o campo foi criado com este pagamento. Fora de escopo: o portao nao mede a suite por conta propria, porque --de invoca metrics sem flag e medir suite dentro de portao e laco que ninguem pediu."
+      "_escopo_do_detector": "Compara o tempo medido com orcamentos.suite_segundos declarado em tca.project.json. Sem declaracao nao ha violacao: a ausencia entra como lacuna, porque inventar teto que ninguem escolheu e o defeito do limiar unico. A severidade citava 'orcamento declarado' desde que foi criada e nenhum artefato pedia a declaracao — o campo foi criado com este pagamento. Fora de escopo: o portao nao mede a suite por conta propria, porque --de invoca metrics sem flag e medir suite dentro de portao e laco que ninguem pediu. O achado nao para no numero: quando a concentracao esta medida, ele traz o piso de paralelismo, o teto derivado (orcamento / total) e o caminho de saida — paralelizar, dividir o modulo dominante, ou cortar custo fixo. Os caminhos se excluem e quem decide entre eles e o teto, nao o gosto de quem le. Sem a concentracao medida o achado pede a medicao em vez de aconselhar."
     },
     {
       "id": "SEV-029",

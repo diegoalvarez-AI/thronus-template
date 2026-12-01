@@ -1631,16 +1631,175 @@ def _concentracao_da_suite(raiz: Path, timeout: int) -> dict:
             "valor": None, "origem": "lacuna",
             "nota": "nenhum arquivo de teste medido com tempo acima de zero"}}
     dominante = max(medidas, key=medidas.get)
+    # Campos estruturados, e não só a frase. Quem precisa do piso e do total
+    # para derivar o teto teria de arrancá-los da `nota` — e número extraído de
+    # texto formatado é número sem procedência, que é a quinta obrigação da
+    # seção 10 do METODOLOGIA. Ela vale para a própria ferramenta.
     return {
         "suite_concentracao_pct": {
             "valor": round(100 * medidas[dominante] / total, 1),
             "origem": "derivado:execucao", "comando": cmd,
+            "arquivo": dominante,
+            "segundos": round(medidas[dominante], 2),
+            "total_segundos": round(total, 2),
             "nota": f"{dominante} — {medidas[dominante]:.1f}s de {total:.1f}s "
-                    f"em {len(medidas)} arquivos. Limiar é política e se declara"},
+                    f"em {len(medidas)} arquivos. Teto se deriva do orçamento"},
+        "suite_piso_paralelo_s": {
+            "valor": round(medidas[dominante], 2), "origem": "derivado:execucao",
+            "nota": f"piso que {dominante} impõe: nenhuma quantidade de núcleo "
+                    "leva a suíte abaixo do maior arquivo"},
         "suite_arquivos_medidos": {
             "valor": len(medidas), "origem": "derivado:execucao",
             "cobertura": "arquivos que o adaptador do projeto cronometrou"},
     }
+
+
+#: Núcleos supostos quando a máquina não os reporta. Dois é o mínimo em que
+#: paralelismo existe; supor mais inventaria capacidade que ninguém mediu.
+CORES_SUPOSTOS = 2
+
+
+def _teto_de_concentracao(orcamento: float | None,
+                          total_por_arquivo: float | None) -> float | None:
+    """O teto de concentração, **derivado e não digitado**.
+
+    A pergunta que isto responde é *"tenho fundamento para estabelecer o
+    teto?"*, e a resposta é sim — só não como constante. Nenhum número fixo
+    serve, e a razão é aritmética: com `N` arquivos a distribuição uniforme já
+    dá `1/N` ao maior. Em 21 arquivos isso é 4,8%; em 3 arquivos é 33,3%. Um
+    teto de "30%" reprovaria a suíte perfeitamente distribuída do segundo
+    projeto e aprovaria a sétupla concentração do primeiro.
+
+    O fundamento que serve é **operacional**: paralelismo por arquivo tem piso
+    no maior arquivo — nenhuma quantidade de núcleo leva a suíte abaixo dele.
+    Então o orçamento declarado só é alcançável por núcleo enquanto o arquivo
+    dominante couber dentro dele, e isso é exatamente
+
+        teto = orçamento / total
+
+    Foi medido antes de ser escrito, nesta suíte: 12,03s no arquivo dominante
+    de 18,24s somados. Em quatro núcleos o tempo de parede ficou em 13,53s com
+    a CPU em 137% de 400% — três núcleos ociosos esperando um arquivo. O piso
+    previsto era 12,03s. A lei não foi citada, foi conferida.
+
+    **Nenhum limiar novo se declara por causa disto**, e é de propósito:
+    `orcamentos.suite_segundos` já é a política, e um segundo número derivável
+    do primeiro seria botão que desregula em relação a ele. É a diferença entre
+    limiar embutido — que o medidor esconde — e limiar derivado, que o projeto
+    já escolheu sem saber.
+
+    Devolve `None` quando não há o que derivar. Acima de 100 significa que a
+    concentração **não limita nada**: a suíte cabe no orçamento sem paralelismo
+    nenhum, e aí chamar 65,9% de defeito seria inventar um problema.
+    """
+    if not orcamento or not total_por_arquivo or total_por_arquivo <= 0:
+        return None
+    return round(100 * orcamento / total_por_arquivo, 1)
+
+
+def _diagnostico_de_estouro(medido: float, orcamento: float,
+                            conc: dict | None, cores: int | None) -> list[str]:
+    """O caminho de saída do estouro, com a causa e o que fazer.
+
+    A `SEV-028` dizia *"suíte em 142s contra orçamento de 120s"* e parava ali.
+    O estouro é **residual** — pendência que alguém assume com nome — e quem
+    assume precisa saber **qual** dos caminhos tomar, porque os dois disponíveis
+    se excluem e um deles é ineficaz por construção, dependendo de onde o tempo
+    está. Paralelizar não é alternativa de gosto a dividir código.
+
+    Quem decide a bifurcação é o teto derivado: a fração dominante atravessá-lo
+    ou não é o que separa *"mais núcleo resolve"* de *"núcleo nenhum resolve"*.
+    O teto não decora o diagnóstico — ele o decide.
+
+    Toda comparação aqui é entre grandezas medidas ou declaradas. O limite de
+    pista sai de `ambiente.cores`, que o próprio registro já mede, e ele não
+    reprova nada: escolhe a redação do conselho entre *dividir o dominante* e
+    *cortar custo por arquivo*, que são diagnósticos diferentes para o mesmo
+    estouro.
+    """
+    import math
+    nucleos = cores or CORES_SUPOSTOS
+    if not conc or conc.get("valor") is None:
+        return [
+            "concentração não medida. Rode `--medir-concentracao` antes de decidir:",
+            "  sem saber onde está o tempo, paralelizar e dividir arquivo são duas",
+            "  apostas, e uma delas não funciona.",
+        ]
+
+    arquivo = conc.get("arquivo") or "arquivo não nomeado"
+    piso = float(conc.get("segundos") or 0)
+    soma = float(conc.get("total_segundos") or 0)
+    fracao = float(conc["valor"])
+    teto = _teto_de_concentracao(orcamento, soma)
+    #: Acima disto o arquivo dominante é o que limita o ganho de paralelismo
+    #: nesta máquina — é o recíproco dos núcleos, não um número escolhido.
+    limite_de_pista = 100.0 / nucleos
+
+    linhas = [
+        f"onde está o tempo: {arquivo} — {piso:.1f}s de {soma:.1f}s "
+        f"({fracao:.1f}%)",
+        f"piso de paralelismo: {piso:.1f}s — o maior arquivo, sozinho, numa pista só",
+    ]
+    if teto is not None:
+        linhas.append(f"teto derivado: {teto:.1f}% = orçamento {orcamento:.1f}s "
+                      f"/ total por arquivo {soma:.1f}s")
+    # O quadro por arquivo paga partida de processo por arquivo, e por isso soma
+    # mais que a execução única que a SEV-028 compara. A diferença é declarada
+    # porque ela torna o teto conservador, e não o contrário: conflatar os dois
+    # totais seria o erro do proxy por linha, que errava para o lado confortável.
+    if soma > medido:
+        linhas.append(f"      o quadro por arquivo soma {soma:.1f}s contra "
+                      f"{medido:.1f}s da execução única — partida de processo por "
+                      "arquivo. O teto sai conservador, não otimista.")
+
+    if piso <= orcamento:
+        necessarios = math.ceil(soma / orcamento)
+        linhas += [
+            f"CAUSA: o total estourou, e o piso ({piso:.1f}s) cabe no orçamento "
+            f"({orcamento:.1f}s). O que falta é pista, não forma.",
+            f"FAÇA: declare execução paralela em comandos.testes. Núcleos "
+            f"necessários: {necessarios} (= {soma:.1f}s / {orcamento:.1f}s).",
+        ]
+        if necessarios > nucleos:
+            # Dizer que o caminho não fecha a conta e parar ali repete o defeito
+            # que este diagnóstico existe para corrigir: quem assume a pendência
+            # fica sabendo o que não resolve e não o que resolve.
+            linhas += [
+                f"      esta máquina tem {nucleos}. Em {nucleos} núcleos o chão é "
+                f"{max(piso, soma / nucleos):.1f}s: paralelismo sozinho não fecha "
+                "a conta aqui.",
+                f"      o que fecha: cortar o total de {soma:.1f}s para "
+                f"{orcamento * nucleos:.1f}s, que é o que {nucleos} núcleos "
+                "sustentam. Dividir arquivo não ajuda nisso — baixa o piso, não o "
+                "total. O custo fixo por arquivo, sim: veja `overhead_pct`.",
+            ]
+        linhas.append(
+            "NÃO FAÇA: dividir arquivo de teste. A seção 8 manda o teste espelhar "
+            "o código; dividir só o teste apaga o espelhamento e não baixa o total.")
+    elif fracao >= limite_de_pista:
+        linhas += [
+            f"CAUSA: um arquivo só custa {piso:.1f}s, mais que o orçamento inteiro "
+            f"({orcamento:.1f}s). Núcleo nenhum muda isso — o piso é o arquivo.",
+            f"FAÇA: divida o MÓDULO que {arquivo} espelha; o espelhamento divide o "
+            f"teste em seguida. Alvo: maior arquivo em {orcamento:.1f}s ou menos "
+            f"(hoje {piso:.1f}s).",
+            "POR QUE nessa ordem: dividir o teste sem dividir o código viola a "
+            "seção 8 e apaga a evidência — a suíte deixa de mostrar que o código "
+            "está concentrado.",
+        ]
+    else:
+        linhas += [
+            f"CAUSA: o tempo está espalhado — o maior arquivo é {fracao:.1f}% — e "
+            f"mesmo assim ele ({piso:.1f}s) passa do orçamento ({orcamento:.1f}s). "
+            "Não há arquivo dominante para dividir, e paralelismo tem piso acima "
+            "do teto.",
+            "FAÇA: corte o custo fixo por arquivo e por teste. `overhead_pct` é o "
+            "indicador dessa fração; declare comandos.perfil_suite para medi-lo.",
+            "OU: revise o orçamento. Teto que nenhum caminho alcança vira exceção "
+            "declarada a cada Micro Spec, e exceção rotineira é o começo do portão "
+            "que ninguém respeita.",
+        ]
+    return linhas
 
 
 def _medir_loop(raiz: Path, timeout: int, amostra: int, total_testes: int | None) -> dict:
@@ -3553,6 +3712,14 @@ def cmd_metrics(args) -> int:
         _achado("SEV-028")
         print(f"PENDENTE   SEV-028  suíte em {medido}s contra orçamento "
               f"declarado de {orcamento}s")
+        # O estouro é residual: alguém assume com nome. Achado que diz só o
+        # número deixa quem assume escolhendo entre paralelizar e dividir
+        # código por intuição — e um dos dois é ineficaz por construção.
+        for linha in _diagnostico_de_estouro(
+                float(medido), float(orcamento),
+                registro["indicadores"].get("suite_concentracao_pct"),
+                registro["ambiente"].get("cores")):
+            print(f"           {linha}")
     elif orcamento is None:
         registro["nao_instrumentado"].append(
             f"orcamento_da_suite — declare orcamentos.suite_segundos em {P_PROJETO_CFG}")

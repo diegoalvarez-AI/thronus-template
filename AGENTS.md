@@ -684,11 +684,24 @@ projeto nascia sabendo disso de si:
 | indicador | o que mede |
 |---|---|
 | `suite_concentracao_pct` | fração do tempo da suíte no maior arquivo, com o nome do arquivo |
+| `suite_piso_paralelo_s` | o tempo do maior arquivo, que é o **piso** de qualquer paralelismo |
 | `suite_arquivos_medidos` | quantos arquivos o adaptador do projeto cronometrou |
 
 Ele importa porque decide se `orcamentos.suite_segundos` é **alcançável por paralelismo**:
-total alto com concentração alta não se resolve com mais núcleo. Na medição, paralelizar em
-três rendeu 16% e a CPU não passou de 130%, limitada pelo arquivo dominante.
+total alto com concentração alta não se resolve com mais núcleo. E isso não é citação de
+lei — foi conferido nesta suíte, em quatro núcleos:
+
+| execução | parede | CPU |
+|---|---:|---:|
+| serial, um processo | 16,43s | 97% |
+| soma por arquivo, 21 processos | 18,24s | — |
+| paralelo em 2 | 15,17s | 122% |
+| paralelo em 4 | **13,53s** | **137%** de 400% |
+| piso previsto pela concentração | **12,03s** | — |
+
+Quatro núcleos compraram 1,2x, e a CPU nunca passou de 137% dos 400% disponíveis: **três
+núcleos ociosos esperando um arquivo.** O piso previsto era 12,03s e o medido ficou em
+13,53s — a diferença são os outros vinte arquivos repartidos nas pistas que sobraram.
 
 **O contrato é do canon; o adaptador é do projeto.** `comandos.tempo_por_arquivo_de_teste`
 imprime, na última linha, `{"<arquivo>": <segundos>}` — e a TCA não sabe rodar teste de stack
@@ -700,10 +713,58 @@ apontou **18,7%** de concentração onde o tempo aponta **66,8%**. Erro de 3,5x,
 de dizer que está tudo bem. **Proxy que erra para o lado confortável é pior que lacuna
 declarada**, e por isso ele não entrou — nem como aproximação barata.
 
-**Não há limiar.** O medidor reporta a fração e o arquivo; chamar de excessivo a partir de
-N% é **política**, e política se declara, pelo mesmo motivo que limiar único de desempenho
-produz exceção em quase todo projeto. Transformar isso em portão exige declarar o teto, e é
-decisão de quem conduz o método.
+### O teto se deriva, e por isso não se digita
+
+O indicador nasceu sem teto, com razão declarada: limiar é **política** e política se
+declara. Faltava a pergunta seguinte — *há fundamento para estabelecer o teto?* Há, e ele
+não é constante.
+
+**Por que nenhuma constante serve.** Com `N` arquivos, a distribuição uniforme já dá `1/N`
+ao maior. Em 21 arquivos isso é 4,8%; em 3 arquivos é 33,3%. Um teto de "30%" reprovaria a
+suíte **perfeitamente distribuída** do projeto de três arquivos e aprovaria sete vezes a
+concentração do de vinte e um. Constante nesse eixo não mede concentração: mede quantidade
+de arquivo.
+
+**O fundamento que serve é operacional**, e é a tabela acima: paralelismo por arquivo tem
+piso no maior arquivo, então o orçamento só é alcançável por núcleo enquanto o arquivo
+dominante couber dentro dele.
+
+    teto = orçamento / total
+
+Em números deste pacote: orçamento de 120s contra 18,24s somados dá teto de 658%. Acima de
+100% significa que **a concentração não limita nada** — a suíte cabe no orçamento sem
+paralelismo nenhum, e chamar 65,9% de defeito aqui seria inventar um problema. O teto se
+aproxima sozinho conforme a suíte cresce, e passa a reprovar sem ninguém editar número.
+
+**Nenhum limiar novo se declara por causa disto.** `orcamentos.suite_segundos` já é a
+política; um segundo número derivável do primeiro seria botão que desregula em relação a
+ele. É a diferença entre limiar **embutido**, que o medidor esconde, e limiar **derivado**,
+que o projeto já escolheu sem saber.
+
+### O caminho de saída do estouro
+
+A `SEV-028` dizia *"suíte em 142s contra orçamento de 120s"* e parava ali. O estouro é
+**residual** — pendência que alguém assume com nome — e quem assume precisa saber **qual**
+caminho tomar, porque os dois disponíveis se excluem e um deles é ineficaz por construção:
+paralelizar não é alternativa de gosto a dividir código.
+
+Quem decide a bifurcação é o teto derivado. O diagnóstico sai no próprio achado:
+
+| situação | causa | o que fazer |
+|---|---|---|
+| concentração não medida | não se sabe onde está o tempo | medir antes de decidir; sem isso os dois caminhos são aposta |
+| piso **dentro** do orçamento | falta pista, não forma | declarar execução paralela; os núcleos necessários são `total / orçamento` |
+| piso **acima** do orçamento, concentrado | um arquivo custa mais que o orçamento inteiro | dividir o **módulo** que o arquivo espelha — o teste se divide em seguida |
+| piso acima do orçamento, espalhado | não há arquivo dominante | cortar custo fixo por arquivo (`overhead_pct`), ou revisar o orçamento |
+
+Duas regras do método aparecem aí, e não por acaso. **Dividir arquivo de teste sem dividir o
+código viola o espelhamento** e apaga a evidência: a suíte deixa de mostrar que o código está
+concentrado. E **teto que nenhum caminho alcança vira exceção declarada a cada Micro Spec** —
+por isso revisar o orçamento é saída legítima, nomeada, e não desistência.
+
+Quando o paralelismo resolveria mas a máquina não tem os núcleos, o diagnóstico diz o que
+**fecha** a conta, e não só o que não fecha: dizer que o caminho falha e parar ali repete o
+defeito que ele existe para corrigir.
 
 **Uma armadilha que o adaptador carrega, e a guarda que a fecha.** Se a suíte testa o
 adaptador e o adaptador roda a suíte, medir concentração dispara recursão — a primeira versão

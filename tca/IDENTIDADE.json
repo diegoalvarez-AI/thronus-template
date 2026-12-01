@@ -1,9 +1,9 @@
 {
   "_nota": "Atestado do canon. Fica fora do canon: assinatura nao e parte do documento que assina.",
-  "versao": "2.24.4",
-  "canon_sha256": "dcd8802aa8aa111933f9b1aa248869ed118aebe842bb47477675c01f71d8c5f2",
+  "versao": "2.24.5",
+  "canon_sha256": "2248848a6e6f9489b5a7ea04a00768e5a1a3a890fe5b4f31cc826cc57e76fc82",
   "compatibilidade": "NEUTRA",
-  "porque": "Indicador de concentracao da suite, que o espelhamento estrutural da secao 8 nao entregava. A regra manda o teste espelhar o codigo e funciona: suite concentrada e sintoma de codigo concentrado, nao de teste mal escrito — medido, um arquivo responde por 66,8% do tempo porque espelha um modulo de 3.940 linhas com 26 comandos. Faltava olhar o sintoma, e por isso nenhum projeto nascia sabendo disso de si. Importa porque decide se orcamentos.suite_segundos e alcancavel por paralelismo: paralelizar em tres rendeu 16% com CPU em 130%, limitada pelo arquivo dominante. Contrato do canon, adaptador do projeto: comandos.tempo_por_arquivo_de_teste imprime arquivo para segundos em JSON. O proxy por LINHA foi medido contra o tempo e recusado — apontou 18,7% onde o tempo aponta 66,8%, erro de 3,5x na direcao de dizer que esta tudo bem, e proxy que erra para o lado confortavel e pior que lacuna declarada. Sem limiar: transformar em portao exige declarar o teto, que e politica. E ha guarda de reentrancia no adaptador, porque a suite testa o adaptador e o adaptador roda a suite: a primeira versao estourou o tempo limite exatamente assim. Nenhuma obrigacao mudou: efeito NEUTRA.",
+  "porque": "Indicador novo (suite_piso_paralelo_s), campos estruturados na concentracao e diagnostico de saida do estouro. Nenhuma obrigacao nova deriva, nenhum contrato muda: o teto se deriva do orcamento que o projeto ja declarava.",
   "cobertura_do_catalogo": {
     "obrigacoes_declaradas": 94,
     "obrigacoes_derivaveis": 94,
