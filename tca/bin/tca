@@ -1587,6 +1587,62 @@ def _perfil_suite(raiz: Path, timeout: int) -> dict:
                              "nota": f"setup {setup:.1f}s + prepare {prepare:.1f}s de {total:.1f}s"}}
 
 
+def _concentracao_da_suite(raiz: Path, timeout: int) -> dict:
+    """Quanto do tempo da suíte está num único arquivo.
+
+    É o indicador que o espelhamento estrutural da seção 8 **não** entrega. A
+    regra manda o teste espelhar o código, e ela funciona: suíte concentrada é
+    o sintoma de código concentrado, não de teste mal escrito. O que faltava
+    era alguém olhar o sintoma — nenhum indicador percebia que um arquivo valia
+    dois terços da suíte, e por isso nenhum projeto nascia sabendo disso de si.
+
+    Importa porque é o que decide se o orçamento da suíte é **alcançável por
+    paralelismo**: `orcamentos.suite_segundos` mede o total, e total alto com
+    concentração alta não se resolve com mais núcleo.
+
+    **Por que tempo e não linha.** O proxy por linha foi medido contra o tempo
+    nesta suíte: apontou 18,7% onde o tempo aponta 66,8%. Erro de 3,5x, e na
+    direção de dizer que está tudo bem. Proxy que erra para o lado confortável
+    é pior que lacuna declarada, e foi por isso que ele não entrou.
+
+    **Sem limiar.** O medidor reporta a fração e o arquivo dominante. Chamar de
+    excessivo a partir de N% é política, e política se declara — o mesmo motivo
+    que mantém o limiar de MS estacionada fora daqui.
+    """
+    cmd = _ler_cfg(raiz).get("tempo_por_arquivo_de_teste")
+    if not cmd:
+        return _lacuna_cfg(raiz, "tempo_por_arquivo_de_teste")
+    cod, saida, _ = _rodar(raiz, cmd, timeout)
+    try:
+        medidas = json.loads(saida.strip().splitlines()[-1])
+        medidas = {str(k): float(v) for k, v in medidas.items()}
+    except Exception:
+        return {"suite_concentracao_pct": {
+            "valor": None, "origem": "lacuna",
+            "nota": "tempo_por_arquivo_de_teste não imprimiu "
+                    '{"<arquivo>": <segundos>} em JSON na última linha'}}
+    if cod != 0:
+        return {"suite_concentracao_pct": {
+            "valor": None, "origem": "lacuna",
+            "nota": f"tempo_por_arquivo_de_teste falhou (exit {cod})"}}
+    total = sum(medidas.values())
+    if not medidas or total <= 0:
+        return {"suite_concentracao_pct": {
+            "valor": None, "origem": "lacuna",
+            "nota": "nenhum arquivo de teste medido com tempo acima de zero"}}
+    dominante = max(medidas, key=medidas.get)
+    return {
+        "suite_concentracao_pct": {
+            "valor": round(100 * medidas[dominante] / total, 1),
+            "origem": "derivado:execucao", "comando": cmd,
+            "nota": f"{dominante} — {medidas[dominante]:.1f}s de {total:.1f}s "
+                    f"em {len(medidas)} arquivos. Limiar é política e se declara"},
+        "suite_arquivos_medidos": {
+            "valor": len(medidas), "origem": "derivado:execucao",
+            "cobertura": "arquivos que o adaptador do projeto cronometrou"},
+    }
+
+
 def _medir_loop(raiz: Path, timeout: int, amostra: int, total_testes: int | None) -> dict:
     """Custo do laço local sobre mudanças reais, não sobre uma mudança inventada.
 
@@ -3460,6 +3516,8 @@ def cmd_metrics(args) -> int:
         _aplicar(_contar_testes(raiz, args.timeout))
     if args.perfil_suite:
         _aplicar(_perfil_suite(raiz, args.timeout))
+    if args.medir_concentracao:
+        _aplicar(_concentracao_da_suite(raiz, args.timeout))
     if not sem_historico:
         _aplicar(_densidade_especificacao(raiz, por_ms))
         _aplicar(_custo_fixo(raiz, por_ms, args.timeout))
@@ -3903,6 +3961,11 @@ def _parser() -> argparse.ArgumentParser:
                    help=f"executa e cronometra a suíte declarada em {P_PROJETO_CFG}")
     m.add_argument("--contar-testes", action="store_true", dest="contar_testes",
                    help="conta os testes sem executar a suíte — não exige ambiente")
+    m.add_argument("--medir-concentracao", action="store_true",
+                   dest="medir_concentracao",
+                   help="quanto do tempo da suíte está num único arquivo. Roda o "
+                        "adaptador declarado em comandos.tempo_por_arquivo_de_teste; "
+                        "custa uma passada por arquivo")
     m.add_argument("--perfil-suite", action="store_true", dest="perfil_suite",
                    help="fração do tempo gasta preparando ambiente (overhead_pct)")
     m.add_argument("--medir-loop", action="store_true", dest="medir_loop",

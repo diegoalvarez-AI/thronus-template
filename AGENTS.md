@@ -665,6 +665,52 @@ Espelhamento estrutural obrigatório: `domain/ → tests/domain/`, `application/
 
 Cobertura mínima por perfil: nano=60% · micro=75% · agentes=70% · standard=85% · enterprise=90%.
 
+### A forma da suíte espelha a forma do código
+
+O espelhamento acima tem uma consequência que vale declarar, porque ela decide o que se pode
+esperar da suíte: **a distribuição do teste é consequência da distribuição do código.**
+Projeto com código bem dividido ganha suíte bem dividida de graça; projeto com módulo
+monolítico ganha arquivo de teste monolítico — fielmente. A regra propaga a arquitetura que
+existe, e não garante que ela seja boa nesse eixo.
+
+Isso foi medido no próprio pacote `tca`: um arquivo de teste responde por **66,8%** do tempo
+da suíte, porque espelha um módulo de 3.940 linhas com 26 comandos. **Suíte concentrada é
+sintoma de código concentrado, não de teste mal escrito** — e quebrar o arquivo de teste sem
+quebrar o módulo violaria o espelhamento e apagaria a evidência.
+
+Faltava alguém olhar o sintoma. Nenhum indicador percebia a concentração, e por isso nenhum
+projeto nascia sabendo disso de si:
+
+| indicador | o que mede |
+|---|---|
+| `suite_concentracao_pct` | fração do tempo da suíte no maior arquivo, com o nome do arquivo |
+| `suite_arquivos_medidos` | quantos arquivos o adaptador do projeto cronometrou |
+
+Ele importa porque decide se `orcamentos.suite_segundos` é **alcançável por paralelismo**:
+total alto com concentração alta não se resolve com mais núcleo. Na medição, paralelizar em
+três rendeu 16% e a CPU não passou de 130%, limitada pelo arquivo dominante.
+
+**O contrato é do canon; o adaptador é do projeto.** `comandos.tempo_por_arquivo_de_teste`
+imprime, na última linha, `{"<arquivo>": <segundos>}` — e a TCA não sabe rodar teste de stack
+nenhuma, pela mesma divisão de `comandos.testes`. `pytest` resolve com `--durations`, `go`
+com `go test -json` por pacote, `vitest` com o seu reporter. Sem a declaração, lacuna.
+
+**Por que tempo e não linha.** Os dois foram medidos um contra o outro: o proxy por linha
+apontou **18,7%** de concentração onde o tempo aponta **66,8%**. Erro de 3,5x, e na direção
+de dizer que está tudo bem. **Proxy que erra para o lado confortável é pior que lacuna
+declarada**, e por isso ele não entrou — nem como aproximação barata.
+
+**Não há limiar.** O medidor reporta a fração e o arquivo; chamar de excessivo a partir de
+N% é **política**, e política se declara, pelo mesmo motivo que limiar único de desempenho
+produz exceção em quase todo projeto. Transformar isso em portão exige declarar o teto, e é
+decisão de quem conduz o método.
+
+**Uma armadilha que o adaptador carrega, e a guarda que a fecha.** Se a suíte testa o
+adaptador e o adaptador roda a suíte, medir concentração dispara recursão — a primeira versão
+do adaptador deste pacote estourou o tempo limite exatamente assim. A guarda é uma marca de
+ambiente propagada aos processos filhos, e vive **no adaptador**, não no teste que a
+descobriu: qualquer projeto com essa topologia cai no mesmo buraco.
+
 ## 9. Aplicar o starter tecnológico
 
 Após o ADR aprovado em [ESTADO_ARCHITECTURE]:

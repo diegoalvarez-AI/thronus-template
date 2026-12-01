@@ -2,7 +2,8 @@
   "comandos": {
     "_nota": "Descoberta, nao lista. A declaracao anterior nomeava um arquivo — test_tca.py — e a suite tem quinze. 360 testes, incluindo toda trava dos eixos A, B e C e da DIVIDA-TCA-002, nao rodavam nem aqui nem no CI. Lista escrita a mao envelheceu a cada arquivo novo; descoberta por padrao nao.",
     "testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests",
-    "contar_testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests 2>&1 | sed -n 's/^Ran \\([0-9]*\\) tests.*/\\1/p'"
+    "contar_testes": "python3 -m unittest discover -s tca/tests -p 'test_*.py' -t tca/tests 2>&1 | sed -n 's/^Ran \\([0-9]*\\) tests.*/\\1/p'",
+    "tempo_por_arquivo_de_teste": "python3 tca/bin/tempo_por_arquivo.py"
   },
   "orcamentos": {
     "_nota": "Orcamento e DECLARADO, nao medido: e uma escolha de quanto laco local se aceita, e por isso vive aqui e nao no codigo. A SEV-028 citava 'orcamento declarado' desde que foi criada e nenhum artefato pedia a declaracao — sem ela, nao havia violacao possivel, e o detector nao tinha contra o que comparar.",
