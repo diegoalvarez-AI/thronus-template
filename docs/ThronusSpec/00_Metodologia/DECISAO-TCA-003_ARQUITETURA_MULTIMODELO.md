@@ -1,8 +1,18 @@
 # DECISAO-TCA-003 — Arquitetura multimodelo
 
-> **Estado:** proposta medida, aguardando supervisão. Nada implementado.
+> **Estado:** **NÃO ADOTADA.** Recusada em 03/12/2026 por quem supervisiona, com
+> motivo registrado: a proposta apresenta complexidade — oito obrigações, seção
+> canônica, detectores e travas — sem evidência medida de benefício. O documento
+> fica como registro da medição, não como pendência de implementação.
+> **O que permanece válido aqui:** a medição do catálogo (seção 2) e a definição
+> de idempotência tecnológica em três propriedades (seção 3). Elas são achado, e
+> achado não caduca por a proposta ter sido recusada.
+> **O que não se faz:** nenhuma das oito obrigações da seção 4 entra no canon, e
+> nenhuma volta sob outro nome sem evidência de ganho. Recusa por falta de
+> evidência é decisão de método — a mesma regra que proíbe premissa não
+> verificada virar conclusão vale contra a própria metodologia.
 > **Mede:** o que o canon já cobre do modelo e o que não cobre.
-> **Decide:** se a substituibilidade de modelo passa a ser obrigação derivada.
+> **Decidiu:** não tornar a substituibilidade de modelo obrigação derivada.
 
 ---
 
